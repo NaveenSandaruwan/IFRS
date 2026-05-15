@@ -92,7 +92,7 @@ API runs at: `http://localhost:5217`
                     ┌────┴─────┐
                     │           │
                   ┌─┴──┐    ┌─────┴──┐
-                  │ FK  │    │  FK    │
+                  │ FK │    │  FK    │
            BranchId    LessorId
                        (Optional)
 
