@@ -1,0 +1,127 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using IFRS.Data;
+using IFRS.models;
+
+namespace IFRS.controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class LeasePaymentSchedulesController : ControllerBase
+{
+    private readonly IFRSDbContext _context;
+
+    public LeasePaymentSchedulesController(IFRSDbContext context)
+    {
+        _context = context;
+    }
+
+    // GET: api/leasepaymentschedules
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<LeasePaymentSchedule>>> GetLeasePaymentSchedules()
+    {
+        return await _context.LeasePaymentSchedules
+            .Include(lps => lps.Lease)
+            .ToListAsync();
+    }
+
+    // GET: api/leasepaymentschedules/{id}
+    [HttpGet("{id}")]
+    public async Task<ActionResult<LeasePaymentSchedule>> GetLeasePaymentSchedule(int id)
+    {
+        var paymentSchedule = await _context.LeasePaymentSchedules
+            .Include(lps => lps.Lease)
+            .FirstOrDefaultAsync(lps => lps.PaymentScheduleId == id);
+
+        if (paymentSchedule == null)
+        {
+            return NotFound(new { message = "Payment schedule not found" });
+        }
+
+        return paymentSchedule;
+    }
+
+    // GET: api/leasepaymentschedules/lease/{leaseId}
+    [HttpGet("lease/{leaseId}")]
+    public async Task<ActionResult<IEnumerable<LeasePaymentSchedule>>> GetPaymentSchedulesByLease(int leaseId)
+    {
+        var paymentSchedules = await _context.LeasePaymentSchedules
+            .Where(lps => lps.LeaseId == leaseId)
+            .Include(lps => lps.Lease)
+            .OrderBy(lps => lps.LeaseYear)
+            .ToListAsync();
+
+        return paymentSchedules;
+    }
+
+    // POST: api/leasepaymentschedules
+    [HttpPost]
+    public async Task<ActionResult<LeasePaymentSchedule>> CreateLeasePaymentSchedule(LeasePaymentSchedule paymentSchedule)
+    {
+        if (paymentSchedule.LeaseId != null && !await _context.Leases.AnyAsync(l => l.LeaseId == paymentSchedule.LeaseId))
+        {
+            return BadRequest(new { message = "Invalid LeaseId" });
+        }
+
+        if (paymentSchedule.GrossAmount == null || paymentSchedule.GrossAmount < 0)
+        {
+            return BadRequest(new { message = "Gross amount is required and must be non-negative" });
+        }
+
+        paymentSchedule.CreatedAt = DateTime.UtcNow;
+        paymentSchedule.UpdatedAt = DateTime.UtcNow;
+
+        _context.LeasePaymentSchedules.Add(paymentSchedule);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetLeasePaymentSchedule), new { id = paymentSchedule.PaymentScheduleId }, paymentSchedule);
+    }
+
+    // PUT: api/leasepaymentschedules/{id}
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateLeasePaymentSchedule(int id, LeasePaymentSchedule paymentSchedule)
+    {
+        if (id != paymentSchedule.PaymentScheduleId)
+        {
+            return BadRequest(new { message = "ID mismatch" });
+        }
+
+        var existingPaymentSchedule = await _context.LeasePaymentSchedules.FindAsync(id);
+        if (existingPaymentSchedule == null)
+        {
+            return NotFound(new { message = "Payment schedule not found" });
+        }
+
+        if (paymentSchedule.LeaseId != null && !await _context.Leases.AnyAsync(l => l.LeaseId == paymentSchedule.LeaseId))
+        {
+            return BadRequest(new { message = "Invalid LeaseId" });
+        }
+
+        existingPaymentSchedule.LeaseId = paymentSchedule.LeaseId;
+        existingPaymentSchedule.LeaseYear = paymentSchedule.LeaseYear;
+        existingPaymentSchedule.GrossAmount = paymentSchedule.GrossAmount;
+        existingPaymentSchedule.PaidAmount = paymentSchedule.PaidAmount;
+        existingPaymentSchedule.UpdatedAt = DateTime.UtcNow;
+
+        _context.LeasePaymentSchedules.Update(existingPaymentSchedule);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Payment schedule updated successfully", data = existingPaymentSchedule });
+    }
+
+    // DELETE: api/leasepaymentschedules/{id}
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteLeasePaymentSchedule(int id)
+    {
+        var paymentSchedule = await _context.LeasePaymentSchedules.FindAsync(id);
+        if (paymentSchedule == null)
+        {
+            return NotFound(new { message = "Payment schedule not found" });
+        }
+
+        _context.LeasePaymentSchedules.Remove(paymentSchedule);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Payment schedule deleted successfully" });
+    }
+}
