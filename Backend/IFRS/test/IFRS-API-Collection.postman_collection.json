@@ -1,0 +1,498 @@
+{
+  "info": {
+    "name": "IFRS API",
+    "description": "Complete CRUD API for IFRS Lease Management System",
+    "schema": "http://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Branches",
+      "item": [
+        {
+          "name": "Create Branch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oracleCode\": \"BR001\",\n  \"branchName\": \"Main Branch\",\n  \"lessee\": \"Company ABC\",\n  \"status\": \"Active\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/branches",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "branches"]
+            }
+          }
+        },
+        {
+          "name": "Get All Branches",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/branches",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "branches"]
+            }
+          }
+        },
+        {
+          "name": "Get Branch by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/branches/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "branches", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Branch",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": 1,\n  \"oracleCode\": \"BR001-UPD\",\n  \"branchName\": \"Main Branch Updated\",\n  \"lessee\": \"Company ABC Inc\",\n  \"status\": \"Active\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/branches/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "branches", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Branch",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "http://localhost:5217/api/branches/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "branches", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lessors",
+      "item": [
+        {
+          "name": "Create Lessor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"John Doe\",\n  \"nic\": \"123456789\",\n  \"address\": \"123 Main Street, City, Country\",\n  \"bankName\": \"First National Bank\",\n  \"accountNumber\": \"98765432\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/lessors",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "lessors"]
+            }
+          }
+        },
+        {
+          "name": "Get All Lessors",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/lessors",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "lessors"]
+            }
+          }
+        },
+        {
+          "name": "Get Lessor by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/lessors/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "lessors", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Lessor",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lessorId\": 1,\n  \"fullName\": \"John Doe Smith\",\n  \"nic\": \"123456789\",\n  \"address\": \"456 Oak Street, City, Country\",\n  \"bankName\": \"First National Bank\",\n  \"accountNumber\": \"98765432\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/lessors/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "lessors", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Lessor",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "http://localhost:5217/api/lessors/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "lessors", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leases",
+      "item": [
+        {
+          "name": "Create Lease",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, City, Country\",\n  \"sqft\": 5000,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"remainingPeriod\": \"2 years, 8 months\",\n  \"rentAdvance\": 50000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 100000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking\",\n  \"agreementValue\": 2000000.00,\n  \"leaseStatus\": \"Active\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/leases",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases"]
+            }
+          }
+        },
+        {
+          "name": "Get All Leases",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/leases",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases"]
+            }
+          }
+        },
+        {
+          "name": "Get Lease by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/leases/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Leases by Branch",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/leases/branch/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases", "branch", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Leases by Lessor",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/leases/lessor/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases", "lessor", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Lease",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leaseId\": 1,\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, Updated City, Country\",\n  \"sqft\": 5500,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"remainingPeriod\": \"2 years, 8 months\",\n  \"rentAdvance\": 55000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 110000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking and security\",\n  \"agreementValue\": 2200000.00,\n  \"leaseStatus\": \"Active\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/leases/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Lease",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "http://localhost:5217/api/leases/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lease Payment Schedules",
+      "item": [
+        {
+          "name": "Create Payment Schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leaseId\": 1,\n  \"leaseYear\": 1,\n  \"grossAmount\": 500000.00,\n  \"paidAmount\": 500000.00\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/leasepaymentschedules",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasepaymentschedules"]
+            }
+          }
+        },
+        {
+          "name": "Get All Payment Schedules",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/leasepaymentschedules",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasepaymentschedules"]
+            }
+          }
+        },
+        {
+          "name": "Get Payment Schedule by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/leasepaymentschedules/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasepaymentschedules", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Schedules by Lease",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/leasepaymentschedules/lease/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasepaymentschedules", "lease", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Payment Schedule",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentScheduleId\": 1,\n  \"leaseId\": 1,\n  \"leaseYear\": 1,\n  \"grossAmount\": 500000.00,\n  \"paidAmount\": 500000.00\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/leasepaymentschedules/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasepaymentschedules", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Payment Schedule",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "http://localhost:5217/api/leasepaymentschedules/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasepaymentschedules", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"passwordHash\": \"hashed_password_here\",\n  \"fullName\": \"Administrator\",\n  \"email\": \"admin@ifrs.com\",\n  \"role\": \"Admin\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/users",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "users"]
+            }
+          }
+        },
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/users",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "users"]
+            }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5217/api/users/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"username\": \"admin\",\n  \"fullName\": \"Super Administrator\",\n  \"email\": \"admin@ifrs.com\",\n  \"role\": \"SuperAdmin\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/users/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "http://localhost:5217/api/users/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "users", "1"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
