@@ -1,14 +1,16 @@
-import { Menu, X } from "lucide-react"
+import { ChevronDown, Menu, Moon, Sun, User, X } from "lucide-react"
 import { useState } from "react"
 import { useLocation, Outlet } from "react-router-dom"
 
 import { AppSidebar } from "@/components/navigation/app-sidebar"
+import { useTheme } from "@/components/theme/theme-provider"
 import { Button } from "@/components/ui/button"
 
 export function AppLayout() {
   const location = useLocation()
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const { theme, toggleTheme } = useTheme()
 
   return (
     <div className="flex min-h-svh bg-background text-foreground">
@@ -58,6 +60,23 @@ export function AppLayout() {
           >
             <Menu className="size-4" />
           </Button>
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+              }
+            >
+              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </Button>
+            <Button variant="ghost" className="gap-2" aria-label="Profile menu">
+              <User className="size-4" />
+              <span className="hidden text-sm font-medium sm:inline">Profile</span>
+              <ChevronDown className="size-3 text-muted-foreground" />
+            </Button>
+          </div>
         </header>
         <div className="flex-1 p-4 md:p-6">
           <Outlet />
