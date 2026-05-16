@@ -1,0 +1,151 @@
+import type { LucideIcon } from "lucide-react"
+import {
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  LayoutDashboard,
+  Landmark,
+  Users,
+  CalendarClock,
+  FileText,
+  ChartLine,
+  Settings,
+  ShieldCogCorner,
+  BellDot,
+  LogOut
+} from "lucide-react"
+import { Link } from "react-router-dom"
+
+import { cn } from "@/lib/utils"
+
+type SidebarItem = {
+  label: string
+  to: string
+  icon: LucideIcon
+}
+
+type SidebarGroup = {
+  label: string
+  items: SidebarItem[]
+}
+
+const sidebarGroups: SidebarGroup[] = [
+  {
+    label: "MAIN",
+    items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "MODULES",
+    items: [
+      { label: "Branch Management", to: "/branch-management", icon: Building2 },
+      { label: "Lessor Management", to: "/lessor-management", icon: Users },
+      { label: "Lease Management", to: "/lease-management", icon: FileText },
+      { label: "Payment Schedule", to: "/payment-schedule", icon: CalendarClock },
+    ],
+  },
+  {
+    label: "FINANCE",
+    items: [{ label: "IFRS 16 Reporting", to: "/ifrs-16-reporting", icon: ChartLine },],
+  },
+  {
+    label: "SYSTEM",
+    items: [
+      { label: "Notifications", to: "/notifications", icon: BellDot },
+      { label: "Audit & History", to: "/audit-history", icon: ShieldCogCorner },
+      { label: "User Management", to: "/user-management", icon: Users },
+      { label: "Settings", to: "/settings", icon: Settings },
+    ],
+  },
+  {
+    label: "AUTH",
+    items: [{ label: "Logout", to: "/logout", icon: LogOut },],
+  },
+]
+
+type AppSidebarProps = {
+  currentPath: string
+  collapsed: boolean
+  showCollapseToggle?: boolean
+  onCollapseToggle?: () => void
+  onNavigate?: () => void
+}
+
+export function AppSidebar({
+  currentPath,
+  collapsed,
+  showCollapseToggle = false,
+  onCollapseToggle,
+  onNavigate,
+}: AppSidebarProps) {
+  return (
+    <aside
+      className={cn(
+        "flex h-svh flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200",
+        collapsed ? "w-20" : "w-72"
+      )}
+    >
+      <div className="border-b border-sidebar-border px-4 py-5">
+        <div className={cn("flex items-center", collapsed ? "justify-center" : "gap-3")}>
+          <div className="flex size-10 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
+            <Landmark className="size-5" />
+          </div>
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">IFRS 16 Lease Suite</p>
+              <p className="truncate text-xs text-muted-foreground">
+                Financial data & reports
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+        {sidebarGroups.map((group) => (
+          <section key={group.label} className="space-y-1">
+            {!collapsed && (
+              <p className="px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground">
+                {group.label}
+              </p>
+            )}
+            {group.items.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={onNavigate}
+                className={cn(
+                  "flex items-center rounded-md text-sm transition-colors",
+                  collapsed ? "justify-center px-2 py-2.5" : "gap-2.5 px-3 py-2",
+                  currentPath === item.to
+                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )}
+                title={collapsed ? item.label : undefined}
+              >
+                <item.icon className="size-4 shrink-0" />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </Link>
+            ))}
+          </section>
+        ))}
+      </nav>
+
+      {showCollapseToggle && onCollapseToggle && (
+        <div className="border-t border-sidebar-border p-3">
+          <button
+            type="button"
+            onClick={onCollapseToggle}
+            className={cn(
+              "flex w-full items-center rounded-md px-2.5 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground cursor-pointer",
+              collapsed ? "justify-center" : "gap-2"
+            )}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
+            {!collapsed && <span>Collapse sidebar</span>}
+          </button>
+        </div>
+      )}
+    </aside>
+  )
+}
