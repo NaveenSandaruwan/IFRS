@@ -1,12 +1,10 @@
 const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api"
 
-
 type ApiOptions = {
     method?: "GET" | "POST" | "PUT" | "DELETE"
     body?: unknown
     headers?: Record<string, string>
 }
-
 
 export async function apiRequest<T>(path: string, options: ApiOptions = {}): Promise<T> {
     const { method = "GET", body, headers = {} } = options
@@ -36,7 +34,7 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
     return (await res.json()) as T
 }
 
-
+// TODO: Match with backend error format
 async function safeReadError(res: Response) {
     try {
         const data = await res.json()
