@@ -13,8 +13,8 @@ export function AppLayout() {
   const { theme, toggleTheme } = useTheme()
 
   return (
-    <div className="flex min-h-svh bg-background text-foreground">
-      <div className="hidden md:block">
+    <div className="flex h-svh overflow-hidden bg-background text-foreground">
+      <div className="sticky top-0 hidden h-svh md:block">
         <AppSidebar
           currentPath={location.pathname}
           collapsed={desktopSidebarCollapsed}
@@ -49,8 +49,8 @@ export function AppLayout() {
         </div>
       )}
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center border-b bg-background/90 px-4 backdrop-blur">
+      <main className="flex min-w-0 flex-1 flex-col overflow-y-scroll">
+        <header className="sticky top-0 z-20 flex h-14 min-h-14 shrink-0 items-center border-b bg-background/90 px-4 backdrop-blur">
           <Button
             variant="ghost"
             size="icon-sm"

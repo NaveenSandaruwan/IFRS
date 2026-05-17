@@ -128,3 +128,42 @@
     @apply font-sans;
     }
 }
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.72 0.04 285) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: oklch(0.72 0.04 285);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: oklch(0.62 0.06 285);
+  }
+
+  .dark * {
+    scrollbar-color: oklch(0.42 0.03 285) transparent;
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background-color: oklch(0.42 0.03 285);
+  }
+
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background-color: oklch(0.52 0.04 285);
+  }
+}
