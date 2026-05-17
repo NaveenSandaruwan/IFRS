@@ -11,6 +11,7 @@ public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
     private const string RefreshTokenCookie = "refreshToken";
+    private const string AccessTokenCookie = "accessToken";
 
     public AuthController(AuthService authService)
     {
@@ -37,6 +38,7 @@ public class AuthController : ControllerBase
 
         var (response, refreshToken) = await _authService.RegisterAdminAsync(request);
         SetRefreshTokenCookie(refreshToken);
+        SetAccessTokenCookie(response.AccessToken);
         return Ok(response);
     }
 
@@ -53,6 +55,7 @@ public class AuthController : ControllerBase
 
         var (response, refreshToken) = result.Value;
         SetRefreshTokenCookie(refreshToken);
+        SetAccessTokenCookie(response.AccessToken);
         return Ok(response);
     }
 
@@ -73,6 +76,7 @@ public class AuthController : ControllerBase
 
         var (response, newRefreshToken) = result.Value;
         SetRefreshTokenCookie(newRefreshToken);
+        SetAccessTokenCookie(response.AccessToken);
         return Ok(response);
     }
 
@@ -85,6 +89,7 @@ public class AuthController : ControllerBase
             await _authService.LogoutAsync(incomingToken);
 
         ClearRefreshTokenCookie();
+        ClearAccessTokenCookie();
         return Ok(new { message = "Logged out successfully." });
     }
 
@@ -99,9 +104,30 @@ public class AuthController : ControllerBase
         });
     }
 
+    private void SetAccessTokenCookie(string token)
+    {
+        Response.Cookies.Append(AccessTokenCookie, token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = false,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddMinutes(15)
+        });
+    }
+
     private void ClearRefreshTokenCookie()
     {
         Response.Cookies.Delete(RefreshTokenCookie, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = false,
+            SameSite = SameSiteMode.Strict
+        });
+    }
+
+    private void ClearAccessTokenCookie()
+    {
+        Response.Cookies.Delete(AccessTokenCookie, new CookieOptions
         {
             HttpOnly = true,
             Secure = false,
