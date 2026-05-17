@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useLocation, Outlet } from "react-router-dom"
 
 import { AppSidebar } from "@/components/navigation/app-sidebar"
-import { useTheme } from "@/components/theme/theme-provider"
+import { useTheme } from "@/contexts/theme/theme-provider"
 import { Button } from "@/components/ui/button"
 
 export function AppLayout() {

@@ -4,4 +4,4 @@ cd Frontend
 npm install
 npm run dev
 
-! Make sure you have a supporting node js version. Vite version: 8.0.12
+! Make sure you have a supporting node js version for the Vite version: 8.0.12
