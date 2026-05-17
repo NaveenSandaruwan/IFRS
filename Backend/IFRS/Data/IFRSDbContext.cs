@@ -14,10 +14,27 @@ public class IFRSDbContext : DbContext
     public DbSet<Lease> Leases { get; set; }
     public DbSet<LeasePaymentSchedule> LeasePaymentSchedules { get; set; }
     public DbSet<User> Users { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.HasPostgresEnum<UserRole>("public", "user_role");
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.Role)
+            .HasColumnType("user_role");
+
+        modelBuilder.Entity<RefreshToken>()
+            .HasOne(r => r.User)
+            .WithMany()
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<RefreshToken>()
+            .HasIndex(r => r.Token)
+            .IsUnique();
 
         // Configure relationships
         modelBuilder.Entity<Lease>()

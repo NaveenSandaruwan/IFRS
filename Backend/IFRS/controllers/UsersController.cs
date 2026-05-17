@@ -1,123 +1,108 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
+using IFRS.services;
 
 namespace IFRS.controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class UsersController : ControllerBase
 {
     private readonly IFRSDbContext _context;
+    private readonly AuthService _authService;
 
-    public UsersController(IFRSDbContext context)
+    public UsersController(IFRSDbContext context, AuthService authService)
     {
         _context = context;
+        _authService = authService;
     }
 
     // GET: api/users
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<User>>> GetUsers()
+    public async Task<IActionResult> GetUsers()
     {
-        return await _context.Users.ToListAsync();
+        var users = await _context.Users
+            .Select(u => new UserResponse
+            {
+                UserId = u.UserId,
+                FullName = u.FullName!,
+                Email = u.Email!,
+                Role = u.Role.ToString(),
+                CreatedAt = u.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(users);
     }
 
     // GET: api/users/{id}
     [HttpGet("{id}")]
-    public async Task<ActionResult<User>> GetUser(int id)
+    public async Task<IActionResult> GetUser(int id)
     {
         var user = await _context.Users.FindAsync(id);
-
         if (user == null)
-        {
             return NotFound(new { message = "User not found" });
-        }
 
-        return user;
+        return Ok(new UserResponse
+        {
+            UserId = user.UserId,
+            FullName = user.FullName!,
+            Email = user.Email!,
+            Role = user.Role.ToString(),
+            CreatedAt = user.CreatedAt
+        });
     }
 
-    // POST: api/users
+    // POST: api/users  (admin only)
     [HttpPost]
-    public async Task<ActionResult<User>> CreateUser(User user)
+    [Authorize(Roles = "admin")]
+    public async Task<IActionResult> CreateUser(CreateUserRequest request)
     {
-        if (string.IsNullOrWhiteSpace(user.Username))
-        {
-            return BadRequest(new { message = "Username is required" });
-        }
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
 
-        if (string.IsNullOrWhiteSpace(user.PasswordHash))
-        {
-            return BadRequest(new { message = "Password is required" });
-        }
+        var (user, error) = await _authService.CreateUserAsync(request);
+        if (error != null)
+            return BadRequest(new { message = error });
 
-        if (await _context.Users.AnyAsync(u => u.Username == user.Username))
-        {
-            return BadRequest(new { message = "Username already exists" });
-        }
-
-        user.CreatedAt = DateTime.UtcNow;
-        user.UpdatedAt = DateTime.UtcNow;
-
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
-
-        // Don't return password hash
-        user.PasswordHash = null;
-        return CreatedAtAction(nameof(GetUser), new { id = user.UserId }, user);
+        return CreatedAtAction(nameof(GetUser), new { id = user!.UserId }, user);
     }
 
-    // PUT: api/users/{id}
-    [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateUser(int id, User user)
+    // PUT: api/users/profile  (logged in user)
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateProfile(UpdateProfileRequest request)
     {
-        if (id != user.UserId)
-        {
-            return BadRequest(new { message = "ID mismatch" });
-        }
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
 
-        var existingUser = await _context.Users.FindAsync(id);
-        if (existingUser == null)
-        {
-            return NotFound(new { message = "User not found" });
-        }
+        var userIdClaim = User.FindFirst("sub")?.Value
+            ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (userIdClaim == null || !int.TryParse(userIdClaim, out var userId))
+            return Unauthorized(new { message = "Invalid token." });
 
-        // Check if username is being changed to an existing username
-        if (user.Username != existingUser.Username && await _context.Users.AnyAsync(u => u.Username == user.Username))
-        {
-            return BadRequest(new { message = "Username already exists" });
-        }
+        var (user, error) = await _authService.UpdateProfileAsync(userId, request);
+        if (error != null)
+            return BadRequest(new { message = error });
 
-        existingUser.Username = user.Username;
-        existingUser.FullName = user.FullName;
-        existingUser.Email = user.Email;
-        existingUser.Role = user.Role;
-        if (!string.IsNullOrWhiteSpace(user.PasswordHash))
-        {
-            existingUser.PasswordHash = user.PasswordHash;
-        }
-        existingUser.UpdatedAt = DateTime.UtcNow;
-
-        _context.Users.Update(existingUser);
-        await _context.SaveChangesAsync();
-
-        existingUser.PasswordHash = null;
-        return Ok(new { message = "User updated successfully", data = existingUser });
+        return Ok(user);
     }
 
-    // DELETE: api/users/{id}
+    // DELETE: api/users/{id}  (admin only)
     [HttpDelete("{id}")]
+    [Authorize(Roles = "admin")]
     public async Task<IActionResult> DeleteUser(int id)
     {
         var user = await _context.Users.FindAsync(id);
         if (user == null)
-        {
             return NotFound(new { message = "User not found" });
-        }
 
         _context.Users.Remove(user);
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "User deleted successfully" });
+        return Ok(new { message = "User deleted successfully." });
     }
 }
