@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react"
+import { Navigate } from "react-router-dom"
 import { Landmark, Loader2 } from "lucide-react"
 
 import { InitialAdminSetupForm } from "@/components/auth/admin-signup-form"
 import { SignInForm } from "@/components/auth/signin-form"
+import { useAuth } from "@/hooks/useAuth"
 import { useAdminSetup } from "@/hooks/useAdminSetup"
 import { useToast } from "@/hooks/useToast"
 
 
 export function LoginPage() {
 	const [adminNeeded, setAdminNeeded] = useState(false)
+	const { isAuthenticated } = useAuth()
 
 	const { checkAdminSetup, setupLoading, setupError, clearSetupError } = useAdminSetup()
 	const { addToast } = useToast()
@@ -39,6 +42,10 @@ export function LoginPage() {
 			isActive = false
 		}
 	}, [])
+
+	if (isAuthenticated) {
+		return <Navigate to="/dashboard" replace />
+	}
 
 	const showBootstrap = adminNeeded
 	const heading = showBootstrap ? "Register initial admin account" : "Sign in to manage leases"

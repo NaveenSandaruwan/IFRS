@@ -1,19 +1,62 @@
 import { apiRequest } from "./client"
-import type { User } from "@/types/user"
 
-export type LoginInput = { 
+
+type CanRegisterResponse = {
+    canRegister: boolean
+}
+
+type BootstrapAdminInput = {
+    fullName: string
+    email: string
+    password: string
+    role: "Admin"
+}
+
+type LoginInput = { 
     email: string 
     password: string 
 }
 
-export type LoginResponse = { 
-    accesstoken: string 
-    user: User 
+type LoginResponse = { 
+    accessToken: string 
+    userId: string 
+    role: string 
+    fullName: string 
+}
+
+export function canRegisterFirstAdmin() {
+    return apiRequest<CanRegisterResponse>("/auth/setup", {
+        method: "GET"
+    })
+}
+
+export function createInitialAdmin(payload: BootstrapAdminInput) {
+    return apiRequest<unknown>("/auth/setup", {
+        method: "POST",
+        body: {
+            password: payload.password,
+            fullName: payload.fullName,
+            email: payload.email,
+        },
+    })
 }
 
 export function login(payload: LoginInput) {
-    return apiRequest<LoginResponse>("/auth/login", {
+    return apiRequest<LoginResponse>("/auth", {
         method: "POST",
         body: payload
     })
 }
+
+export function logout() {
+    return apiRequest("/auth/logout", {
+        method: "POST"
+    })
+}
+
+export function refreshToken() {
+    return apiRequest<LoginResponse>("/auth/refresh", {
+        method: "POST"
+    })
+}
+

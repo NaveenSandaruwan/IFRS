@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useMemo, useState } from "react"
 import { login, logout, refreshToken } from "@/api/auth.api"
 
 type AuthUser = {
@@ -38,18 +38,9 @@ function loadStoredUser(): StoredUser | null {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-    const [accessToken, setAccessToken] = useState<string | null>(null)
-    const [user, setUser] = useState<AuthUser | null>(null)
+    const [accessToken, setAccessToken] = useState<string | null>(() => localStorage.getItem("accessToken"))
+    const [user, setUser] = useState<AuthUser | null>(() => loadStoredUser())
     const [loading, setLoading] = useState(false)
-
-    useEffect(() => {
-        const storedToken = localStorage.getItem("accessToken")
-        const storedUser = loadStoredUser()
-        if (storedToken && storedUser) {
-            setAccessToken(storedToken)
-            setUser(storedUser)
-        }
-    }, [])
 
     const persistSession = useCallback((token: string, nextUser: AuthUser) => {
         setAccessToken(token)
@@ -68,8 +59,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const signIn = useCallback(async (email: string, password: string) => {
         setLoading(true)
         try {
-            const { accesstoken, userId, role, fullName } = await login({ email, password })
-            persistSession(accesstoken, { userId, role, fullName })
+            const { accessToken, userId, role, fullName } = await login({ email, password })
+            persistSession(accessToken, { userId, role, fullName })
         } catch (error) {
             clearSession()
             throw error
@@ -89,8 +80,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const refreshAuthToken = useCallback(async () => {
         setLoading(true)
         try {
-            const { accesstoken, userId, role, fullName } = await refreshToken()
-            persistSession(accesstoken, { userId, role, fullName })
+            const { accessToken, userId, role, fullName } = await refreshToken()
+            persistSession(accessToken, { userId, role, fullName })
         } catch (error) {
             clearSession()
             throw error
