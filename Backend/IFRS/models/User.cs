@@ -3,16 +3,18 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace IFRS.models;
 
-[Table("user")]
+public enum UserRole
+{
+    admin,
+    user
+}
+
+[Table("USER")]
 public class User
 {
     [Key]
     [Column("pk_user_id")]
     public int UserId { get; set; }
-
-    [Column("username")]
-    [StringLength(255)]
-    public string? Username { get; set; }
 
     [Column("password_hash")]
     [StringLength(255)]
@@ -27,8 +29,7 @@ public class User
     public string? Email { get; set; }
 
     [Column("role")]
-    [StringLength(50)]
-    public string? Role { get; set; }
+    public UserRole Role { get; set; } = UserRole.user;
 
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
