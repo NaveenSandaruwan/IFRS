@@ -167,3 +167,18 @@
     background-color: oklch(0.52 0.04 285);
   }
 }
+
+@layer utilities {
+  .toast-progress {
+    animation: toast-progress var(--toast-duration, 5000ms) linear forwards;
+  }
+}
+
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

@@ -7,17 +7,20 @@ import { LessorManagementPage } from "@/pages/lessor-management-page"
 import { UserManagementPage } from "@/pages/user-management-page"
 import { LoginPage } from "@/pages/login-page"
 import { NotFoundPage } from "@/pages/not-found-page"
+import { ProtectedRoute } from "@/components/auth/protected-route"
+import { LogoutPage } from "@/pages/logout-page"
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<AppLayout />}>
+        <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="branch-management" element={<BranchManagementPage />} />
           <Route path="lessor-management" element={<LessorManagementPage />} />
           <Route path="user-management" element={<UserManagementPage />} />
+          <Route path="logout" element={<LogoutPage />} />
         </Route>
         <Route path="login" element={<LoginPage />} />
         <Route path="*" element={<NotFoundPage />} />
