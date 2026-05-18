@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import { login, logout, refreshToken } from "@/api/auth.api"
+import { setSessionHandlers } from "@/api/client"
 
 type AuthUser = {
     userId: string
@@ -55,6 +56,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
         localStorage.removeItem("accessToken")
         localStorage.removeItem("user")
     }, [])
+
+    useEffect(() => {
+        setSessionHandlers({
+            onSessionRefreshed: persistSession,
+            onSessionExpired: clearSession,
+        })
+
+        return () => {
+            setSessionHandlers({})
+        }
+    }, [clearSession, persistSession])
 
     const signIn = useCallback(async (email: string, password: string) => {
         setLoading(true)
