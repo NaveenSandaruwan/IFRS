@@ -43,7 +43,7 @@ export function ToastItem({ toast, onDismiss }: ToastItemProps) {
   return (
     <div
       className={cn(
-        "toast-item group pointer-events-auto relative w-[320px] max-w-[calc(100vw-3rem)] overflow-hidden rounded-sm border border-border bg-card text-foreground shadow-lg",
+        "toast-item group pointer-events-auto relative w-100 max-w-[calc(100vw-3rem)] overflow-hidden rounded-sm border border-border bg-card text-foreground shadow-lg",
         "animate-in fade-in zoom-in-95"
       )}
       role="status"
