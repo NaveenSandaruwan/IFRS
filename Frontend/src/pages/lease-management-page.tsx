@@ -58,7 +58,6 @@ const emptyForm: LeaseCreateFormValues = {
   endDate: "",
   extensions: "",
   numberOfYears: "",
-  remainingPeriod: "",
   rentAdvance: "",
   rentAdvancePeriod: "",
   refundableDeposit: "",
@@ -224,7 +223,6 @@ export function LeaseManagementPage() {
           endDate: selectedLease.endDate ?? "",
           extensions: selectedLease.extensions ?? "",
           numberOfYears: selectedLease.numberOfYears ?? 0,
-          remainingPeriod: selectedLease.remainingPeriod ?? "",
           rentAdvance: selectedLease.rentAdvance ?? 0,
           rentAdvancePeriod: selectedLease.rentAdvancePeriod ?? 0,
           refundableDeposit: selectedLease.refundableDeposit ?? 0,
@@ -253,7 +251,6 @@ export function LeaseManagementPage() {
           endDate: formValues.endDate,
           extensions: formValues.extensions,
           numberOfYears: Number(formValues.numberOfYears),
-          remainingPeriod: formValues.remainingPeriod,
           rentAdvance: Number(formValues.rentAdvance),
           rentAdvancePeriod: Number(formValues.rentAdvancePeriod),
           refundableDeposit: Number(formValues.refundableDeposit),
@@ -800,19 +797,6 @@ export function LeaseManagementPage() {
                         endDate: event.target.value,
                       }))
                     }
-                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
-                  />
-                </FormField>
-                <FormField label="Remaining Period">
-                  <input
-                    value={formValues.remainingPeriod}
-                    onChange={(event) =>
-                      setFormValues((current) => ({
-                        ...current,
-                        remainingPeriod: event.target.value,
-                      }))
-                    }
-                    placeholder="2 years, 8 months"
                     className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
                   />
                 </FormField>

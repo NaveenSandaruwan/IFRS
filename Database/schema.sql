@@ -30,7 +30,6 @@ CREATE TABLE LEASE (
   end_date DATE,
   extensions TEXT,
   number_of_years INT,
-  remaining_period VARCHAR(100),
   rent_advance NUMERIC(12,2),
   rent_advance_period INT,
   refundable_deposit NUMERIC(12,2),

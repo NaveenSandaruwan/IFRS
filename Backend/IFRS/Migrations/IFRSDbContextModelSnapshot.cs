@@ -123,11 +123,6 @@ namespace IFRS.Migrations
                         .HasColumnType("numeric")
                         .HasColumnName("refundable_deposit");
 
-                    b.Property<string>("RemainingPeriod")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("remaining_period");
-
                     b.Property<string>("Remarks")
                         .HasColumnType("text")
                         .HasColumnName("remarks");

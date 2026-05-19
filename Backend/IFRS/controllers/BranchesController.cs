@@ -41,7 +41,7 @@ public class BranchesController : ControllerBase
                 EndDate = l.EndDate,
                 Extensions = l.Extensions,
                 NumberOfYears = l.NumberOfYears,
-                RemainingPeriod = l.RemainingPeriod,
+                RemainingPeriod = LeasePeriodHelper.CalculateRemainingPeriod(l.EndDate),
                 RentAdvance = l.RentAdvance,
                 RentAdvancePeriod = l.RentAdvancePeriod,
                 RefundableDeposit = l.RefundableDeposit,

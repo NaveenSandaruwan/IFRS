@@ -32,7 +32,7 @@ public class LeasesController : ControllerBase
             EndDate = lease.EndDate,
             Extensions = lease.Extensions,
             NumberOfYears = lease.NumberOfYears,
-            RemainingPeriod = lease.RemainingPeriod,
+            RemainingPeriod = LeasePeriodHelper.CalculateRemainingPeriod(lease.EndDate),
             RentAdvance = lease.RentAdvance,
             RentAdvancePeriod = lease.RentAdvancePeriod,
             RefundableDeposit = lease.RefundableDeposit,
@@ -199,7 +199,6 @@ public class LeasesController : ControllerBase
         existingLease.EndDate = lease.EndDate;
         existingLease.Extensions = lease.Extensions;
         existingLease.NumberOfYears = lease.NumberOfYears;
-        existingLease.RemainingPeriod = lease.RemainingPeriod;
         existingLease.RentAdvance = lease.RentAdvance;
         existingLease.RentAdvancePeriod = lease.RentAdvancePeriod;
         existingLease.RefundableDeposit = lease.RefundableDeposit;

@@ -58,7 +58,6 @@ export type CreateLeaseInput = {
     endDate: string
     extensions: string
     numberOfYears: number
-    remainingPeriod: string
     rentAdvance: number
     rentAdvancePeriod: number
     refundableDeposit: number

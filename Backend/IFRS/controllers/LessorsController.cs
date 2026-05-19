@@ -151,7 +151,7 @@ public class LessorsController : ControllerBase
                 EndDate = lease.EndDate,
                 Extensions = lease.Extensions,
                 NumberOfYears = lease.NumberOfYears,
-                RemainingPeriod = lease.RemainingPeriod,
+                RemainingPeriod = LeasePeriodHelper.CalculateRemainingPeriod(lease.EndDate),
                 RentAdvance = lease.RentAdvance,
                 RentAdvancePeriod = lease.RentAdvancePeriod,
                 RefundableDeposit = lease.RefundableDeposit,
