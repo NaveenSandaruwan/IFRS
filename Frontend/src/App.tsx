@@ -1,23 +1,31 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
-import { AppLayout } from "@/layouts/app-layout"
-import { BranchManagementPage } from "@/pages/branch-management-page"
-import { DashboardPage } from "@/pages/dashboard-page"
-import { LessorManagementPage } from "@/pages/lessor-management-page"
-import { UserManagementPage } from "@/pages/user-management-page"
-import { LoginPage } from "@/pages/login-page"
-import { NotFoundPage } from "@/pages/not-found-page"
-import { ProtectedRoute } from "@/components/auth/protected-route"
-import { LogoutPage } from "@/pages/logout-page"
+import { AppLayout } from "@/layouts/app-layout";
+import { BranchManagementPage } from "@/pages/branch-management-page";
+import { DashboardPage } from "@/pages/dashboard-page";
+import { LeaseManagementPage } from "@/pages/lease-management-page";
+import { LessorManagementPage } from "@/pages/lessor-management-page";
+import { UserManagementPage } from "@/pages/user-management-page";
+import { LoginPage } from "@/pages/login-page";
+import { NotFoundPage } from "@/pages/not-found-page";
+import { ProtectedRoute } from "@/components/auth/protected-route";
+import { LogoutPage } from "@/pages/logout-page";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+        <Route
+          element={
+            <ProtectedRoute>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="branch-management" element={<BranchManagementPage />} />
+          <Route path="lease-management" element={<LeaseManagementPage />} />
           <Route path="lessor-management" element={<LessorManagementPage />} />
           <Route path="user-management" element={<UserManagementPage />} />
           <Route path="logout" element={<LogoutPage />} />
@@ -26,7 +34,7 @@ function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
-  )
+  );
 }
 
-export default App
+export default App;

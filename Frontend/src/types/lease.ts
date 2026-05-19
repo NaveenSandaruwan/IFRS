@@ -1,0 +1,73 @@
+import type { Lessor } from "@/types/lessor"
+
+export type LeaseStatus = "Active" | "Terminate"
+
+export type LeaseBranch = {
+    branchId: number
+    oracleCode: string | null
+    branchName: string | null
+    lessee: string | null
+    status: string | null
+    createdAt: string
+    updatedAt: string
+}
+
+export type LeasePaymentSchedule = {
+    paymentScheduleId: number
+    leaseId: number | null
+    leaseYear: number | null
+    grossAmount: number | null
+    paidAmount: number | null
+    createdAt: string
+    updatedAt: string
+}
+
+export type Lease = {
+    leaseId: number
+    branchId: number | null
+    lessorId: number | null
+    leaseNo: string | null
+    leasePropertyAddress: string | null
+    sqft: number | null
+    startDate: string | null
+    endDate: string | null
+    extensions: string | null
+    numberOfYears: number | null
+    remainingPeriod: string | null
+    rentAdvance: number | null
+    rentAdvancePeriod: number | null
+    refundableDeposit: number | null
+    noticePeriodMonths: number | null
+    remarks: string | null
+    agreementValue: number | null
+    leaseStatus: LeaseStatus | string | null
+    createdAt: string
+    updatedAt: string
+    branch: LeaseBranch | null
+    lessor: Lessor | null
+    paymentSchedules: LeasePaymentSchedule[]
+}
+
+export type CreateLeaseInput = {
+    branchId: number
+    lessorId: number
+    leaseNo: string
+    leasePropertyAddress: string
+    sqft: number
+    startDate: string
+    endDate: string
+    extensions: string
+    numberOfYears: number
+    remainingPeriod: string
+    rentAdvance: number
+    rentAdvancePeriod: number
+    refundableDeposit: number
+    noticePeriodMonths: number
+    remarks: string
+    agreementValue: number
+    leaseStatus: LeaseStatus
+}
+
+export type UpdateLeaseInput = CreateLeaseInput & {
+    leaseId: number
+}

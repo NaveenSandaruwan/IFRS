@@ -41,7 +41,6 @@ export function LessorManagementPage() {
     fetchLessor,
     addLessor,
     editLessor,
-    removeLessor,
   } = useLessors();
 
   const [activeTab, setActiveTab] = useState<"list" | "details" | "editor">(
@@ -56,12 +55,6 @@ export function LessorManagementPage() {
   const [saving, setSaving] = useState(false);
 
   const isEditing = Boolean(selectedLessorId);
-
-  useEffect(() => {
-    if (!selectedLessorId && lessors.length > 0) {
-      setSelectedLessorId(lessors[0].lessorId);
-    }
-  }, [lessors, selectedLessorId]);
 
   useEffect(() => {
     let isActive = true;
@@ -185,41 +178,6 @@ export function LessorManagementPage() {
       });
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function handleDelete(lessor: Lessor) {
-    const confirmed = window.confirm(
-      `Delete ${lessor.fullName ?? "this lessor"}?`,
-    );
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      await removeLessor(lessor.lessorId);
-      addToast({
-        title: "Lessor deleted",
-        description: `${lessor.fullName ?? "Lessor"} has been removed.`,
-        type: "success",
-      });
-
-      if (selectedLessorId === lessor.lessorId) {
-        const nextLessor = lessors.find(
-          (item) => item.lessorId !== lessor.lessorId,
-        );
-        setSelectedLessorId(nextLessor?.lessorId ?? null);
-        setSelectedLessor(null);
-        setActiveTab("list");
-      }
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Unable to delete lessor.";
-      addToast({
-        title: "Delete failed",
-        description: message,
-        type: "error",
-      });
     }
   }
 
@@ -398,14 +356,6 @@ export function LessorManagementPage() {
                             onClick={() => openEditForm(lessor)}
                           >
                             Edit
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            className="ml-2"
-                            onClick={() => handleDelete(lessor)}
-                          >
-                            Delete
                           </Button>
                         </td>
                       </tr>
