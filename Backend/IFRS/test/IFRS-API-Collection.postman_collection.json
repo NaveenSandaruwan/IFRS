@@ -644,7 +644,7 @@
             "description": "Creates a new payment schedule for a lease. leaseId must reference an existing lease. grossAmount is required and must be non-negative.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leaseId\": 1,\n  \"leaseYear\": 1,\n  \"grossAmount\": 500000.00,\n  \"paidAmount\": 500000.00\n}"
+              "raw": "{\n  \"leaseId\": 1,\n  \"yearlyPayments\": [\n    { \"leaseYear\": 1, \"grossAmount\": 500000.00, \"paidAmount\": 500000.00 },\n    { \"leaseYear\": 2, \"grossAmount\": 520000.00, \"paidAmount\": 0.00 },\n    { \"leaseYear\": 3, \"grossAmount\": 540000.00, \"paidAmount\": 0.00 }\n  ]\n}"
             },
             "url": {
               "raw": "http://localhost:5217/api/leasepaymentschedules",
