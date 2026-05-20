@@ -15,7 +15,6 @@ public class IFRSDbContext : DbContext
     public DbSet<LeasePaymentSchedule> LeasePaymentSchedules { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
-    public DbSet<RevokedToken> RevokedTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

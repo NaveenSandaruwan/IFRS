@@ -87,10 +87,9 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> Logout()
     {
         var incomingToken = Request.Cookies[RefreshTokenCookie];
-        var accessToken = Request.Cookies[AccessTokenCookie];
 
         if (!string.IsNullOrEmpty(incomingToken))
-            await _authService.LogoutAsync(incomingToken, accessToken);
+            await _authService.LogoutAsync(incomingToken);
 
         ClearRefreshTokenCookie();
         ClearAccessTokenCookie();
