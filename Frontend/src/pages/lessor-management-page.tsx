@@ -459,6 +459,7 @@ export function LessorManagementPage() {
                           <th className="px-4 py-3 text-left">
                             Agreement Value
                           </th>
+                          <th className="px-4 py-3 text-left">Annual Rate</th>
                           <th className="px-4 py-3 text-left">Status</th>
                           <th className="px-4 py-3 text-left">Start Date</th>
                           <th className="px-4 py-3 text-left">End Date</th>
@@ -481,6 +482,9 @@ export function LessorManagementPage() {
                                 {formatDisplayValue(lease.agreementValue)}
                               </td>
                               <td className="px-4 py-3">
+                                {formatPercentage(lease.annualRate)}
+                              </td>
+                              <td className="px-4 py-3">
                                 {lease.leaseStatus ?? "--"}
                               </td>
                               <td className="px-4 py-3">
@@ -495,7 +499,7 @@ export function LessorManagementPage() {
                           <tr>
                             <td
                               className="px-4 py-8 text-center text-muted-foreground"
-                              colSpan={6}
+                              colSpan={7}
                             >
                               This lessor has no linked leases yet.
                             </td>
@@ -672,4 +676,19 @@ function formatDisplayValue(value: number | string | null | undefined) {
   }
 
   return value;
+}
+
+function formatPercentage(value: number | string | null | undefined) {
+  if (value === null || value === undefined || value === "") {
+    return "--";
+  }
+
+  const numericValue = typeof value === "number" ? value : Number(value);
+  if (Number.isNaN(numericValue)) {
+    return String(value);
+  }
+
+  return `${new Intl.NumberFormat("en-LK", {
+    maximumFractionDigits: 2,
+  }).format(numericValue)}%`;
 }

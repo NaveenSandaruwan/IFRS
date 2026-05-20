@@ -39,6 +39,7 @@ public class LeasesController : ControllerBase
             NoticePeriodMonths = lease.NoticePeriodMonths,
             Remarks = lease.Remarks,
             AgreementValue = lease.AgreementValue,
+            AnnualRate = lease.AnnualRate,
             LeaseStatus = lease.LeaseStatus,
             CreatedAt = lease.CreatedAt,
             UpdatedAt = lease.UpdatedAt,

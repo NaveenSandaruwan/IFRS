@@ -13,15 +13,15 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace IFRS.Migrations
 {
     [DbContext(typeof(IFRSDbContext))]
-    [Migration("20260520045702_RenameUserTable")]
-    partial class RenameUserTable
+    [Migration("20260520152909_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("ProductVersion", "8.0.4")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "public", "user_role", new[] { "admin", "user" });
@@ -81,6 +81,10 @@ namespace IFRS.Migrations
                     b.Property<decimal?>("AgreementValue")
                         .HasColumnType("numeric")
                         .HasColumnName("agreement_value");
+
+                    b.Property<decimal?>("AnnualRate")
+                        .HasColumnType("numeric")
+                        .HasColumnName("annual_rate");
 
                     b.Property<int?>("BranchId")
                         .HasColumnType("integer")
