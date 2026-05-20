@@ -54,7 +54,7 @@ namespace IFRS.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "USER",
+                name: "user",
                 columns: table => new
                 {
                     pk_user_id = table.Column<int>(type: "integer", nullable: false)
@@ -68,7 +68,7 @@ namespace IFRS.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_USER", x => x.pk_user_id);
+                    table.PrimaryKey("PK_user", x => x.pk_user_id);
                 });
 
             migrationBuilder.CreateTable(
@@ -92,6 +92,7 @@ namespace IFRS.Migrations
                     notice_period_months = table.Column<int>(type: "integer", nullable: true),
                     remarks = table.Column<string>(type: "text", nullable: true),
                     agreement_value = table.Column<decimal>(type: "numeric", nullable: true),
+                    annual_rate = table.Column<decimal>(type: "numeric", nullable: true),
                     lease_status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
@@ -128,9 +129,9 @@ namespace IFRS.Migrations
                 {
                     table.PrimaryKey("PK_refresh_tokens", x => x.pk_refresh_token_id);
                     table.ForeignKey(
-                        name: "FK_refresh_tokens_USER_fk_user_id",
+                        name: "FK_refresh_tokens_user_fk_user_id",
                         column: x => x.fk_user_id,
-                        principalTable: "USER",
+                        principalTable: "user",
                         principalColumn: "pk_user_id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -199,7 +200,7 @@ namespace IFRS.Migrations
                 name: "lease");
 
             migrationBuilder.DropTable(
-                name: "USER");
+                name: "user");
 
             migrationBuilder.DropTable(
                 name: "branch");

@@ -18,7 +18,7 @@ namespace IFRS.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("ProductVersion", "8.0.4")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "public", "user_role", new[] { "admin", "user" });
@@ -78,6 +78,10 @@ namespace IFRS.Migrations
                     b.Property<decimal?>("AgreementValue")
                         .HasColumnType("numeric")
                         .HasColumnName("agreement_value");
+
+                    b.Property<decimal?>("AnnualRate")
+                        .HasColumnType("numeric")
+                        .HasColumnName("annual_rate");
 
                     b.Property<int?>("BranchId")
                         .HasColumnType("integer")

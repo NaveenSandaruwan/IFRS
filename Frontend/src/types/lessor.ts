@@ -6,6 +6,7 @@ export type LessorLease = {
     startDate: string | null
     endDate: string | null
     agreementValue: number | string | null
+    annualRate: number | string | null
     leaseStatus: LeaseStatus | null
 }
 

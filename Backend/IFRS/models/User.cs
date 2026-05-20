@@ -9,7 +9,7 @@ public enum UserRole
     user
 }
 
-[Table("USER")]
+[Table("user")]
 public class User
 {
     [Key]
