@@ -38,6 +38,7 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}, allo
 
     const res = await fetch(`${baseUrl}${path}`, {
         method,
+        credentials: "include",
         headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
