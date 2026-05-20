@@ -31,7 +31,7 @@ Located: `Backend/IFRS/models/`
 #### Lease.cs
 
 - Main lease information entity
-- Properties: LeaseId (PK), FK_BranchId, FK_LessorId, LeaseNo, LeasePropertyAddress, Sqft, StartDate, EndDate, Extensions, NumberOfYears, RemainingPeriod, RentAdvance, RentAdvancePeriod, RefundableDeposit, NoticePeriodMonths, Remarks, AgreementValue, LeaseStatus
+- Properties: LeaseId (PK), FK_BranchId, FK_LessorId, LeaseNo, LeasePropertyAddress, Sqft, StartDate, EndDate, Extensions, NumberOfYears, RentAdvance, RentAdvancePeriod, RefundableDeposit, NoticePeriodMonths, Remarks, AgreementValue, LeaseStatus
 - Relationships: Many-to-One with Branch, Many-to-One with Lessor, One-to-Many with LeasePaymentSchedule
 - Timestamps: CreatedAt, UpdatedAt
 

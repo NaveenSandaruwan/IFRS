@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
+using IFRS.models.DTOs;
 
 namespace IFRS.controllers;
 
@@ -18,14 +19,16 @@ public class LessorsController : ControllerBase
 
     // GET: api/lessors
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Lessor>>> GetLessors()
+    public async Task<ActionResult<IEnumerable<LessorDto>>> GetLessors()
     {
-        return await _context.Lessors.ToListAsync();
+        var lessors = await _context.Lessors.ToListAsync();
+
+        return Ok(lessors.Select(MapToLessorDto).ToList());
     }
 
     // GET: api/lessors/{id}
     [HttpGet("{id}")]
-    public async Task<ActionResult<Lessor>> GetLessor(int id)
+    public async Task<ActionResult<LessorDetailDto>> GetLessor(int id)
     {
         var lessor = await _context.Lessors
             .Include(l => l.Leases)
@@ -36,12 +39,12 @@ public class LessorsController : ControllerBase
             return NotFound(new { message = "Lessor not found" });
         }
 
-        return lessor;
+        return Ok(MapToLessorDetailDto(lessor));
     }
 
     // POST: api/lessors
     [HttpPost]
-    public async Task<ActionResult<Lessor>> CreateLessor(Lessor lessor)
+    public async Task<ActionResult<LessorDetailDto>> CreateLessor(Lessor lessor)
     {
         if (string.IsNullOrWhiteSpace(lessor.FullName))
         {
@@ -54,7 +57,11 @@ public class LessorsController : ControllerBase
         _context.Lessors.Add(lessor);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetLessor), new { id = lessor.LessorId }, lessor);
+        var createdLessor = await _context.Lessors
+            .Include(l => l.Leases)
+            .FirstOrDefaultAsync(l => l.LessorId == lessor.LessorId);
+
+        return CreatedAtAction(nameof(GetLessor), new { id = lessor.LessorId }, MapToLessorDetailDto(createdLessor!));
     }
 
     // PUT: api/lessors/{id}
@@ -82,7 +89,11 @@ public class LessorsController : ControllerBase
         _context.Lessors.Update(existingLessor);
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Lessor updated successfully", data = existingLessor });
+        var updatedLessor = await _context.Lessors
+            .Include(l => l.Leases)
+            .FirstOrDefaultAsync(l => l.LessorId == id);
+
+        return Ok(new { message = "Lessor updated successfully", data = MapToLessorDetailDto(updatedLessor!) });
     }
 
     // DELETE: api/lessors/{id}
@@ -99,5 +110,58 @@ public class LessorsController : ControllerBase
         await _context.SaveChangesAsync();
 
         return Ok(new { message = "Lessor deleted successfully" });
+    }
+
+    private static LessorDto MapToLessorDto(Lessor lessor)
+    {
+        return new LessorDto
+        {
+            LessorId = lessor.LessorId,
+            FullName = lessor.FullName,
+            Nic = lessor.Nic,
+            Address = lessor.Address,
+            BankName = lessor.BankName,
+            AccountNumber = lessor.AccountNumber,
+            CreatedAt = lessor.CreatedAt,
+            UpdatedAt = lessor.UpdatedAt,
+        };
+    }
+
+    private static LessorDetailDto MapToLessorDetailDto(Lessor lessor)
+    {
+        return new LessorDetailDto
+        {
+            LessorId = lessor.LessorId,
+            FullName = lessor.FullName,
+            Nic = lessor.Nic,
+            Address = lessor.Address,
+            BankName = lessor.BankName,
+            AccountNumber = lessor.AccountNumber,
+            CreatedAt = lessor.CreatedAt,
+            UpdatedAt = lessor.UpdatedAt,
+            Leases = lessor.Leases.Select(lease => new LeaseSimpleDto
+            {
+                LeaseId = lease.LeaseId,
+                BranchId = lease.BranchId,
+                LessorId = lease.LessorId,
+                LeaseNo = lease.LeaseNo,
+                LeasePropertyAddress = lease.LeasePropertyAddress,
+                Sqft = lease.Sqft,
+                StartDate = lease.StartDate,
+                EndDate = lease.EndDate,
+                Extensions = lease.Extensions,
+                NumberOfYears = lease.NumberOfYears,
+                RemainingPeriod = LeasePeriodHelper.CalculateRemainingPeriod(lease.EndDate),
+                RentAdvance = lease.RentAdvance,
+                RentAdvancePeriod = lease.RentAdvancePeriod,
+                RefundableDeposit = lease.RefundableDeposit,
+                NoticePeriodMonths = lease.NoticePeriodMonths,
+                Remarks = lease.Remarks,
+                AgreementValue = lease.AgreementValue,
+                LeaseStatus = lease.LeaseStatus,
+                CreatedAt = lease.CreatedAt,
+                UpdatedAt = lease.UpdatedAt,
+            }).ToList()
+        };
     }
 }
