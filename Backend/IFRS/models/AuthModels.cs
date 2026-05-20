@@ -57,6 +57,19 @@ public class UpdateProfileRequest
     public string? NewPassword { get; set; }
 }
 
+public class UpdateUserRequest
+{
+    [Required]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    public UserRole Role { get; set; } = UserRole.user;
+}
+
 public class UserResponse
 {
     public int UserId { get; set; }

@@ -12,7 +12,7 @@ import { type User, type UserRole, type CreateUserInput, USER_ROLES as roleOptio
 const emptyForm : CreateUserInput = {
     fullName: "",
     email: "",
-    userRole: "user" as UserRole,
+    role: "user" as UserRole,
     password: "",
 }
 
@@ -29,7 +29,7 @@ export function UserManagementPage() {
             setFormValues({
                 fullName: selectedUser.fullName,
                 email: selectedUser.email,
-                userRole: selectedUser.role,
+                role: selectedUser.role,
                 password: "",
             })
             setActiveTab("form")
@@ -179,7 +179,7 @@ export function UserManagementPage() {
                                 Full Name
                                 <input
                                     value={formValues.fullName}
-                                    onChange={(event) => setFormValues((prev) => ({ ...prev, name: event.target.value }))}
+                                    onChange={(event) => setFormValues((prev) => ({ ...prev, fullName: event.target.value }))}
                                     placeholder="Enter full name"
                                     className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
                                 />
@@ -197,13 +197,13 @@ export function UserManagementPage() {
                             <label className="text-sm font-medium text-foreground">
                                 Role
                                 <select
-                                    value={formValues.userRole}
+                                    value={formValues.role}
                                     onChange={(event) => setFormValues((prev) => ({ ...prev, role: event.target.value as UserRole }))}
                                     className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
                                 >
                                     {roleOptions.map((role) => (
                                         <option key={role} value={role}>
-                                            {role}
+                                            {role.charAt(0).toUpperCase() + role.slice(1)}
                                         </option>
                                     ))}
                                 </select>

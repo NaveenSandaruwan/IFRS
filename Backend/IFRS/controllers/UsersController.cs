@@ -91,6 +91,21 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
+    // PUT: api/users/{id}  (admin only)
+    [HttpPut("{id}")]
+    [Authorize(Roles = "admin")]
+    public async Task<IActionResult> UpdateUser(int id, UpdateUserRequest request)
+    {
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
+        var (user, error) = await _authService.UpdateUserAsync(id, request);
+        if (error != null)
+            return BadRequest(new { message = error });
+
+        return Ok(user);
+    }
+
     // DELETE: api/users/{id}  (admin only)
     [HttpDelete("{id}")]
     [Authorize(Roles = "admin")]

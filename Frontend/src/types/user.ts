@@ -12,7 +12,7 @@ export type User = {
 export type CreateUserInput = {
     fullName: string
     email: string
-    userRole: UserRole
+    role: UserRole
     password: string
 }
 
@@ -20,7 +20,7 @@ export type UpdateUserInput = {
     userId: string
     fullName: string
     email: string
-    userRole: UserRole
+    role: UserRole
 }
 
 export type UpdateUserResult = {
