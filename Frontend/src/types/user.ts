@@ -17,7 +17,6 @@ export type CreateUserInput = {
 }
 
 export type UpdateUserInput = {
-    userId: number
     fullName: string
     email: string
     role: UserRole

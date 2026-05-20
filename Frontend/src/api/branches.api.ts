@@ -6,7 +6,7 @@ export async function getBranches() {
     return await apiRequest<Branch[]>("/branches")
 }
 
-export async function getBranchById(id: string) {
+export async function getBranchById(id: number) {
     return await apiRequest<Branch>(`/branches/${id}`)
 }
 
@@ -17,14 +17,14 @@ export async function createBranch(payload: CreateBranchInput) {
     })
 }
 
-export async function updateBranch(id: string, payload: UpdateBranchInput) {
+export async function updateBranch(id: number, payload: UpdateBranchInput) {
     return await apiRequest<UpdateBranchResult>(`/branches/${id}`, {
         method: "PUT",
         body: payload
     })
 }
 
-export async function deleteBranch(id: string) {
+export async function deleteBranch(id: number) {
     return await apiRequest(`/branches/${id}`, {
         method: "DELETE"
     })

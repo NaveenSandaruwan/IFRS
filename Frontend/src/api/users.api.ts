@@ -6,7 +6,7 @@ export async function getUsers() {
     return await apiRequest<User[]>("/users")
 }
 
-export async function getUserById(id: string) {
+export async function getUserById(id: number) {
     return await apiRequest<User>(`/users/${id}`)
 }
 
@@ -17,14 +17,14 @@ export async function createUser(payload: CreateUserInput) {
     })
 }
 
-export async function updateUser(id: string, payload: UpdateUserInput) {
+export async function updateUser(id: number, payload: UpdateUserInput) {
     return await apiRequest<User>(`/users/${id}`, {
         method: "PUT",
         body: payload
     })
 }
 
-export async function deleteUser(id: string) {
+export async function deleteUser(id: number) {
     return await apiRequest(`/users/${id}`, {
         method: "DELETE"
     })
