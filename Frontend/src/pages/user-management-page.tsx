@@ -103,7 +103,7 @@ export function UserManagementPage() {
                                             <td className="px-4 py-3 text-muted-foreground">
                                                 {user.email}
                                             </td>
-                                            <td className="px-4 py-3">{user.role}</td>
+                                            <td className="px-4 py-3">{user.role.charAt(0).toUpperCase() + user.role.slice(1)}</td>
                                             <td className="px-4 py-3">
                                                 <Button
                                                     size="sm"
