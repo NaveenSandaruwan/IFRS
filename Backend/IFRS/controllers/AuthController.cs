@@ -61,6 +61,7 @@ public class AuthController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("refresh")]
+    [Consumes("application/json")]
     public async Task<IActionResult> Refresh()
     {
         var incomingToken = Request.Cookies[RefreshTokenCookie];
@@ -82,23 +83,29 @@ public class AuthController : ControllerBase
 
     [Authorize]
     [HttpPost("logout")]
+    [Consumes("application/json")]
     public async Task<IActionResult> Logout()
     {
         var incomingToken = Request.Cookies[RefreshTokenCookie];
+        var accessToken = Request.Cookies[AccessTokenCookie];
+
         if (!string.IsNullOrEmpty(incomingToken))
-            await _authService.LogoutAsync(incomingToken);
+            await _authService.LogoutAsync(incomingToken, accessToken);
 
         ClearRefreshTokenCookie();
         ClearAccessTokenCookie();
         return Ok(new { message = "Logged out successfully." });
     }
 
+    private bool IsSecureRequest() => Request.IsHttps || 
+        Request.Headers["X-Forwarded-Proto"].ToString() == "https";
+
     private void SetRefreshTokenCookie(string token)
     {
         Response.Cookies.Append(RefreshTokenCookie, token, new CookieOptions
         {
             HttpOnly = true,
-            Secure = false,
+            Secure = IsSecureRequest(),
             SameSite = SameSiteMode.Strict,
             Expires = DateTimeOffset.UtcNow.AddHours(8)
         });
@@ -109,7 +116,7 @@ public class AuthController : ControllerBase
         Response.Cookies.Append(AccessTokenCookie, token, new CookieOptions
         {
             HttpOnly = true,
-            Secure = false,
+            Secure = IsSecureRequest(),
             SameSite = SameSiteMode.Strict,
             Expires = DateTimeOffset.UtcNow.AddMinutes(15)
         });
@@ -120,7 +127,7 @@ public class AuthController : ControllerBase
         Response.Cookies.Delete(RefreshTokenCookie, new CookieOptions
         {
             HttpOnly = true,
-            Secure = false,
+            Secure = IsSecureRequest(),
             SameSite = SameSiteMode.Strict
         });
     }
@@ -130,7 +137,7 @@ public class AuthController : ControllerBase
         Response.Cookies.Delete(AccessTokenCookie, new CookieOptions
         {
             HttpOnly = true,
-            Secure = false,
+            Secure = IsSecureRequest(),
             SameSite = SameSiteMode.Strict
         });
     }

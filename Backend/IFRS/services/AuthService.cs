@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using IFRS.Data;
 using IFRS.models;
 using Microsoft.EntityFrameworkCore;
@@ -73,15 +74,48 @@ public class AuthService
         return await BuildAuthResultAsync(user);
     }
 
-    public async Task LogoutAsync(string refreshToken)
+    public async Task LogoutAsync(string refreshToken, string? accessToken)
     {
         var tokenHash = _jwtService.HashToken(refreshToken);
         var stored = await _db.RefreshTokens.FirstOrDefaultAsync(r => r.Token == tokenHash);
         if (stored != null)
         {
             _db.RefreshTokens.Remove(stored);
-            await _db.SaveChangesAsync();
         }
+
+        if (!string.IsNullOrEmpty(accessToken))
+        {
+            var handler = new JwtSecurityTokenHandler();
+            if (handler.CanReadToken(accessToken))
+            {
+                try
+                {
+                    var jwt = handler.ReadJwtToken(accessToken);
+                    var jti = jwt.Id;
+                    var exp = jwt.ValidTo;
+
+                    if (!string.IsNullOrEmpty(jti) && exp > DateTime.UtcNow)
+                    {
+                        var alreadyRevoked = await _db.RevokedTokens.AnyAsync(r => r.Jti == jti);
+                        if (!alreadyRevoked)
+                        {
+                            _db.RevokedTokens.Add(new RevokedToken { Jti = jti, ExpiresAt = exp });
+                        }
+                    }
+                }
+                catch (Exception)
+                {
+                    // If token cannot be parsed, skip revocation — it's already invalid
+                }
+            }
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task<bool> IsTokenRevokedAsync(string jti)
+    {
+        return await _db.RevokedTokens.AnyAsync(r => r.Jti == jti);
     }
 
     public async Task<(UserResponse? user, string? error)> CreateUserAsync(CreateUserRequest request)
