@@ -11,24 +11,28 @@ export type BranchLease = {
 }
 
 export type Branch = {
-    id: string
+    branchId: number
     oracleCode: string
-    name: string
+    branchName: string
     lessee: string
     status: BranchStatus
-    paymentSummary: {
-        totalMonthlyRent: string
-        totalLeaseLiability: string
-        rouAssetValue: string
-        nextPaymentDue: string
-    }
+    createdAt: string
+    updatedAt: string
     leases: BranchLease[]
 }
 
 export type CreateBranchInput = {
-    name: string
+    branchName: string
     oracleCode: string
     lessee: string
-    region: string
     status: BranchStatus
+}
+
+export type UpdateBranchInput = CreateBranchInput & {
+    branchId: number
+}
+
+export type UpdateBranchResult = {
+    message: string
+    data: Branch
 }

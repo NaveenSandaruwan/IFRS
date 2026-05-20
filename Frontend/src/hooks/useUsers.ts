@@ -26,20 +26,20 @@ export function useUsers() {
         return created
     }
 
-    async function editUser(id: string, payload: CreateUserInput) {
+    async function editUser(id: number, payload: CreateUserInput) {
         const update_payload = {
-            name: payload.name,
+            fullName: payload.fullName,
             email: payload.email,
             role: payload.role
         }
         const updated = await updateUser(id, update_payload)
-        setData((prev) => prev.map((u) => (u.id === id ? updated : u)))
+        setData((prev) => prev.map((u) => (u.userId === id ? updated : u)))
         return updated
     }
 
-    async function removeUser(id: string) {
+    async function removeUser(id: number) {
         await deleteUser(id)
-        setData((prev) => prev.filter((u) => u.id !== id))
+        setData((prev) => prev.filter((u) => u.userId !== id))
     }
 
     useEffect(() => {

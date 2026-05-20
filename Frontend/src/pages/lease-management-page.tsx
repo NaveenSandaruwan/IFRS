@@ -22,7 +22,8 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/useToast";
 import { useLessors } from "@/hooks/useLessors";
 import { useLeases } from "@/hooks/useLeases";
-import { getBranches, type BranchOption } from "@/api/branches.api";
+import { getBranches } from "@/api/branches.api";
+import { type Branch } from "@/types/branch";
 import type { CreateLeaseInput, Lease, LeaseStatus } from "@/types/lease";
 
 type LeaseCreateFormValues = Omit<
@@ -972,7 +973,7 @@ export function LeaseManagementPage() {
 }
 
 function useBranchCatalog() {
-  const [data, setData] = useState<BranchOption[]>([]);
+  const [data, setData] = useState<Branch[]>([]);
 
   const refresh = useMemo(
     () => async () => {

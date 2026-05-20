@@ -318,7 +318,7 @@ namespace IFRS.Migrations
 
                     b.HasKey("UserId");
 
-                    b.ToTable("USER");
+                    b.ToTable("user");
                 });
 
             modelBuilder.Entity("IFRS.models.Lease", b =>
