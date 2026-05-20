@@ -6,7 +6,7 @@ export type User = {
     fullName: string
     email: string
     role: UserRole
-    createdAt: string
+    cretaedAt?: string
 }
 
 export type CreateUserInput = {

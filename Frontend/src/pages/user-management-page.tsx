@@ -10,9 +10,9 @@ import { type User, type UserRole, type CreateUserInput, USER_ROLES as roleOptio
 
 
 const emptyForm : CreateUserInput = {
-    name: "",
+    fullName: "",
     email: "",
-    role: "User" as UserRole,
+    userRole: "user" as UserRole,
     password: "",
 }
 
@@ -27,9 +27,9 @@ export function UserManagementPage() {
     useEffect(() => {
         if (selectedUser) {
             setFormValues({
-                name: selectedUser.name,
+                fullName: selectedUser.fullName,
                 email: selectedUser.email,
-                role: selectedUser.role,
+                userRole: selectedUser.role,
                 password: "",
             })
             setActiveTab("form")
@@ -89,14 +89,14 @@ export function UserManagementPage() {
                                 </thead>
                                 <tbody className="divide-y">
                                     {userData.map((user) => (
-                                        <tr key={user.id} className="transition-colors hover:bg-muted/50">
+                                        <tr key={user.userId} className="transition-colors hover:bg-muted/50">
                                             <td className="px-4 py-3">
                                                 <div className="flex items-center gap-3">
                                                     <div className="flex size-9 items-center justify-center rounded-full border bg-muted/60 text-xs font-semibold text-muted-foreground">
-                                                        {getInitials(user.name)}
+                                                        {getInitials(user.fullName)}
                                                     </div>
                                                     <span className="font-medium text-foreground">
-                                                        {user.name}
+                                                        {user.fullName}
                                                     </span>
                                                 </div>
                                             </td>
@@ -110,7 +110,7 @@ export function UserManagementPage() {
                                                     variant="outline"
                                                     className="gap-2"
                                                     onClick={() => {
-                                                        setSelectedUser({ id: user.id, name: user.name, email: user.email, role: user.role })
+                                                        setSelectedUser({ userId: user.userId, fullName: user.fullName, email: user.email, role: user.role })
                                                     }}
                                                 >
                                                     <Pencil className="size-3.5" />
@@ -178,7 +178,7 @@ export function UserManagementPage() {
                             <label className="text-sm font-medium text-foreground">
                                 Full Name
                                 <input
-                                    value={formValues.name}
+                                    value={formValues.fullName}
                                     onChange={(event) => setFormValues((prev) => ({ ...prev, name: event.target.value }))}
                                     placeholder="Enter full name"
                                     className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
@@ -197,7 +197,7 @@ export function UserManagementPage() {
                             <label className="text-sm font-medium text-foreground">
                                 Role
                                 <select
-                                    value={formValues.role}
+                                    value={formValues.userRole}
                                     onChange={(event) => setFormValues((prev) => ({ ...prev, role: event.target.value as UserRole }))}
                                     className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
                                 >
