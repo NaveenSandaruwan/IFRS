@@ -1,4 +1,5 @@
 ﻿using System;
+using IFRS.models;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -12,6 +13,9 @@ namespace IFRS.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AlterDatabase()
+                .Annotation("Npgsql:Enum:public.user_role", "admin,user");
+
             migrationBuilder.CreateTable(
                 name: "branch",
                 columns: table => new
@@ -50,22 +54,21 @@ namespace IFRS.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "user",
+                name: "USER",
                 columns: table => new
                 {
                     pk_user_id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    username = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     password_hash = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     full_name = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     email = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
-                    role = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    role = table.Column<UserRole>(type: "user_role", nullable: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_user", x => x.pk_user_id);
+                    table.PrimaryKey("PK_USER", x => x.pk_user_id);
                 });
 
             migrationBuilder.CreateTable(
@@ -83,7 +86,6 @@ namespace IFRS.Migrations
                     end_date = table.Column<DateOnly>(type: "date", nullable: true),
                     extensions = table.Column<string>(type: "text", nullable: true),
                     number_of_years = table.Column<int>(type: "integer", nullable: true),
-                    remaining_period = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     rent_advance = table.Column<decimal>(type: "numeric", nullable: true),
                     rent_advance_period = table.Column<int>(type: "integer", nullable: true),
                     refundable_deposit = table.Column<decimal>(type: "numeric", nullable: true),
@@ -109,6 +111,28 @@ namespace IFRS.Migrations
                         principalTable: "lessor",
                         principalColumn: "pk_lessor_id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "refresh_tokens",
+                columns: table => new
+                {
+                    pk_refresh_token_id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    fk_user_id = table.Column<int>(type: "integer", nullable: false),
+                    token = table.Column<string>(type: "text", nullable: false),
+                    expires_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_refresh_tokens", x => x.pk_refresh_token_id);
+                    table.ForeignKey(
+                        name: "FK_refresh_tokens_USER_fk_user_id",
+                        column: x => x.fk_user_id,
+                        principalTable: "USER",
+                        principalColumn: "pk_user_id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -149,6 +173,17 @@ namespace IFRS.Migrations
                 name: "IX_lease_payment_schedule_fk_lease_id",
                 table: "lease_payment_schedule",
                 column: "fk_lease_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_refresh_tokens_fk_user_id",
+                table: "refresh_tokens",
+                column: "fk_user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_refresh_tokens_token",
+                table: "refresh_tokens",
+                column: "token",
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -158,10 +193,13 @@ namespace IFRS.Migrations
                 name: "lease_payment_schedule");
 
             migrationBuilder.DropTable(
-                name: "user");
+                name: "refresh_tokens");
 
             migrationBuilder.DropTable(
                 name: "lease");
+
+            migrationBuilder.DropTable(
+                name: "USER");
 
             migrationBuilder.DropTable(
                 name: "branch");

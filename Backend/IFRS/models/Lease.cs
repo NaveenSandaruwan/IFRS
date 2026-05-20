@@ -40,10 +40,6 @@ public class Lease
     [Column("number_of_years")]
     public int? NumberOfYears { get; set; }
 
-    [Column("remaining_period")]
-    [StringLength(100)]
-    public string? RemainingPeriod { get; set; }
-
     [Column("rent_advance")]
     public decimal? RentAdvance { get; set; }
 

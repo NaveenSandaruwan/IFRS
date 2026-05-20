@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
+using IFRS.models.DTOs;
 
 namespace IFRS.controllers;
 
@@ -16,16 +17,64 @@ public class BranchesController : ControllerBase
         _context = context;
     }
 
+    // Helper method to map Branch to BranchDetailDto
+    private BranchDetailDto MapToDto(Branch branch)
+    {
+        return new BranchDetailDto
+        {
+            BranchId = branch.BranchId,
+            OracleCode = branch.OracleCode,
+            BranchName = branch.BranchName,
+            Lessee = branch.Lessee,
+            Status = branch.Status,
+            CreatedAt = branch.CreatedAt,
+            UpdatedAt = branch.UpdatedAt,
+            Leases = branch.Leases?.Select(l => new LeaseSimpleDto
+            {
+                LeaseId = l.LeaseId,
+                BranchId = l.BranchId,
+                LessorId = l.LessorId,
+                LeaseNo = l.LeaseNo,
+                LeasePropertyAddress = l.LeasePropertyAddress,
+                Sqft = l.Sqft,
+                StartDate = l.StartDate,
+                EndDate = l.EndDate,
+                Extensions = l.Extensions,
+                NumberOfYears = l.NumberOfYears,
+                RemainingPeriod = LeasePeriodHelper.CalculateRemainingPeriod(l.EndDate),
+                RentAdvance = l.RentAdvance,
+                RentAdvancePeriod = l.RentAdvancePeriod,
+                RefundableDeposit = l.RefundableDeposit,
+                NoticePeriodMonths = l.NoticePeriodMonths,
+                Remarks = l.Remarks,
+                AgreementValue = l.AgreementValue,
+                LeaseStatus = l.LeaseStatus,
+                CreatedAt = l.CreatedAt,
+                UpdatedAt = l.UpdatedAt
+            }).ToList() ?? new List<LeaseSimpleDto>()
+        };
+    }
+
     // GET: api/branches
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Branch>>> GetBranches()
+    public async Task<ActionResult<IEnumerable<BranchDetailDto>>> GetBranches()
     {
-        return await _context.Branches.ToListAsync();
+        var branches = await _context.Branches.ToListAsync();
+        return Ok(branches.Select(b => new BranchDetailDto
+        {
+            BranchId = b.BranchId,
+            OracleCode = b.OracleCode,
+            BranchName = b.BranchName,
+            Lessee = b.Lessee,
+            Status = b.Status,
+            CreatedAt = b.CreatedAt,
+            UpdatedAt = b.UpdatedAt
+        }).ToList());
     }
 
     // GET: api/branches/{id}
     [HttpGet("{id}")]
-    public async Task<ActionResult<Branch>> GetBranch(int id)
+    public async Task<ActionResult<BranchDetailDto>> GetBranch(int id)
     {
         var branch = await _context.Branches
             .Include(b => b.Leases)
@@ -36,12 +85,12 @@ public class BranchesController : ControllerBase
             return NotFound(new { message = "Branch not found" });
         }
 
-        return branch;
+        return Ok(MapToDto(branch));
     }
 
     // POST: api/branches
     [HttpPost]
-    public async Task<ActionResult<Branch>> CreateBranch(Branch branch)
+    public async Task<ActionResult<BranchDetailDto>> CreateBranch(Branch branch)
     {
         if (string.IsNullOrWhiteSpace(branch.BranchName))
         {
@@ -54,7 +103,16 @@ public class BranchesController : ControllerBase
         _context.Branches.Add(branch);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetBranch), new { id = branch.BranchId }, branch);
+        return CreatedAtAction(nameof(GetBranch), new { id = branch.BranchId }, new BranchDetailDto
+        {
+            BranchId = branch.BranchId,
+            OracleCode = branch.OracleCode,
+            BranchName = branch.BranchName,
+            Lessee = branch.Lessee,
+            Status = branch.Status,
+            CreatedAt = branch.CreatedAt,
+            UpdatedAt = branch.UpdatedAt
+        });
     }
 
     // PUT: api/branches/{id}
@@ -81,7 +139,16 @@ public class BranchesController : ControllerBase
         _context.Branches.Update(existingBranch);
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Branch updated successfully", data = existingBranch });
+        return Ok(new { message = "Branch updated successfully", data = new BranchDetailDto
+        {
+            BranchId = existingBranch.BranchId,
+            OracleCode = existingBranch.OracleCode,
+            BranchName = existingBranch.BranchName,
+            Lessee = existingBranch.Lessee,
+            Status = existingBranch.Status,
+            CreatedAt = existingBranch.CreatedAt,
+            UpdatedAt = existingBranch.UpdatedAt
+        } });
     }
 
     // DELETE: api/branches/{id}
