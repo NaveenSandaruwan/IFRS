@@ -19,7 +19,7 @@ type LoginInput = {
 
 type LoginResponse = { 
     accessToken: string 
-    userId: string 
+    userId: number 
     role: string 
     fullName: string 
 }

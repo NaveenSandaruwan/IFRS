@@ -148,6 +148,32 @@ public class AuthService
         }, null);
     }
 
+    public async Task<(UserResponse? user, string? error)> UpdateUserAsync(int userId, UpdateUserRequest request)
+    {
+        var user = await _db.Users.FindAsync(userId);
+        if (user == null)
+            return (null, "User not found.");
+
+        if (user.Email != request.Email && await _db.Users.AnyAsync(u => u.Email == request.Email))
+            return (null, "Email already exists.");
+
+        user.FullName = request.FullName;
+        user.Email = request.Email;
+        user.Role = request.Role;
+        user.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        return (new UserResponse
+        {
+            UserId = user.UserId,
+            FullName = user.FullName!,
+            Email = user.Email!,
+            Role = user.Role.ToString(),
+            CreatedAt = user.CreatedAt
+        }, null);
+    }
+
     private async Task<(AuthResponse response, string refreshToken)> BuildAuthResultAsync(User user)
     {
         var accessToken = _jwtService.GenerateAccessToken(user.UserId, user.Email!, user.Role, user.FullName!);

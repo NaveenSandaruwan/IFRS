@@ -3,7 +3,7 @@ import { login, logout, refreshToken } from "@/api/auth.api"
 import { setSessionHandlers } from "@/api/client"
 
 type AuthUser = {
-    userId: string
+    userId: number
     role: string
     fullName: string
 }

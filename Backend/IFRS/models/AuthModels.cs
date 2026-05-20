@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace IFRS.models;
 
@@ -40,6 +41,7 @@ public class CreateUserRequest
     public string FullName { get; set; } = string.Empty;
 
     [Required]
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public UserRole Role { get; set; } = UserRole.user;
 }
 
@@ -55,6 +57,20 @@ public class UpdateProfileRequest
     public string? CurrentPassword { get; set; }
 
     public string? NewPassword { get; set; }
+}
+
+public class UpdateUserRequest
+{
+    [Required]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public UserRole Role { get; set; } = UserRole.user;
 }
 
 public class UserResponse
