@@ -86,25 +86,12 @@ public class LeasePaymentSchedulesController : ControllerBase
 
     // PUT: api/leasepaymentschedules/{id}
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateLeasePaymentSchedule(int id, LeasePaymentSchedule paymentSchedule)
+    public async Task<IActionResult> UpdateLeasePaymentSchedule(int id, YearlyPaymentDto paymentSchedule)
     {
-        if (id != paymentSchedule.PaymentScheduleId)
-        {
-            return BadRequest(new { message = "ID mismatch" });
-        }
-
         var existingPaymentSchedule = await _context.LeasePaymentSchedules.FindAsync(id);
         if (existingPaymentSchedule == null)
-        {
             return NotFound(new { message = "Payment schedule not found" });
-        }
 
-        if (paymentSchedule.LeaseId != null && !await _context.Leases.AnyAsync(l => l.LeaseId == paymentSchedule.LeaseId))
-        {
-            return BadRequest(new { message = "Invalid LeaseId" });
-        }
-
-        existingPaymentSchedule.LeaseId = paymentSchedule.LeaseId;
         existingPaymentSchedule.LeaseYear = paymentSchedule.LeaseYear;
         existingPaymentSchedule.GrossAmount = paymentSchedule.GrossAmount;
         existingPaymentSchedule.PaidAmount = paymentSchedule.PaidAmount;

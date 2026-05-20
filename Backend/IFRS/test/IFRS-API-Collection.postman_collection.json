@@ -641,7 +641,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "Creates a new payment schedule for a lease. leaseId must reference an existing lease. grossAmount is required and must be non-negative.",
+            "description": "Creates a new payment schedule for a lease. leaseId must reference an existing lease. grossAmount is required and must be non-negative. Returns 409 Conflict if payment schedules already exist for the lease.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"leaseId\": 1,\n  \"yearlyPayments\": [\n    { \"leaseYear\": 1, \"grossAmount\": 500000.00, \"paidAmount\": 500000.00 },\n    { \"leaseYear\": 2, \"grossAmount\": 520000.00, \"paidAmount\": 0.00 },\n    { \"leaseYear\": 3, \"grossAmount\": 540000.00, \"paidAmount\": 0.00 }\n  ]\n}"
@@ -659,7 +659,7 @@
           "name": "Get All Payment Schedules",
           "request": {
             "method": "GET",
-            "description": "Returns all payment schedules with their related lease included.",
+            "description": "Returns all payment schedules.",
             "url": {
               "raw": "http://localhost:5217/api/leasepaymentschedules",
               "protocol": "http",
@@ -673,7 +673,7 @@
           "name": "Get Payment Schedule by ID",
           "request": {
             "method": "GET",
-            "description": "Returns a single payment schedule with its related lease. Returns 404 if not found.",
+            "description": "Returns a single payment schedule by ID. Returns 404 if not found.",
             "url": {
               "raw": "http://localhost:5217/api/leasepaymentschedules/1",
               "protocol": "http",
@@ -707,10 +707,10 @@
                 "value": "application/json"
               }
             ],
-            "description": "Updates an existing payment schedule. paymentScheduleId in the body must match the ID in the URL.",
+            "description": "Updates an existing payment schedule by ID. Only leaseYear, grossAmount and paidAmount can be updated.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"paymentScheduleId\": 1,\n  \"leaseId\": 1,\n  \"leaseYear\": 1,\n  \"grossAmount\": 500000.00,\n  \"paidAmount\": 500000.00\n}"
+              "raw": "{\n  \"leaseYear\": 1,\n  \"grossAmount\": 500000.00,\n  \"paidAmount\": 500000.00\n}"
             },
             "url": {
               "raw": "http://localhost:5217/api/leasepaymentschedules/1",

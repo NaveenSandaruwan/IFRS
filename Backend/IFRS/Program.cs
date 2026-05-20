@@ -10,6 +10,8 @@ using System.Text;
 // Disable default claim type mapping so 'sub' stays as 'sub'
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
