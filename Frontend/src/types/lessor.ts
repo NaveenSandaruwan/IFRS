@@ -1,5 +1,4 @@
-export type LeaseStatus = "Active" | "Terminate"
-
+import type { LeaseStatus } from "@/types/lease"
 export type LessorLease = {
     leaseId: number
     leaseNo: string | null

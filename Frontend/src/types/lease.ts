@@ -1,4 +1,6 @@
-import type { Lessor, LeaseStatus } from "@/types/lessor"
+import type { Lessor} from "@/types/lessor"
+export type LeaseStatus = "Active" | "Terminate"
+
 
 export type LeaseBranch = {
     branchId: number
