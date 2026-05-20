@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
+using IFRS.models.DTOs;
 
 namespace IFRS.controllers;
 
@@ -16,20 +17,81 @@ public class LeasesController : ControllerBase
         _context = context;
     }
 
+    // Helper method to map Lease to LeaseDto
+    private LeaseDto MapToDto(Lease lease)
+    {
+        return new LeaseDto
+        {
+            LeaseId = lease.LeaseId,
+            BranchId = lease.BranchId,
+            LessorId = lease.LessorId,
+            LeaseNo = lease.LeaseNo,
+            LeasePropertyAddress = lease.LeasePropertyAddress,
+            Sqft = lease.Sqft,
+            StartDate = lease.StartDate,
+            EndDate = lease.EndDate,
+            Extensions = lease.Extensions,
+            NumberOfYears = lease.NumberOfYears,
+            RemainingPeriod = LeasePeriodHelper.CalculateRemainingPeriod(lease.EndDate),
+            RentAdvance = lease.RentAdvance,
+            RentAdvancePeriod = lease.RentAdvancePeriod,
+            RefundableDeposit = lease.RefundableDeposit,
+            NoticePeriodMonths = lease.NoticePeriodMonths,
+            Remarks = lease.Remarks,
+            AgreementValue = lease.AgreementValue,
+            LeaseStatus = lease.LeaseStatus,
+            CreatedAt = lease.CreatedAt,
+            UpdatedAt = lease.UpdatedAt,
+            Branch = lease.Branch != null ? new BranchDto
+            {
+                BranchId = lease.Branch.BranchId,
+                OracleCode = lease.Branch.OracleCode,
+                BranchName = lease.Branch.BranchName,
+                Lessee = lease.Branch.Lessee,
+                Status = lease.Branch.Status,
+                CreatedAt = lease.Branch.CreatedAt,
+                UpdatedAt = lease.Branch.UpdatedAt
+            } : null,
+            Lessor = lease.Lessor != null ? new LessorDto
+            {
+                LessorId = lease.Lessor.LessorId,
+                FullName = lease.Lessor.FullName,
+                Nic = lease.Lessor.Nic,
+                Address = lease.Lessor.Address,
+                BankName = lease.Lessor.BankName,
+                AccountNumber = lease.Lessor.AccountNumber,
+                CreatedAt = lease.Lessor.CreatedAt,
+                UpdatedAt = lease.Lessor.UpdatedAt
+            } : null,
+            PaymentSchedules = lease.PaymentSchedules?.Select(ps => new LeasePaymentScheduleDto
+            {
+                PaymentScheduleId = ps.PaymentScheduleId,
+                LeaseId = ps.LeaseId,
+                LeaseYear = ps.LeaseYear,
+                GrossAmount = ps.GrossAmount,
+                PaidAmount = ps.PaidAmount,
+                CreatedAt = ps.CreatedAt,
+                UpdatedAt = ps.UpdatedAt
+            }).ToList() ?? new List<LeasePaymentScheduleDto>()
+        };
+    }
+
     // GET: api/leases
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Lease>>> GetLeases()
+    public async Task<ActionResult<IEnumerable<LeaseDto>>> GetLeases()
     {
-        return await _context.Leases
+        var leases = await _context.Leases
             .Include(l => l.Branch)
             .Include(l => l.Lessor)
             .Include(l => l.PaymentSchedules)
             .ToListAsync();
+
+        return Ok(leases.Select(MapToDto).ToList());
     }
 
     // GET: api/leases/{id}
     [HttpGet("{id}")]
-    public async Task<ActionResult<Lease>> GetLease(int id)
+    public async Task<ActionResult<LeaseDto>> GetLease(int id)
     {
         var lease = await _context.Leases
             .Include(l => l.Branch)
@@ -42,12 +104,12 @@ public class LeasesController : ControllerBase
             return NotFound(new { message = "Lease not found" });
         }
 
-        return lease;
+        return Ok(MapToDto(lease));
     }
 
     // GET: api/leases/branch/{branchId}
     [HttpGet("branch/{branchId}")]
-    public async Task<ActionResult<IEnumerable<Lease>>> GetLeasesByBranch(int branchId)
+    public async Task<ActionResult<IEnumerable<LeaseDto>>> GetLeasesByBranch(int branchId)
     {
         var leases = await _context.Leases
             .Where(l => l.BranchId == branchId)
@@ -56,12 +118,12 @@ public class LeasesController : ControllerBase
             .Include(l => l.PaymentSchedules)
             .ToListAsync();
 
-        return leases;
+        return Ok(leases.Select(MapToDto).ToList());
     }
 
     // GET: api/leases/lessor/{lessorId}
     [HttpGet("lessor/{lessorId}")]
-    public async Task<ActionResult<IEnumerable<Lease>>> GetLeasesByLessor(int lessorId)
+    public async Task<ActionResult<IEnumerable<LeaseDto>>> GetLeasesByLessor(int lessorId)
     {
         var leases = await _context.Leases
             .Where(l => l.LessorId == lessorId)
@@ -70,12 +132,12 @@ public class LeasesController : ControllerBase
             .Include(l => l.PaymentSchedules)
             .ToListAsync();
 
-        return leases;
+        return Ok(leases.Select(MapToDto).ToList());
     }
 
     // POST: api/leases
     [HttpPost]
-    public async Task<ActionResult<Lease>> CreateLease(Lease lease)
+    public async Task<ActionResult<LeaseDto>> CreateLease(Lease lease)
     {
         if (lease.BranchId != null && !await _context.Branches.AnyAsync(b => b.BranchId == lease.BranchId))
         {
@@ -93,7 +155,14 @@ public class LeasesController : ControllerBase
         _context.Leases.Add(lease);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetLease), new { id = lease.LeaseId }, lease);
+        // Reload with related data
+        var createdLease = await _context.Leases
+            .Include(l => l.Branch)
+            .Include(l => l.Lessor)
+            .Include(l => l.PaymentSchedules)
+            .FirstOrDefaultAsync(l => l.LeaseId == lease.LeaseId);
+
+        return CreatedAtAction(nameof(GetLease), new { id = lease.LeaseId }, MapToDto(createdLease!));
     }
 
     // PUT: api/leases/{id}
@@ -130,7 +199,6 @@ public class LeasesController : ControllerBase
         existingLease.EndDate = lease.EndDate;
         existingLease.Extensions = lease.Extensions;
         existingLease.NumberOfYears = lease.NumberOfYears;
-        existingLease.RemainingPeriod = lease.RemainingPeriod;
         existingLease.RentAdvance = lease.RentAdvance;
         existingLease.RentAdvancePeriod = lease.RentAdvancePeriod;
         existingLease.RefundableDeposit = lease.RefundableDeposit;
@@ -143,7 +211,14 @@ public class LeasesController : ControllerBase
         _context.Leases.Update(existingLease);
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Lease updated successfully", data = existingLease });
+        // Reload with related data
+        var updatedLease = await _context.Leases
+            .Include(l => l.Branch)
+            .Include(l => l.Lessor)
+            .Include(l => l.PaymentSchedules)
+            .FirstOrDefaultAsync(l => l.LeaseId == id);
+
+        return Ok(new { message = "Lease updated successfully", data = MapToDto(updatedLease!) });
     }
 
     // DELETE: api/leases/{id}

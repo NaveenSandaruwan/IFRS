@@ -13,7 +13,7 @@ bld/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
-
+obj/
 # Visual Studio cache/options
 .vs/
 
