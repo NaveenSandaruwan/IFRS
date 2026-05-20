@@ -58,6 +58,9 @@ public class Lease
     [Column("agreement_value")]
     public decimal? AgreementValue { get; set; }
 
+    [Column("annual_rate")]
+    public decimal? AnnualRate { get; set; }
+
     [Column("lease_status")]
     [StringLength(50)]
     public string? LeaseStatus { get; set; }

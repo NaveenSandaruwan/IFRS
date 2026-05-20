@@ -19,6 +19,7 @@ public class LeaseDto
     public int? NoticePeriodMonths { get; set; }
     public string? Remarks { get; set; }
     public decimal? AgreementValue { get; set; }
+    public decimal? AnnualRate { get; set; }
     public string? LeaseStatus { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

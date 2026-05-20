@@ -37,6 +37,7 @@ type LeaseCreateFormValues = Omit<
   | "refundableDeposit"
   | "noticePeriodMonths"
   | "agreementValue"
+  | "annualRate"
 > & {
   branchId: string;
   lessorId: string;
@@ -47,6 +48,7 @@ type LeaseCreateFormValues = Omit<
   refundableDeposit: string;
   noticePeriodMonths: string;
   agreementValue: string;
+  annualRate: string;
 };
 
 const emptyForm: LeaseCreateFormValues = {
@@ -65,6 +67,7 @@ const emptyForm: LeaseCreateFormValues = {
   noticePeriodMonths: "",
   remarks: "",
   agreementValue: "",
+  annualRate: "",
   leaseStatus: "Active",
 };
 
@@ -182,6 +185,7 @@ export function LeaseManagementPage() {
     event.preventDefault();
 
     if (!isEditing) {
+      const annualRateValue = Number(formValues.annualRate);
       if (
         !formValues.branchId.trim() ||
         !formValues.lessorId.trim() ||
@@ -195,7 +199,11 @@ export function LeaseManagementPage() {
         !formValues.rentAdvancePeriod.trim() ||
         !formValues.refundableDeposit.trim() ||
         !formValues.noticePeriodMonths.trim() ||
-        !formValues.agreementValue.trim()
+        !formValues.agreementValue.trim() ||
+        !formValues.annualRate.trim() ||
+        Number.isNaN(annualRateValue) ||
+        annualRateValue < 0 ||
+        annualRateValue > 100
       ) {
         addToast({
           title: "Missing information",
@@ -228,6 +236,7 @@ export function LeaseManagementPage() {
           noticePeriodMonths: selectedLease.noticePeriodMonths ?? 0,
           remarks: selectedLease.remarks ?? "",
           agreementValue: selectedLease.agreementValue ?? 0,
+          annualRate: selectedLease.annualRate ?? 0,
           leaseStatus: editLeaseStatus,
         });
 
@@ -256,6 +265,7 @@ export function LeaseManagementPage() {
           noticePeriodMonths: Number(formValues.noticePeriodMonths),
           remarks: formValues.remarks,
           agreementValue: Number(formValues.agreementValue),
+          annualRate: Number(formValues.annualRate),
           leaseStatus: formValues.leaseStatus,
         });
         setSelectedLease(created);
@@ -406,6 +416,7 @@ export function LeaseManagementPage() {
                     <th className="px-4 py-3 text-left">Branch</th>
                     <th className="px-4 py-3 text-left">Lessor</th>
                     <th className="px-4 py-3 text-left">Address</th>
+                    <th className="px-4 py-3 text-left">Annual Rate</th>
                     <th className="px-4 py-3 text-left">Status</th>
                     <th className="px-4 py-3 text-left">Actions</th>
                   </tr>
@@ -415,7 +426,7 @@ export function LeaseManagementPage() {
                     <tr>
                       <td
                         className="px-4 py-8 text-center text-muted-foreground"
-                        colSpan={6}
+                        colSpan={7}
                       >
                         Loading leases...
                       </td>
@@ -440,6 +451,9 @@ export function LeaseManagementPage() {
                         </td>
                         <td className="px-4 py-3">
                           {lease.leasePropertyAddress ?? "--"}
+                        </td>
+                        <td className="px-4 py-3">
+                          {formatPercentage(lease.annualRate)}
                         </td>
                         <td className="px-4 py-3">
                           <StatusBadge
@@ -472,7 +486,7 @@ export function LeaseManagementPage() {
                     <tr>
                       <td
                         className="px-4 py-8 text-center text-muted-foreground"
-                        colSpan={6}
+                        colSpan={7}
                       >
                         No leases found.
                       </td>
@@ -585,6 +599,10 @@ export function LeaseManagementPage() {
                   <InfoRow
                     label="Agreement Value"
                     value={formatCurrency(detailsSource.agreementValue)}
+                  />
+                  <InfoRow
+                    label="Annual Rate"
+                    value={formatPercentage(detailsSource.annualRate)}
                   />
                   <InfoRow
                     label="Rent Advance"
@@ -874,6 +892,24 @@ export function LeaseManagementPage() {
                     placeholder="2000000"
                   />
                 </FormField>
+                <FormField label="Annual Rate">
+                  <input
+                    type="number"
+                    value={formValues.annualRate}
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    onWheel={stopWheelChange}
+                    onChange={(event) =>
+                      setFormValues((current) => ({
+                        ...current,
+                        annualRate: event.target.value,
+                      }))
+                    }
+                    className={integerInputClass}
+                    placeholder="3.50"
+                  />
+                </FormField>
                 <FormField label="Extensions">
                   <textarea
                     value={formValues.extensions}
@@ -1094,6 +1130,21 @@ function formatCurrency(value: number | string | null | undefined) {
   return new Intl.NumberFormat("en-LK", { maximumFractionDigits: 2 }).format(
     numericValue,
   );
+}
+
+function formatPercentage(value: number | string | null | undefined) {
+  if (value === null || value === undefined || value === "") {
+    return "--";
+  }
+
+  const numericValue = typeof value === "number" ? value : Number(value);
+  if (Number.isNaN(numericValue)) {
+    return String(value);
+  }
+
+  return `${new Intl.NumberFormat("en-LK", {
+    maximumFractionDigits: 2,
+  }).format(numericValue)}%`;
 }
 
 function formatDisplayValue(value: number | string | null | undefined) {

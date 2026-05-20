@@ -40,6 +40,7 @@ export type Lease = {
     noticePeriodMonths: number | null
     remarks: string | null
     agreementValue: number | null
+    annualRate: number | null
     leaseStatus: LeaseStatus | string | null
     createdAt: string
     updatedAt: string
@@ -64,6 +65,7 @@ export type CreateLeaseInput = {
     noticePeriodMonths: number
     remarks: string
     agreementValue: number
+    annualRate: number
     leaseStatus: LeaseStatus
 }
 

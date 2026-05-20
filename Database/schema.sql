@@ -36,6 +36,7 @@ CREATE TABLE LEASE (
   notice_period_months INT,
   remarks TEXT,
   agreement_value NUMERIC(12,2),
+  annual_rate NUMERIC(12,2),
   lease_status VARCHAR(50),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

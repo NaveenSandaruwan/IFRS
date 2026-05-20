@@ -48,6 +48,7 @@ public class BranchesController : ControllerBase
                 NoticePeriodMonths = l.NoticePeriodMonths,
                 Remarks = l.Remarks,
                 AgreementValue = l.AgreementValue,
+                AnnualRate = l.AnnualRate,
                 LeaseStatus = l.LeaseStatus,
                 CreatedAt = l.CreatedAt,
                 UpdatedAt = l.UpdatedAt
