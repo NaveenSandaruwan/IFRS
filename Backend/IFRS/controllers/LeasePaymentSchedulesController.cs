@@ -22,7 +22,6 @@ public class LeasePaymentSchedulesController : ControllerBase
     public async Task<ActionResult<IEnumerable<LeasePaymentSchedule>>> GetLeasePaymentSchedules()
     {
         return await _context.LeasePaymentSchedules
-            .Include(lps => lps.Lease)
             .ToListAsync();
     }
 
@@ -31,7 +30,6 @@ public class LeasePaymentSchedulesController : ControllerBase
     public async Task<ActionResult<LeasePaymentSchedule>> GetLeasePaymentSchedule(int id)
     {
         var paymentSchedule = await _context.LeasePaymentSchedules
-            .Include(lps => lps.Lease)
             .FirstOrDefaultAsync(lps => lps.PaymentScheduleId == id);
 
         if (paymentSchedule == null)
@@ -48,7 +46,6 @@ public class LeasePaymentSchedulesController : ControllerBase
     {
         var paymentSchedules = await _context.LeasePaymentSchedules
             .Where(lps => lps.LeaseId == leaseId)
-            .Include(lps => lps.Lease)
             .OrderBy(lps => lps.LeaseYear)
             .ToListAsync();
 
@@ -61,6 +58,9 @@ public class LeasePaymentSchedulesController : ControllerBase
     {
         if (!await _context.Leases.AnyAsync(l => l.LeaseId == dto.LeaseId))
             return BadRequest(new { message = "Invalid LeaseId" });
+
+        if (await _context.LeasePaymentSchedules.AnyAsync(lps => lps.LeaseId == dto.LeaseId))
+            return Conflict(new { message = "Payment schedules already exist for this lease" });
 
         if (dto.YearlyPayments == null || dto.YearlyPayments.Count == 0)
             return BadRequest(new { message = "At least one yearly payment entry is required" });
