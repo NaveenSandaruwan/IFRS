@@ -18,32 +18,28 @@ public static class LeasePeriodHelper
             return "Expired";
         }
 
-        var years = endDate.Value.Year - today.Year;
-        var months = endDate.Value.Month - today.Month;
-        var days = endDate.Value.Day - today.Day;
-
-        if (days < 0)
-        {
-            var previousMonth = today.AddMonths(-1);
-            days += DateTime.DaysInMonth(previousMonth.Year, previousMonth.Month);
-            months--;
-        }
-
-        if (months < 0)
-        {
-            months += 12;
-            years--;
-        }
-
-        if (years < 0)
-        {
-            return "Expired";
-        }
-
-        if (years == 0 && months == 0 && days == 0)
+        if (endDate.Value == today)
         {
             return "Today";
         }
+
+        var cursor = today;
+        var years = 0;
+        var months = 0;
+
+        while (cursor.AddYears(1) <= endDate.Value)
+        {
+            cursor = cursor.AddYears(1);
+            years++;
+        }
+
+        while (cursor.AddMonths(1) <= endDate.Value)
+        {
+            cursor = cursor.AddMonths(1);
+            months++;
+        }
+
+        var days = endDate.Value.DayNumber - cursor.DayNumber;
 
         var parts = new List<string>();
 

@@ -1,3 +1,5 @@
+export type LeaseStatus = "Active" | "Terminate"
+
 export type LessorLease = {
     leaseId: number
     leaseNo: string | null
@@ -5,7 +7,7 @@ export type LessorLease = {
     startDate: string | null
     endDate: string | null
     agreementValue: number | string | null
-    leaseStatus: string | null
+    leaseStatus: LeaseStatus | null
 }
 
 export type Lessor = {
@@ -17,7 +19,7 @@ export type Lessor = {
     accountNumber: string | null
     createdAt: string
     updatedAt: string
-    leases: LessorLease[]
+    leases?: LessorLease[]
 }
 
 export type CreateLessorInput = {

@@ -78,8 +78,7 @@ function stopWheelChange(event: WheelEvent<HTMLInputElement>) {
 
 export function LeaseManagementPage() {
   const { addToast } = useToast();
-  const { data: branches, refresh: refreshLessorsBranches } =
-    useBranchCatalog();
+  const { data: branches } = useBranchCatalog();
   const { data: lessors } = useLessors();
   const {
     data: leases,
@@ -105,10 +104,6 @@ export function LeaseManagementPage() {
   const [saving, setSaving] = useState(false);
 
   const isEditing = Boolean(selectedLeaseId);
-
-  useEffect(() => {
-    refreshLessorsBranches();
-  }, [refreshLessorsBranches]);
 
   useEffect(() => {
     let isActive = true;
@@ -185,27 +180,30 @@ export function LeaseManagementPage() {
   async function handleCreateOrUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (
-      !formValues.branchId.trim() ||
-      !formValues.lessorId.trim() ||
-      !formValues.leaseNo.trim() ||
-      !formValues.leasePropertyAddress.trim() ||
-      !formValues.sqft.trim() ||
-      !formValues.numberOfYears.trim() ||
-      !formValues.startDate ||
-      !formValues.endDate ||
-      !formValues.rentAdvance.trim() ||
-      !formValues.rentAdvancePeriod.trim() ||
-      !formValues.refundableDeposit.trim() ||
-      !formValues.noticePeriodMonths.trim() ||
-      !formValues.agreementValue.trim()
-    ) {
-      addToast({
-        title: "Missing information",
-        description: "Please complete the required lease fields before saving.",
-        type: "error",
-      });
-      return;
+    if (!isEditing) {
+      if (
+        !formValues.branchId.trim() ||
+        !formValues.lessorId.trim() ||
+        !formValues.leaseNo.trim() ||
+        !formValues.leasePropertyAddress.trim() ||
+        !formValues.sqft.trim() ||
+        !formValues.numberOfYears.trim() ||
+        !formValues.startDate ||
+        !formValues.endDate ||
+        !formValues.rentAdvance.trim() ||
+        !formValues.rentAdvancePeriod.trim() ||
+        !formValues.refundableDeposit.trim() ||
+        !formValues.noticePeriodMonths.trim() ||
+        !formValues.agreementValue.trim()
+      ) {
+        addToast({
+          title: "Missing information",
+          description:
+            "Please complete the required lease fields before saving.",
+          type: "error",
+        });
+        return;
+      }
     }
 
     setSaving(true);

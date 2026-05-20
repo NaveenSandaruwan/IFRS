@@ -51,7 +51,7 @@ export function useLessors() {
 
     useEffect(() => {
         refresh()
-    }, [])
+    }, [refresh])
 
     return {
         data,

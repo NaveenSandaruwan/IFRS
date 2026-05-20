@@ -60,6 +60,10 @@ export function LessorManagementPage() {
     let isActive = true;
 
     async function loadLessorDetails() {
+      if (activeTab !== "details") {
+        return;
+      }
+
       if (!selectedLessorId) {
         setSelectedLessor(null);
         setDetailsError(null);
@@ -98,7 +102,7 @@ export function LessorManagementPage() {
     return () => {
       isActive = false;
     };
-  }, [addToast, fetchLessor, selectedLessorId]);
+  }, [activeTab, addToast, fetchLessor, selectedLessorId]);
 
   const filteredLessors = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
