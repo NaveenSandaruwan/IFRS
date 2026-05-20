@@ -6,6 +6,10 @@ export async function getUsers() {
     return await apiRequest<User[]>("/users")
 }
 
+export async function getUserById(id: string) {
+    return await apiRequest<User>(`/users/${id}`)
+}
+
 export async function createUser(payload: CreateUserInput) {
     return await apiRequest<User>("/users", {
         method: "POST",

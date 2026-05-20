@@ -1,16 +1,29 @@
-export const USER_ROLES = ["Admin", "User"] as const
+export const USER_ROLES = ["admin", "user"] as const
 export type UserRole = typeof USER_ROLES[number]
 
 export type User = {
-    id: string
-    name: string
+    userId: string
+    fullName: string
     email: string
     role: UserRole
+    createdAt: string
 }
 
 export type CreateUserInput = {
-    name: string
+    fullName: string
     email: string
-    role: UserRole
+    userRole: UserRole
     password: string
+}
+
+export type UpdateUserInput = {
+    userId: string
+    fullName: string
+    email: string
+    userRole: UserRole
+}
+
+export type UpdateUserResult = {
+    message: string
+    data: User
 }
