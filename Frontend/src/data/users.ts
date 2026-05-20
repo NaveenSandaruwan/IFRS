@@ -8,25 +8,25 @@ export type RolePermissionRow = {
 
 export const userData: User[] = [
   {
-    userId: "u-001",
+    userId: 1,
     fullName: "Ariana Campos",
     email: "ariana.campos@ifrsbank.com",
     role: "admin",
   },
   {
-    userId: "u-002",
+    userId: 2,
     fullName: "Michael Perera",
     email: "michael.perera@ifrsbank.com",
     role: "user",
   },
   {
-    userId: "u-003",
+    userId: 3,
     fullName: "Sasha Lim",
     email: "sasha.lim@ifrsbank.com",
     role: "user",
   },
   {
-    userId: "u-004",
+    userId: 4,
     fullName: "Nirmal Fernando",
     email: "nirmal.fernando@ifrsbank.com",
     role: "user",

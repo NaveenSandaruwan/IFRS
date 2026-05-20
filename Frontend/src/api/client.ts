@@ -1,14 +1,14 @@
 const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5127/api"
 
 type AuthUser = {
-    userId: string
+    userId: number
     role: string
     fullName: string
 }
 
 type RefreshResponse = {
     accessToken: string
-    userId: string
+    userId: number
     role: string
     fullName: string
 }

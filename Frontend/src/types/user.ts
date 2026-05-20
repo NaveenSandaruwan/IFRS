@@ -2,7 +2,7 @@ export const USER_ROLES = ["admin", "user"] as const
 export type UserRole = typeof USER_ROLES[number]
 
 export type User = {
-    userId: string
+    userId: number
     fullName: string
     email: string
     role: UserRole
@@ -17,7 +17,7 @@ export type CreateUserInput = {
 }
 
 export type UpdateUserInput = {
-    userId: string
+    userId: number
     fullName: string
     email: string
     role: UserRole
