@@ -17,7 +17,7 @@ export async function createBranch(payload: CreateBranchInput) {
     })
 }
 
-export async function updateBranch(id: string, payload: Partial<UpdateBranchInput>) {
+export async function updateBranch(id: string, payload: UpdateBranchInput) {
     return await apiRequest<UpdateBranchResult>(`/branches/${id}`, {
         method: "PUT",
         body: payload

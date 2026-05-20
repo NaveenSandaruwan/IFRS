@@ -1,5 +1,5 @@
 import { apiRequest } from "./client"
-import type { User, CreateUserInput } from "@/types/user"
+import type { User, CreateUserInput, UpdateUserInput } from "@/types/user"
 
 
 export async function getUsers() {
@@ -17,7 +17,7 @@ export async function createUser(payload: CreateUserInput) {
     })
 }
 
-export async function updateUser(id: string, payload: Partial<CreateUserInput>) {
+export async function updateUser(id: string, payload: UpdateUserInput) {
     return await apiRequest<User>(`/users/${id}`, {
         method: "PUT",
         body: payload
