@@ -68,4 +68,23 @@ public class AuthControllerTests
         var logoutResult = await controller.Logout();
         Assert.IsType<OkObjectResult>(logoutResult);
     }
+
+    [Fact]
+    public async Task Login_InvalidCredentials_ReturnsUnauthorized()
+    {
+        await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
+        var jwt = new JwtService(ConfigurationFactory.CreateJwtConfiguration());
+        var authService = new AuthService(db, jwt);
+        var controller = new AuthController(authService);
+
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        var result = await controller.Login(new LoginRequest
+        {
+            Email = "noone@nowhere",
+            Password = "wrong-pass"
+        });
+
+        Assert.IsType<UnauthorizedObjectResult>(result);
+    }
 }
