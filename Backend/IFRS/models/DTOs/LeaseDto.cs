@@ -21,6 +21,7 @@ public class LeaseDto
     public decimal? AgreementValue { get; set; }
     public decimal? AnnualRate { get; set; }
     public string? LeaseStatus { get; set; }
+    public decimal? OutstandingReceivableFromLessor { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     

@@ -113,11 +113,14 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
             LeaseNo = "L-100",
             LeasePropertyAddress = "123 Integration St",
             Sqft = 1000,
-            StartDate = DateOnly.FromDateTime(DateTime.UtcNow),
-            EndDate = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
+            StartDate = new DateOnly(DateTime.UtcNow.Year - 1, DateTime.UtcNow.Month, 1),
+            EndDate = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(2)),
             NumberOfYears = 1,
-            AgreementValue = 10000m,
-            LeaseStatus = "active",
+            RentAdvance = 1200000m,
+            RentAdvancePeriod = 36,
+            RefundableDeposit = 400000m,
+            AgreementValue = 2000000m,
+            LeaseStatus = "Terminate",
             PaymentSchedules = new List<LeasePaymentSchedule>
             {
                 new LeasePaymentSchedule
@@ -144,6 +147,7 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
         Assert.Equal(leaseDto.LeaseNo, fetchedLease.LeaseNo);
         Assert.Equal(leaseDto.LeasePropertyAddress, fetchedLease.LeasePropertyAddress);
         Assert.Equal(leaseDto.AgreementValue, fetchedLease.AgreementValue);
+        Assert.Equal(1200000m, fetchedLease.OutstandingReceivableFromLessor);
         Assert.Single(fetchedLease.PaymentSchedules);
         Assert.Equal(10000m, fetchedLease.PaymentSchedules.First().GrossAmount);
     }

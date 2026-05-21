@@ -46,6 +46,7 @@ export type Lease = {
     agreementValue: number | null
     annualRate: number | null
     leaseStatus: LeaseStatus | string | null
+    outstandingReceivableFromLessor: number | null
     createdAt: string
     updatedAt: string
     branch: LeaseBranch | null

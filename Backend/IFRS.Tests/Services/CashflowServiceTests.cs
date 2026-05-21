@@ -7,6 +7,69 @@ namespace IFRS.Tests.Services;
 public class CashflowServiceTests
 {
     [Fact]
+    public void CalculateOutstandingReceivable_ReturnsRefundableDepositOnly_WhenTerminatedNaturally()
+    {
+        var service = new CashflowService();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var lease = new Lease
+        {
+            LeaseStatus = "Terminate",
+            StartDate = new DateOnly(today.Year - 1, today.Month, 1),
+            EndDate = today.AddMonths(60),
+            RentAdvance = 1200000m,
+            RentAdvancePeriod = 24,
+            RefundableDeposit = 400000m
+        };
+
+        var result = service.CalculateOutstandingReceivable(lease);
+
+        Assert.Equal(1000000m, result);
+    }
+
+    [Fact]
+    public void CalculateOutstandingReceivable_ReturnsRefundableDepositPlusRemainingRentAdvance_WhenTerminatedDuringAdvancePeriod()
+    {
+        var service = new CashflowService();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var lease = new Lease
+        {
+            LeaseStatus = "Terminate",
+            StartDate = new DateOnly(today.Year - 5, today.Month, 1),
+            EndDate = today.AddMonths(1),
+            RentAdvance = 1200000m,
+            RentAdvancePeriod = 36,
+            RefundableDeposit = 400000m
+        };
+
+        var result = service.CalculateOutstandingReceivable(lease);
+
+        Assert.Equal(400000m, result);
+    }
+
+    [Fact]
+    public void CalculateOutstandingReceivable_ReturnsRefundableDepositOnly_WhenTerminatedAfterAdvancePeriod()
+    {
+        var service = new CashflowService();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var lease = new Lease
+        {
+            LeaseStatus = "Terminate",
+            StartDate = new DateOnly(today.Year - 4, today.Month, 1),
+            EndDate = today.AddMonths(-1),
+            RentAdvance = 1200000m,
+            RentAdvancePeriod = 12,
+            RefundableDeposit = 400000m
+        };
+
+        var result = service.CalculateOutstandingReceivable(lease);
+
+        Assert.Equal(400000m, result);
+    }
+
+    [Fact]
     public void CalculateCashflowSchedule_BuildsMonthlyRowsFromYearlySchedules()
     {
         var service = new CashflowService();

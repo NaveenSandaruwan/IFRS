@@ -44,6 +44,7 @@ public class LeasesController : ControllerBase
             AgreementValue = lease.AgreementValue,
             AnnualRate = lease.AnnualRate,
             LeaseStatus = lease.LeaseStatus,
+            OutstandingReceivableFromLessor = _cashflowService.CalculateOutstandingReceivable(lease),
             CreatedAt = lease.CreatedAt,
             UpdatedAt = lease.UpdatedAt,
             Branch = lease.Branch != null ? new BranchDto
