@@ -1,0 +1,144 @@
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+obj/
+**/obj/
+# Visual Studio cache/options
+.vs/
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# Rider/ReSharper
+.idea/
+*.sln.iml
+*.resharper
+*.resharper.user
+_ReSharper*/
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build folders
+artifacts/
+publish/
+
+# NuGet
+*.nupkg
+*.nuspec
+*.snupkg
+.nuget/
+
+# Entity Framework
+*.edmx.diagram
+*.edmx
+
+# Visual Studio profiler
+*.psess
+*.vsp
+*.vspx
+*.sap
+
+# ReSharper is a .NET coding add-in
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# Local environment files
+.env
+.env.local
+.env.*.local
+appsettings.local.json
+
+# Application Insights
+ApplicationInsights.config
+.ApplicationInsights/
+
+# ASP.NET Core
+ClientBin/
+ServiceModelGen/
+
+# Generated files
+Generated/
+.generated/
+
+# Test Results
+TestResults/
+*.trx
+*.coverage
+
+# Database
+*.mdf
+*.ldf
+*.ndf
+*.db
+*.sqlite
+*.sqlite3
+
+# VS Code workspace settings
+.vscode/settings.json
+.vscode/extensions.json
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Node modules (if using npm packages)
+node_modules/
+yarn.lock
+
+# Temporary files
+*.tmp
+*.temp
+~*
+*.bak
+*.backup
+
+# Documentation
+*.chm
+Help/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Docker secrets
+.dockerignore
+docker-compose.override.yml
+
+# OpenCover
+OpenCover/
+
+# Code coverage
+coverage/
+codecov.yml
+
+# UpgradeLog
+UpgradeLog*.XML
+UpgradeLog*.htm
+
+# Azure
+.azure/
+
+# Local files that might contain secrets
+secrets.json
+secrets.*.json
