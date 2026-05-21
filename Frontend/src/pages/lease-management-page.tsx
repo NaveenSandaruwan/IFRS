@@ -115,6 +115,53 @@ export function LeaseManagementPage() {
   const [saving, setSaving] = useState(false);
 
   const isEditing = Boolean(selectedLeaseId);
+  const rentPayingMonths = useMemo(() => {
+    const years = Number(formValues.numberOfYears);
+    return Number.isInteger(years) && years > 0 ? years * 12 : 0;
+  }, [formValues.numberOfYears]);
+
+  const rentAdvancePeriodError = useMemo(() => {
+    if (isEditing) {
+      return null;
+    }
+
+    if (!formValues.rentAdvancePeriod.trim()) {
+      return null;
+    }
+
+    const rentAdvancePeriodValue = Number(formValues.rentAdvancePeriod);
+    if (Number.isNaN(rentAdvancePeriodValue) || rentAdvancePeriodValue <= 0) {
+      return "Rent advance period must be greater than 0.";
+    }
+
+    if (rentPayingMonths > 0 && rentAdvancePeriodValue > rentPayingMonths) {
+      return `Rent advance period cannot exceed ${rentPayingMonths} rent-paying months.`;
+    }
+
+    return null;
+  }, [formValues.rentAdvancePeriod, isEditing, rentPayingMonths]);
+
+  const rentAdvanceAmountError = useMemo(() => {
+    if (isEditing) {
+      return null;
+    }
+
+    if (!formValues.rentAdvance.trim()) {
+      return null;
+    }
+
+    const rentAdvanceValue = Number(formValues.rentAdvance);
+    if (Number.isNaN(rentAdvanceValue) || rentAdvanceValue < 0) {
+      return "Rent advance must be 0 or greater.";
+    }
+
+    const agreementValue = Number(formValues.agreementValue);
+    if (Number.isFinite(agreementValue) && agreementValue >= 0 && rentAdvanceValue > agreementValue) {
+      return "Rent advance cannot exceed agreement value.";
+    }
+
+    return null;
+  }, [formValues.rentAdvance, formValues.agreementValue, isEditing]);
 
   useEffect(() => {
     let isActive = true;
@@ -189,6 +236,62 @@ export function LeaseManagementPage() {
     });
   }, [formValues.numberOfYears, isEditing]);
 
+  useEffect(() => {
+    if (isEditing) {
+      return;
+    }
+
+    const years = Number(formValues.numberOfYears);
+    if (!Number.isInteger(years) || years <= 0) {
+      if (formValues.agreementValue !== "") {
+        setFormValues((current) => ({
+          ...current,
+          agreementValue: "",
+        }));
+      }
+      return;
+    }
+
+    const totalAgreementValue = yearlyGrossRents
+      .slice(0, years)
+      .reduce((sum, value) => {
+        const amount = Number(value);
+        return Number.isFinite(amount) && amount >= 0 ? sum + amount : sum;
+      }, 0);
+
+    const computedAgreementValue = totalAgreementValue.toString();
+    if (computedAgreementValue !== formValues.agreementValue) {
+      setFormValues((current) => ({
+        ...current,
+        agreementValue: computedAgreementValue,
+      }));
+    }
+  }, [
+    yearlyGrossRents,
+    formValues.numberOfYears,
+    formValues.agreementValue,
+    isEditing,
+  ]);
+
+  useEffect(() => {
+    if (isEditing) {
+      return;
+    }
+
+    const years = Number(formValues.numberOfYears);
+    if (!formValues.startDate || !Number.isInteger(years) || years <= 0) {
+      return;
+    }
+
+    const derivedEndDate = calculateLeaseEndDate(formValues.startDate, years);
+    if (derivedEndDate && derivedEndDate !== formValues.endDate) {
+      setFormValues((current) => ({
+        ...current,
+        endDate: derivedEndDate,
+      }));
+    }
+  }, [formValues.startDate, formValues.numberOfYears, formValues.endDate, isEditing]);
+
   const filteredLeases = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -218,6 +321,7 @@ export function LeaseManagementPage() {
 
     const annualRateValue = Number(formValues.annualRate);
     const numberOfYearsValue = Number(formValues.numberOfYears);
+    const rentAdvancePeriodValue = Number(formValues.rentAdvancePeriod);
     const paymentScheduleValues = yearlyGrossRents.map((value, index) => {
       const grossAmount = Number(value);
 
@@ -248,6 +352,8 @@ export function LeaseManagementPage() {
         annualRateValue > 100 ||
         !Number.isInteger(numberOfYearsValue) ||
         numberOfYearsValue <= 0 ||
+        rentAdvanceAmountError !== null ||
+        rentAdvancePeriodError !== null ||
         yearlyGrossRents.length !== numberOfYearsValue ||
         paymentScheduleValues.some(
           (schedule) =>
@@ -257,6 +363,8 @@ export function LeaseManagementPage() {
         addToast({
           title: "Missing information",
           description:
+            rentAdvanceAmountError ??
+            rentAdvancePeriodError ??
             "Please complete the lease fields and enter a gross rent value for each year.",
           type: "error",
         });
@@ -897,13 +1005,14 @@ export function LeaseManagementPage() {
                   <input
                     type="date"
                     value={formValues.endDate}
+                    readOnly={!isEditing}
                     onChange={(event) =>
                       setFormValues((current) => ({
                         ...current,
                         endDate: event.target.value,
                       }))
                     }
-                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40 read-only:bg-muted/40"
                   />
                 </FormField>
                 <FormField label="Rent Advance">
@@ -917,9 +1026,18 @@ export function LeaseManagementPage() {
                         rentAdvance: event.target.value,
                       }))
                     }
-                    className={integerInputClass}
+                    aria-invalid={Boolean(rentAdvanceAmountError)}
+                    className={cn(
+                      integerInputClass,
+                      rentAdvanceAmountError && "border-destructive focus:ring-destructive/30",
+                    )}
                     placeholder="50000"
                   />
+                  {rentAdvanceAmountError ? (
+                    <p className="mt-2 text-xs text-destructive">
+                      {rentAdvanceAmountError}
+                    </p>
+                  ) : null}
                 </FormField>
                 <FormField label="Rent Advance Period">
                   <input
@@ -932,9 +1050,18 @@ export function LeaseManagementPage() {
                         rentAdvancePeriod: event.target.value,
                       }))
                     }
-                    className={integerInputClass}
+                    aria-invalid={Boolean(rentAdvancePeriodError)}
+                    className={cn(
+                      integerInputClass,
+                      rentAdvancePeriodError && "border-destructive focus:ring-destructive/30",
+                    )}
                     placeholder="12"
                   />
+                  {rentAdvancePeriodError ? (
+                    <p className="mt-2 text-xs text-destructive">
+                      {rentAdvancePeriodError}
+                    </p>
+                  ) : null}
                 </FormField>
                 <FormField label="Refundable Deposit">
                   <input
@@ -971,13 +1098,8 @@ export function LeaseManagementPage() {
                     type="number"
                     value={formValues.agreementValue}
                     onWheel={stopWheelChange}
-                    onChange={(event) =>
-                      setFormValues((current) => ({
-                        ...current,
-                        agreementValue: event.target.value,
-                      }))
-                    }
-                    className={integerInputClass}
+                    readOnly
+                    className={cn(integerInputClass, "read-only:bg-muted/40")}
                     placeholder="2000000"
                   />
                 </FormField>
@@ -1192,6 +1314,22 @@ function normalizeStatus(
   status: LeaseStatus | string | null | undefined,
 ): LeaseStatus {
   return status === "Terminate" ? "Terminate" : "Active";
+}
+
+function calculateLeaseEndDate(startDate: string, numberOfYears: number) {
+  const start = new Date(`${startDate}T00:00:00Z`);
+  if (Number.isNaN(start.getTime()) || !Number.isInteger(numberOfYears) || numberOfYears <= 0) {
+    return "";
+  }
+
+  const end = new Date(Date.UTC(
+    start.getUTCFullYear() + numberOfYears,
+    start.getUTCMonth(),
+    start.getUTCDate(),
+  ));
+  end.setUTCDate(end.getUTCDate() - 1);
+
+  return end.toISOString().slice(0, 10);
 }
 
 function formatDateTime(value: string) {
