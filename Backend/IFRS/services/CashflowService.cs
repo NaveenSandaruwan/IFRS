@@ -5,6 +5,19 @@ namespace IFRS.services;
 
 public class CashflowService
 {
+    public decimal? CalculateOutstandingReceivable(Lease lease)
+    {
+        if (!IsTerminated(lease.LeaseStatus))
+        {
+            return null;
+        }
+
+        var refundableDeposit = lease.RefundableDeposit.GetValueOrDefault();
+        var remainingRentAdvance = CalculateRemainingRentAdvanceBalance(lease);
+
+        return Math.Round(refundableDeposit + remainingRentAdvance, 2);
+    }
+
     public CashflowResponseDto CalculateCashflowSchedule(Lease lease, List<LeasePaymentSchedule> schedules)
     {
         var interestRate = lease.AnnualRate!.Value / 100m;
@@ -114,4 +127,53 @@ public class CashflowService
 
     private static decimal CalculatePresentValue(decimal netCashFlow, decimal discountFactor) =>
         Math.Round(netCashFlow * discountFactor, 2);
+
+    private static bool IsTerminated(string? leaseStatus) =>
+        string.Equals(leaseStatus, "Terminate", StringComparison.OrdinalIgnoreCase);
+
+    private static decimal CalculateRemainingRentAdvanceBalance(Lease lease)
+    {
+        if (lease.RentAdvance is null || lease.RentAdvancePeriod is null || lease.RentAdvancePeriod <= 0)
+        {
+            return 0m;
+        }
+
+        if (lease.StartDate is null)
+        {
+            return 0m;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var referenceDate = lease.EndDate.HasValue && lease.EndDate.Value < today
+            ? lease.EndDate.Value
+            : today;
+
+        var elapsedMonths = CalculateElapsedMonths(lease.StartDate.Value, referenceDate);
+        var usedMonths = Math.Min(elapsedMonths, lease.RentAdvancePeriod.Value);
+        var remainingMonths = lease.RentAdvancePeriod.Value - usedMonths;
+
+        if (remainingMonths <= 0)
+        {
+            return 0m;
+        }
+
+        var monthlyAdvance = lease.RentAdvance.Value / lease.RentAdvancePeriod.Value;
+        return Math.Round(monthlyAdvance * remainingMonths, 2);
+    }
+
+    private static int CalculateElapsedMonths(DateOnly startDate, DateOnly endDate)
+    {
+        if (endDate <= startDate)
+        {
+            return 0;
+        }
+
+        var months = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
+        if (endDate.Day < startDate.Day)
+        {
+            months--;
+        }
+
+        return Math.Max(months, 0);
+    }
 }
