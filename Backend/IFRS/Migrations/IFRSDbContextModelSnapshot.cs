@@ -39,7 +39,7 @@ namespace IFRS.Migrations
                         .HasColumnName("branch_name");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Lessee")
@@ -58,7 +58,7 @@ namespace IFRS.Migrations
                         .HasColumnName("status");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("BranchId");
@@ -88,7 +88,7 @@ namespace IFRS.Migrations
                         .HasColumnName("fk_branch_id");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
 
                     b.Property<DateOnly?>("EndDate")
@@ -150,7 +150,7 @@ namespace IFRS.Migrations
                         .HasColumnName("start_date");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("LeaseId");
@@ -172,7 +172,7 @@ namespace IFRS.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("PaymentScheduleId"));
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
 
                     b.Property<decimal?>("GrossAmount")
@@ -187,12 +187,8 @@ namespace IFRS.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("lease_year");
 
-                    b.Property<decimal?>("PaidAmount")
-                        .HasColumnType("numeric")
-                        .HasColumnName("paid_amount");
-
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("PaymentScheduleId");
@@ -226,7 +222,7 @@ namespace IFRS.Migrations
                         .HasColumnName("bank_name");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("FullName")
@@ -240,7 +236,7 @@ namespace IFRS.Migrations
                         .HasColumnName("nic");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("LessorId");
@@ -258,11 +254,11 @@ namespace IFRS.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("RefreshTokenId"));
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
 
                     b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("expires_at");
 
                     b.Property<string>("Token")
@@ -294,7 +290,7 @@ namespace IFRS.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("UserId"));
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Email")
@@ -317,7 +313,7 @@ namespace IFRS.Migrations
                         .HasColumnName("role");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("UserId");
@@ -344,12 +340,10 @@ namespace IFRS.Migrations
 
             modelBuilder.Entity("IFRS.models.LeasePaymentSchedule", b =>
                 {
-                    b.HasOne("IFRS.models.Lease", "Lease")
+                    b.HasOne("IFRS.models.Lease", null)
                         .WithMany("PaymentSchedules")
                         .HasForeignKey("LeaseId")
                         .OnDelete(DeleteBehavior.Cascade);
-
-                    b.Navigation("Lease");
                 });
 
             modelBuilder.Entity("IFRS.models.RefreshToken", b =>

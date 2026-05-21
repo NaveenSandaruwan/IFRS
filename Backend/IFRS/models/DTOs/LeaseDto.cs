@@ -74,7 +74,6 @@ public class LeasePaymentScheduleDto
     public int? LeaseId { get; set; }
     public int? LeaseYear { get; set; }
     public decimal? GrossAmount { get; set; }
-    public decimal? PaidAmount { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

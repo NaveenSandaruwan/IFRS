@@ -24,10 +24,16 @@ import { useLessors } from "@/hooks/useLessors";
 import { useLeases } from "@/hooks/useLeases";
 import { getBranches } from "@/api/branches.api";
 import { type Branch } from "@/types/branch";
-import type { CreateLeaseInput, Lease, LeaseStatus } from "@/types/lease";
+import type {
+  CreateLeaseInput,
+  Lease,
+  LeasePaymentScheduleInput,
+  LeaseStatus,
+} from "@/types/lease";
 
 type LeaseCreateFormValues = Omit<
   CreateLeaseInput,
+  "paymentSchedules"
   | "branchId"
   | "lessorId"
   | "sqft"
@@ -105,6 +111,7 @@ export function LeaseManagementPage() {
   const [editLeaseStatus, setEditLeaseStatus] = useState<LeaseStatus>("Active");
   const [formValues, setFormValues] =
     useState<LeaseCreateFormValues>(emptyForm);
+  const [yearlyGrossRents, setYearlyGrossRents] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const isEditing = Boolean(selectedLeaseId);
@@ -157,6 +164,31 @@ export function LeaseManagementPage() {
     };
   }, [activeTab, addToast, fetchLease, selectedLeaseId]);
 
+  useEffect(() => {
+    if (isEditing) {
+      setYearlyGrossRents([]);
+      return;
+    }
+
+    const years = Number(formValues.numberOfYears);
+    if (!Number.isInteger(years) || years <= 0) {
+      setYearlyGrossRents([]);
+      return;
+    }
+
+    setYearlyGrossRents((current) => {
+      if (current.length === years) {
+        return current;
+      }
+
+      if (current.length > years) {
+        return current.slice(0, years);
+      }
+
+      return [...current, ...Array.from({ length: years - current.length }, () => "")];
+    });
+  }, [formValues.numberOfYears, isEditing]);
+
   const filteredLeases = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -184,8 +216,18 @@ export function LeaseManagementPage() {
   async function handleCreateOrUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const annualRateValue = Number(formValues.annualRate);
+    const numberOfYearsValue = Number(formValues.numberOfYears);
+    const paymentScheduleValues = yearlyGrossRents.map((value, index) => {
+      const grossAmount = Number(value);
+
+      return {
+        leaseYear: index + 1,
+        grossAmount,
+      } satisfies LeasePaymentScheduleInput;
+    });
+
     if (!isEditing) {
-      const annualRateValue = Number(formValues.annualRate);
       if (
         !formValues.branchId.trim() ||
         !formValues.lessorId.trim() ||
@@ -203,12 +245,19 @@ export function LeaseManagementPage() {
         !formValues.annualRate.trim() ||
         Number.isNaN(annualRateValue) ||
         annualRateValue < 0 ||
-        annualRateValue > 100
+        annualRateValue > 100 ||
+        !Number.isInteger(numberOfYearsValue) ||
+        numberOfYearsValue <= 0 ||
+        yearlyGrossRents.length !== numberOfYearsValue ||
+        paymentScheduleValues.some(
+          (schedule) =>
+            Number.isNaN(schedule.grossAmount) || schedule.grossAmount < 0,
+        )
       ) {
         addToast({
           title: "Missing information",
           description:
-            "Please complete the required lease fields before saving.",
+            "Please complete the lease fields and enter a gross rent value for each year.",
           type: "error",
         });
         return;
@@ -267,6 +316,7 @@ export function LeaseManagementPage() {
           agreementValue: Number(formValues.agreementValue),
           annualRate: Number(formValues.annualRate),
           leaseStatus: formValues.leaseStatus,
+          paymentSchedules: paymentScheduleValues,
         });
         setSelectedLease(created);
         setSelectedLeaseId(created.leaseId);
@@ -290,6 +340,7 @@ export function LeaseManagementPage() {
     setSelectedLeaseId(null);
     setSelectedLease(null);
     setFormValues(emptyForm);
+    setYearlyGrossRents([]);
     setActiveTab("editor");
   }
 
@@ -640,7 +691,6 @@ export function LeaseManagementPage() {
                         <tr>
                           <th className="px-4 py-3 text-left">Year</th>
                           <th className="px-4 py-3 text-left">Gross Amount</th>
-                          <th className="px-4 py-3 text-left">Paid Amount</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
@@ -656,16 +706,13 @@ export function LeaseManagementPage() {
                               <td className="px-4 py-3">
                                 {formatCurrency(schedule.grossAmount)}
                               </td>
-                              <td className="px-4 py-3">
-                                {formatCurrency(schedule.paidAmount)}
-                              </td>
                             </tr>
                           ))
                         ) : (
                           <tr>
                             <td
                               className="px-4 py-8 text-center text-muted-foreground"
-                              colSpan={3}
+                              colSpan={2}
                             >
                               No payment schedules attached.
                             </td>
@@ -791,6 +838,48 @@ export function LeaseManagementPage() {
                     placeholder="3"
                   />
                 </FormField>
+                {!isEditing && Number(formValues.numberOfYears) > 0 ? (
+                  <div className="sm:col-span-2 rounded-xl border border-dashed bg-muted/30 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-semibold">
+                          Yearly Gross Rent
+                        </h4>
+                        <p className="text-xs text-muted-foreground">
+                          Enter one gross rent value for each lease year.
+                        </p>
+                      </div>
+                      <span className="rounded-full border bg-background px-2.5 py-1 text-xs text-muted-foreground">
+                        {yearlyGrossRents.length} / {formValues.numberOfYears}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      {Array.from({ length: Number(formValues.numberOfYears) }).map(
+                        (_, index) => (
+                          <FormField key={index} label={`Year ${index + 1} Gross Rent`}>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={yearlyGrossRents[index] ?? ""}
+                              onWheel={stopWheelChange}
+                              onChange={(event) =>
+                                setYearlyGrossRents((current) => {
+                                  const next = [...current];
+                                  next[index] = event.target.value;
+                                  return next;
+                                })
+                              }
+                              className={integerInputClass}
+                              placeholder="500000"
+                            />
+                          </FormField>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                ) : null}
                 <FormField label="Start Date">
                   <input
                     type="date"
