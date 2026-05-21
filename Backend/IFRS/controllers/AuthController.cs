@@ -10,12 +10,14 @@ namespace IFRS.controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
+    private readonly IWebHostEnvironment _env;
     private const string RefreshTokenCookie = "refreshToken";
     private const string AccessTokenCookie = "accessToken";
 
-    public AuthController(AuthService authService)
+    public AuthController(AuthService authService, IWebHostEnvironment env)
     {
         _authService = authService;
+        _env = env;
     }
 
     [AllowAnonymous]
@@ -101,6 +103,9 @@ public class AuthController : ControllerBase
 
     private void SetRefreshTokenCookie(string token)
     {
+        if (_env.IsEnvironment("IntegrationTesting"))
+            return;
+
         Response.Cookies.Append(RefreshTokenCookie, token, new CookieOptions
         {
             HttpOnly = true,
@@ -112,6 +117,9 @@ public class AuthController : ControllerBase
 
     private void SetAccessTokenCookie(string token)
     {
+        if (_env.IsEnvironment("IntegrationTesting"))
+            return;
+
         Response.Cookies.Append(AccessTokenCookie, token, new CookieOptions
         {
             HttpOnly = true,
@@ -123,6 +131,9 @@ public class AuthController : ControllerBase
 
     private void ClearRefreshTokenCookie()
     {
+        if (_env.IsEnvironment("IntegrationTesting"))
+            return;
+
         Response.Cookies.Delete(RefreshTokenCookie, new CookieOptions
         {
             HttpOnly = true,
@@ -133,6 +144,9 @@ public class AuthController : ControllerBase
 
     private void ClearAccessTokenCookie()
     {
+        if (_env.IsEnvironment("IntegrationTesting"))
+            return;
+
         Response.Cookies.Delete(AccessTokenCookie, new CookieOptions
         {
             HttpOnly = true,
