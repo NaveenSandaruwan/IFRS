@@ -73,7 +73,6 @@ public class LeasesController : ControllerBase
                 LeaseId = ps.LeaseId,
                 LeaseYear = ps.LeaseYear,
                 GrossAmount = ps.GrossAmount,
-                PaidAmount = ps.PaidAmount,
                 CreatedAt = ps.CreatedAt,
                 UpdatedAt = ps.UpdatedAt
             }).ToList() ?? new List<LeasePaymentScheduleDto>()
@@ -172,6 +171,30 @@ public class LeasesController : ControllerBase
         if (lease.LessorId != null && !await _context.Lessors.AnyAsync(les => les.LessorId == lease.LessorId))
         {
             return BadRequest(new { message = "Invalid LessorId" });
+        }
+
+        if (lease.NumberOfYears.GetValueOrDefault() > 0)
+        {
+            if (lease.PaymentSchedules == null || lease.PaymentSchedules.Count != lease.NumberOfYears)
+            {
+                return BadRequest(new { message = "Payment schedules must match the number of years" });
+            }
+
+            if (lease.PaymentSchedules.Any(schedule => schedule.GrossAmount == null || schedule.GrossAmount < 0))
+            {
+                return BadRequest(new { message = "Gross amount must be non-negative" });
+            }
+
+            lease.PaymentSchedules = lease.PaymentSchedules
+                .OrderBy(schedule => schedule.LeaseYear)
+                .Select((schedule, index) =>
+                {
+                    schedule.LeaseYear = index + 1;
+                    schedule.CreatedAt = DateTime.UtcNow;
+                    schedule.UpdatedAt = DateTime.UtcNow;
+                    return schedule;
+                })
+                .ToList();
         }
 
         lease.CreatedAt = DateTime.UtcNow;

@@ -17,9 +17,13 @@ export type LeasePaymentSchedule = {
     leaseId: number | null
     leaseYear: number | null
     grossAmount: number | null
-    paidAmount: number | null
     createdAt: string
     updatedAt: string
+}
+
+export type LeasePaymentScheduleInput = {
+    leaseYear: number
+    grossAmount: number
 }
 
 export type Lease = {
@@ -67,8 +71,9 @@ export type CreateLeaseInput = {
     agreementValue: number
     annualRate: number
     leaseStatus: LeaseStatus
+    paymentSchedules: LeasePaymentScheduleInput[]
 }
 
-export type UpdateLeaseInput = CreateLeaseInput & {
+export type UpdateLeaseInput = Omit<CreateLeaseInput, "paymentSchedules"> & {
     leaseId: number
 }

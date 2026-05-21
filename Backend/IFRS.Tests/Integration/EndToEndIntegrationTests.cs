@@ -117,7 +117,14 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
             EndDate = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
             NumberOfYears = 1,
             AgreementValue = 10000m,
-            LeaseStatus = "active"
+            LeaseStatus = "active",
+            PaymentSchedules = new List<LeasePaymentSchedule>
+            {
+                new LeasePaymentSchedule
+                {
+                    GrossAmount = 10000m
+                }
+            }
         });
 
         await EnsureSuccess(leaseResp, HttpStatusCode.Created);
@@ -137,6 +144,8 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
         Assert.Equal(leaseDto.LeaseNo, fetchedLease.LeaseNo);
         Assert.Equal(leaseDto.LeasePropertyAddress, fetchedLease.LeasePropertyAddress);
         Assert.Equal(leaseDto.AgreementValue, fetchedLease.AgreementValue);
+        Assert.Single(fetchedLease.PaymentSchedules);
+        Assert.Equal(10000m, fetchedLease.PaymentSchedules.First().GrossAmount);
     }
 
     private static async Task EnsureSuccess(HttpResponseMessage resp, HttpStatusCode expected)
@@ -144,7 +153,7 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
         if (resp.StatusCode != expected)
         {
             var text = await resp.Content.ReadAsStringAsync();
-            Assert.True(false, $"Expected {(int)expected} but got {(int)resp.StatusCode}. Body:\n{text}");
+            Assert.Fail($"Expected {(int)expected} but got {(int)resp.StatusCode}. Body:\n{text}");
         }
     }
 }

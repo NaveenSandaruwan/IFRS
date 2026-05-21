@@ -68,12 +68,17 @@ public class LeasePaymentSchedulesController : ControllerBase
         if (dto.YearlyPayments.Any(y => y.GrossAmount < 0))
             return BadRequest(new { message = "Gross amount must be non-negative" });
 
+        if (dto.YearlyPayments.Any(y => y.LeaseYear <= 0))
+            return BadRequest(new { message = "Lease year must be greater than zero" });
+
+        if (dto.YearlyPayments.Select(y => y.LeaseYear).Distinct().Count() != dto.YearlyPayments.Count)
+            return BadRequest(new { message = "Duplicate lease year values are not allowed" });
+
         var schedules = dto.YearlyPayments.Select(y => new LeasePaymentSchedule
         {
             LeaseId = dto.LeaseId,
             LeaseYear = y.LeaseYear,
             GrossAmount = y.GrossAmount,
-            PaidAmount = y.PaidAmount,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         }).ToList();
@@ -94,7 +99,6 @@ public class LeasePaymentSchedulesController : ControllerBase
 
         existingPaymentSchedule.LeaseYear = paymentSchedule.LeaseYear;
         existingPaymentSchedule.GrossAmount = paymentSchedule.GrossAmount;
-        existingPaymentSchedule.PaidAmount = paymentSchedule.PaidAmount;
         existingPaymentSchedule.UpdatedAt = DateTime.UtcNow;
 
         _context.LeasePaymentSchedules.Update(existingPaymentSchedule);

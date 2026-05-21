@@ -24,10 +24,16 @@ import { useLessors } from "@/hooks/useLessors";
 import { useLeases } from "@/hooks/useLeases";
 import { getBranches } from "@/api/branches.api";
 import { type Branch } from "@/types/branch";
-import type { CreateLeaseInput, Lease, LeaseStatus } from "@/types/lease";
+import type {
+  CreateLeaseInput,
+  Lease,
+  LeasePaymentScheduleInput,
+  LeaseStatus,
+} from "@/types/lease";
 
 type LeaseCreateFormValues = Omit<
   CreateLeaseInput,
+  "paymentSchedules"
   | "branchId"
   | "lessorId"
   | "sqft"
@@ -105,9 +111,57 @@ export function LeaseManagementPage() {
   const [editLeaseStatus, setEditLeaseStatus] = useState<LeaseStatus>("Active");
   const [formValues, setFormValues] =
     useState<LeaseCreateFormValues>(emptyForm);
+  const [yearlyGrossRents, setYearlyGrossRents] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const isEditing = Boolean(selectedLeaseId);
+  const rentPayingMonths = useMemo(() => {
+    const years = Number(formValues.numberOfYears);
+    return Number.isInteger(years) && years > 0 ? years * 12 : 0;
+  }, [formValues.numberOfYears]);
+
+  const rentAdvancePeriodError = useMemo(() => {
+    if (isEditing) {
+      return null;
+    }
+
+    if (!formValues.rentAdvancePeriod.trim()) {
+      return null;
+    }
+
+    const rentAdvancePeriodValue = Number(formValues.rentAdvancePeriod);
+    if (Number.isNaN(rentAdvancePeriodValue) || rentAdvancePeriodValue <= 0) {
+      return "Rent advance period must be greater than 0.";
+    }
+
+    if (rentPayingMonths > 0 && rentAdvancePeriodValue > rentPayingMonths) {
+      return `Rent advance period cannot exceed ${rentPayingMonths} rent-paying months.`;
+    }
+
+    return null;
+  }, [formValues.rentAdvancePeriod, isEditing, rentPayingMonths]);
+
+  const rentAdvanceAmountError = useMemo(() => {
+    if (isEditing) {
+      return null;
+    }
+
+    if (!formValues.rentAdvance.trim()) {
+      return null;
+    }
+
+    const rentAdvanceValue = Number(formValues.rentAdvance);
+    if (Number.isNaN(rentAdvanceValue) || rentAdvanceValue < 0) {
+      return "Rent advance must be 0 or greater.";
+    }
+
+    const agreementValue = Number(formValues.agreementValue);
+    if (Number.isFinite(agreementValue) && agreementValue >= 0 && rentAdvanceValue > agreementValue) {
+      return "Rent advance cannot exceed agreement value.";
+    }
+
+    return null;
+  }, [formValues.rentAdvance, formValues.agreementValue, isEditing]);
 
   useEffect(() => {
     let isActive = true;
@@ -157,6 +211,87 @@ export function LeaseManagementPage() {
     };
   }, [activeTab, addToast, fetchLease, selectedLeaseId]);
 
+  useEffect(() => {
+    if (isEditing) {
+      setYearlyGrossRents([]);
+      return;
+    }
+
+    const years = Number(formValues.numberOfYears);
+    if (!Number.isInteger(years) || years <= 0) {
+      setYearlyGrossRents([]);
+      return;
+    }
+
+    setYearlyGrossRents((current) => {
+      if (current.length === years) {
+        return current;
+      }
+
+      if (current.length > years) {
+        return current.slice(0, years);
+      }
+
+      return [...current, ...Array.from({ length: years - current.length }, () => "")];
+    });
+  }, [formValues.numberOfYears, isEditing]);
+
+  useEffect(() => {
+    if (isEditing) {
+      return;
+    }
+
+    const years = Number(formValues.numberOfYears);
+    if (!Number.isInteger(years) || years <= 0) {
+      if (formValues.agreementValue !== "") {
+        setFormValues((current) => ({
+          ...current,
+          agreementValue: "",
+        }));
+      }
+      return;
+    }
+
+    const totalAgreementValue = yearlyGrossRents
+      .slice(0, years)
+      .reduce((sum, value) => {
+        const amount = Number(value);
+        return Number.isFinite(amount) && amount >= 0 ? sum + amount : sum;
+      }, 0);
+
+    const computedAgreementValue = totalAgreementValue.toString();
+    if (computedAgreementValue !== formValues.agreementValue) {
+      setFormValues((current) => ({
+        ...current,
+        agreementValue: computedAgreementValue,
+      }));
+    }
+  }, [
+    yearlyGrossRents,
+    formValues.numberOfYears,
+    formValues.agreementValue,
+    isEditing,
+  ]);
+
+  useEffect(() => {
+    if (isEditing) {
+      return;
+    }
+
+    const years = Number(formValues.numberOfYears);
+    if (!formValues.startDate || !Number.isInteger(years) || years <= 0) {
+      return;
+    }
+
+    const derivedEndDate = calculateLeaseEndDate(formValues.startDate, years);
+    if (derivedEndDate && derivedEndDate !== formValues.endDate) {
+      setFormValues((current) => ({
+        ...current,
+        endDate: derivedEndDate,
+      }));
+    }
+  }, [formValues.startDate, formValues.numberOfYears, formValues.endDate, isEditing]);
+
   const filteredLeases = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -184,8 +319,19 @@ export function LeaseManagementPage() {
   async function handleCreateOrUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const annualRateValue = Number(formValues.annualRate);
+    const numberOfYearsValue = Number(formValues.numberOfYears);
+    const rentAdvancePeriodValue = Number(formValues.rentAdvancePeriod);
+    const paymentScheduleValues = yearlyGrossRents.map((value, index) => {
+      const grossAmount = Number(value);
+
+      return {
+        leaseYear: index + 1,
+        grossAmount,
+      } satisfies LeasePaymentScheduleInput;
+    });
+
     if (!isEditing) {
-      const annualRateValue = Number(formValues.annualRate);
       if (
         !formValues.branchId.trim() ||
         !formValues.lessorId.trim() ||
@@ -203,12 +349,23 @@ export function LeaseManagementPage() {
         !formValues.annualRate.trim() ||
         Number.isNaN(annualRateValue) ||
         annualRateValue < 0 ||
-        annualRateValue > 100
+        annualRateValue > 100 ||
+        !Number.isInteger(numberOfYearsValue) ||
+        numberOfYearsValue <= 0 ||
+        rentAdvanceAmountError !== null ||
+        rentAdvancePeriodError !== null ||
+        yearlyGrossRents.length !== numberOfYearsValue ||
+        paymentScheduleValues.some(
+          (schedule) =>
+            Number.isNaN(schedule.grossAmount) || schedule.grossAmount < 0,
+        )
       ) {
         addToast({
           title: "Missing information",
           description:
-            "Please complete the required lease fields before saving.",
+            rentAdvanceAmountError ??
+            rentAdvancePeriodError ??
+            "Please complete the lease fields and enter a gross rent value for each year.",
           type: "error",
         });
         return;
@@ -267,6 +424,7 @@ export function LeaseManagementPage() {
           agreementValue: Number(formValues.agreementValue),
           annualRate: Number(formValues.annualRate),
           leaseStatus: formValues.leaseStatus,
+          paymentSchedules: paymentScheduleValues,
         });
         setSelectedLease(created);
         setSelectedLeaseId(created.leaseId);
@@ -290,6 +448,7 @@ export function LeaseManagementPage() {
     setSelectedLeaseId(null);
     setSelectedLease(null);
     setFormValues(emptyForm);
+    setYearlyGrossRents([]);
     setActiveTab("editor");
   }
 
@@ -640,7 +799,6 @@ export function LeaseManagementPage() {
                         <tr>
                           <th className="px-4 py-3 text-left">Year</th>
                           <th className="px-4 py-3 text-left">Gross Amount</th>
-                          <th className="px-4 py-3 text-left">Paid Amount</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
@@ -656,16 +814,13 @@ export function LeaseManagementPage() {
                               <td className="px-4 py-3">
                                 {formatCurrency(schedule.grossAmount)}
                               </td>
-                              <td className="px-4 py-3">
-                                {formatCurrency(schedule.paidAmount)}
-                              </td>
                             </tr>
                           ))
                         ) : (
                           <tr>
                             <td
                               className="px-4 py-8 text-center text-muted-foreground"
-                              colSpan={3}
+                              colSpan={2}
                             >
                               No payment schedules attached.
                             </td>
@@ -791,6 +946,48 @@ export function LeaseManagementPage() {
                     placeholder="3"
                   />
                 </FormField>
+                {!isEditing && Number(formValues.numberOfYears) > 0 ? (
+                  <div className="sm:col-span-2 rounded-xl border border-dashed bg-muted/30 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-semibold">
+                          Yearly Gross Rent
+                        </h4>
+                        <p className="text-xs text-muted-foreground">
+                          Enter one gross rent value for each lease year.
+                        </p>
+                      </div>
+                      <span className="rounded-full border bg-background px-2.5 py-1 text-xs text-muted-foreground">
+                        {yearlyGrossRents.length} / {formValues.numberOfYears}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      {Array.from({ length: Number(formValues.numberOfYears) }).map(
+                        (_, index) => (
+                          <FormField key={index} label={`Year ${index + 1} Gross Rent`}>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={yearlyGrossRents[index] ?? ""}
+                              onWheel={stopWheelChange}
+                              onChange={(event) =>
+                                setYearlyGrossRents((current) => {
+                                  const next = [...current];
+                                  next[index] = event.target.value;
+                                  return next;
+                                })
+                              }
+                              className={integerInputClass}
+                              placeholder="500000"
+                            />
+                          </FormField>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                ) : null}
                 <FormField label="Start Date">
                   <input
                     type="date"
@@ -808,13 +1005,14 @@ export function LeaseManagementPage() {
                   <input
                     type="date"
                     value={formValues.endDate}
+                    readOnly={!isEditing}
                     onChange={(event) =>
                       setFormValues((current) => ({
                         ...current,
                         endDate: event.target.value,
                       }))
                     }
-                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40 read-only:bg-muted/40"
                   />
                 </FormField>
                 <FormField label="Rent Advance">
@@ -828,9 +1026,18 @@ export function LeaseManagementPage() {
                         rentAdvance: event.target.value,
                       }))
                     }
-                    className={integerInputClass}
+                    aria-invalid={Boolean(rentAdvanceAmountError)}
+                    className={cn(
+                      integerInputClass,
+                      rentAdvanceAmountError && "border-destructive focus:ring-destructive/30",
+                    )}
                     placeholder="50000"
                   />
+                  {rentAdvanceAmountError ? (
+                    <p className="mt-2 text-xs text-destructive">
+                      {rentAdvanceAmountError}
+                    </p>
+                  ) : null}
                 </FormField>
                 <FormField label="Rent Advance Period">
                   <input
@@ -843,9 +1050,18 @@ export function LeaseManagementPage() {
                         rentAdvancePeriod: event.target.value,
                       }))
                     }
-                    className={integerInputClass}
+                    aria-invalid={Boolean(rentAdvancePeriodError)}
+                    className={cn(
+                      integerInputClass,
+                      rentAdvancePeriodError && "border-destructive focus:ring-destructive/30",
+                    )}
                     placeholder="12"
                   />
+                  {rentAdvancePeriodError ? (
+                    <p className="mt-2 text-xs text-destructive">
+                      {rentAdvancePeriodError}
+                    </p>
+                  ) : null}
                 </FormField>
                 <FormField label="Refundable Deposit">
                   <input
@@ -882,13 +1098,8 @@ export function LeaseManagementPage() {
                     type="number"
                     value={formValues.agreementValue}
                     onWheel={stopWheelChange}
-                    onChange={(event) =>
-                      setFormValues((current) => ({
-                        ...current,
-                        agreementValue: event.target.value,
-                      }))
-                    }
-                    className={integerInputClass}
+                    readOnly
+                    className={cn(integerInputClass, "read-only:bg-muted/40")}
                     placeholder="2000000"
                   />
                 </FormField>
@@ -1103,6 +1314,22 @@ function normalizeStatus(
   status: LeaseStatus | string | null | undefined,
 ): LeaseStatus {
   return status === "Terminate" ? "Terminate" : "Active";
+}
+
+function calculateLeaseEndDate(startDate: string, numberOfYears: number) {
+  const start = new Date(`${startDate}T00:00:00Z`);
+  if (Number.isNaN(start.getTime()) || !Number.isInteger(numberOfYears) || numberOfYears <= 0) {
+    return "";
+  }
+
+  const end = new Date(Date.UTC(
+    start.getUTCFullYear() + numberOfYears,
+    start.getUTCMonth(),
+    start.getUTCDate(),
+  ));
+  end.setUTCDate(end.getUTCDate() - 1);
+
+  return end.toISOString().slice(0, 10);
 }
 
 function formatDateTime(value: string) {
