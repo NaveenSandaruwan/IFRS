@@ -50,7 +50,7 @@ public class IFRSDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<LeasePaymentSchedule>()
-            .HasOne(lps => lps.Lease)
+            .HasOne<Lease>()
             .WithMany(l => l.PaymentSchedules)
             .HasForeignKey(lps => lps.LeaseId)
             .OnDelete(DeleteBehavior.Cascade);

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
+using IFRS.services;
 
 namespace IFRS.controllers;
 
@@ -11,10 +12,12 @@ namespace IFRS.controllers;
 public class LeasesController : ControllerBase
 {
     private readonly IFRSDbContext _context;
+    private readonly CashflowService _cashflowService;
 
-    public LeasesController(IFRSDbContext context)
+    public LeasesController(IFRSDbContext context, CashflowService cashflowService)
     {
         _context = context;
+        _cashflowService = cashflowService;
     }
 
     // Helper method to map Lease to LeaseDto
@@ -120,6 +123,27 @@ public class LeasesController : ControllerBase
             .ToListAsync();
 
         return Ok(leases.Select(MapToDto).ToList());
+    }
+
+    // GET: api/leases/{id}/payment-cashflows
+    [HttpGet("{id}/payment-cashflows")]
+    public async Task<ActionResult<CashflowResponseDto>> GetPaymentCashflows(int id)
+    {
+        var lease = await _context.Leases
+            .Include(l => l.PaymentSchedules)
+            .FirstOrDefaultAsync(l => l.LeaseId == id);
+
+        if (lease == null)
+            return NotFound(new { message = "Lease not found" });
+
+        if (lease.StartDate == null || lease.EndDate == null)
+            return BadRequest(new { message = "Lease start date and end date are required" });
+
+        if (lease.AnnualRate == null)
+            return BadRequest(new { message = "Lease annual rate is required" });
+
+        var result = _cashflowService.CalculateCashflowSchedule(lease, lease.PaymentSchedules.ToList());
+        return Ok(result);
     }
 
     // GET: api/leases/lessor/{lessorId}

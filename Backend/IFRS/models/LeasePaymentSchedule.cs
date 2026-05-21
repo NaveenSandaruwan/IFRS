@@ -11,7 +11,6 @@ public class LeasePaymentSchedule
     public int PaymentScheduleId { get; set; }
 
     [Column("fk_lease_id")]
-    [ForeignKey("Lease")]
     public int? LeaseId { get; set; }
 
     [Column("lease_year")]
@@ -29,6 +28,4 @@ public class LeasePaymentSchedule
     [Column("updated_at")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-    // Navigation property
-    public Lease? Lease { get; set; }
 }
