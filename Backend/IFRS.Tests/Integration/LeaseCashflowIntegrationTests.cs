@@ -121,7 +121,7 @@ public class LeaseCashflowIntegrationTests : IClassFixture<WebApplicationFactory
         if (resp.StatusCode != expected)
         {
             var text = await resp.Content.ReadAsStringAsync();
-            Assert.True(false, $"Expected {(int)expected} but got {(int)resp.StatusCode}. Body:\n{text}");
+            Assert.Fail($"Expected {(int)expected} but got {(int)resp.StatusCode}. Body:\n{text}");
         }
     }
 }
