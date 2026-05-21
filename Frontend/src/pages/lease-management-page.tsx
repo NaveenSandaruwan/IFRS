@@ -321,7 +321,6 @@ export function LeaseManagementPage() {
 
     const annualRateValue = Number(formValues.annualRate);
     const numberOfYearsValue = Number(formValues.numberOfYears);
-    const rentAdvancePeriodValue = Number(formValues.rentAdvancePeriod);
     const paymentScheduleValues = yearlyGrossRents.map((value, index) => {
       const grossAmount = Number(value);
 

@@ -74,10 +74,170 @@ public class LeasesController : ControllerBase
                 LeaseId = ps.LeaseId,
                 LeaseYear = ps.LeaseYear,
                 GrossAmount = ps.GrossAmount,
+                PaidAmount = ps.PaidAmount,
                 CreatedAt = ps.CreatedAt,
                 UpdatedAt = ps.UpdatedAt
             }).ToList() ?? new List<LeasePaymentScheduleDto>()
         };
+    }
+
+    private static decimal? CalculateRemainingPeriodYears(DateOnly? endDate, DateOnly today)
+    {
+        if (endDate == null)
+        {
+            return null;
+        }
+
+        var dayDifference = endDate.Value.DayNumber - today.DayNumber;
+        return Math.Round(dayDifference / 365.25m, 2);
+    }
+
+    private static decimal?[] BuildScheduleColumns(IEnumerable<LeasePaymentSchedule> schedules, bool usePaidAmounts, int? numberOfYears)
+    {
+        var columns = new decimal?[6];
+
+        foreach (var schedule in schedules.OrderBy(s => s.LeaseYear))
+        {
+            if (schedule.LeaseYear == null || schedule.LeaseYear < 1 || schedule.LeaseYear > 6)
+            {
+                continue;
+            }
+
+            var index = schedule.LeaseYear.Value - 1;
+
+            if (!usePaidAmounts && numberOfYears.HasValue && schedule.LeaseYear > numberOfYears)
+            {
+                continue;
+            }
+
+            columns[index] = usePaidAmounts
+                ? schedule.PaidAmount
+                : schedule.GrossAmount;
+        }
+
+        return columns;
+    }
+
+    private static IReadOnlyDictionary<int, List<LeasePaymentSchedule>> GroupSchedulesByLease(IEnumerable<LeasePaymentSchedule> schedules)
+    {
+        return schedules
+            .Where(schedule => schedule.LeaseId.HasValue)
+            .GroupBy(schedule => schedule.LeaseId!.Value)
+            .ToDictionary(group => group.Key, group => group.ToList());
+    }
+
+    // GET: api/leases/ifrs16-report
+    [HttpGet("ifrs16-report")]
+    public async Task<ActionResult<IEnumerable<Ifrs16LeaseIndentureSummaryRowDto>>> GetIfrs16LeaseIndentureSummaryReport([FromQuery] Ifrs16ReportFilterDto filter)
+    {
+        var query = _context.Leases
+            .Include(l => l.Branch)
+            .Include(l => l.Lessor)
+            .AsQueryable();
+
+        if (filter.BranchId.HasValue)
+        {
+            query = query.Where(l => l.BranchId == filter.BranchId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.LeaseStatus))
+        {
+            var normalizedLeaseStatus = filter.LeaseStatus.Trim().ToLower();
+            query = query.Where(l => l.LeaseStatus != null && l.LeaseStatus.ToLower() == normalizedLeaseStatus);
+        }
+
+        if (filter.StartDateFrom.HasValue)
+        {
+            query = query.Where(l => l.StartDate != null && l.StartDate.Value >= filter.StartDateFrom.Value);
+        }
+
+        if (filter.StartDateTo.HasValue)
+        {
+            query = query.Where(l => l.StartDate != null && l.StartDate.Value <= filter.StartDateTo.Value);
+        }
+
+        if (filter.EndDateFrom.HasValue)
+        {
+            query = query.Where(l => l.EndDate != null && l.EndDate.Value >= filter.EndDateFrom.Value);
+        }
+
+        if (filter.EndDateTo.HasValue)
+        {
+            query = query.Where(l => l.EndDate != null && l.EndDate.Value <= filter.EndDateTo.Value);
+        }
+
+        var leases = await query
+            .OrderBy(l => l.Branch!.OracleCode)
+            .ThenBy(l => l.LeaseNo)
+            .ToListAsync();
+
+        var leaseIds = leases.Select(lease => lease.LeaseId).ToList();
+        var paymentSchedules = await _context.LeasePaymentSchedules
+            .Where(schedule => schedule.LeaseId.HasValue && leaseIds.Contains(schedule.LeaseId.Value))
+            .OrderBy(schedule => schedule.LeaseId)
+            .ThenBy(schedule => schedule.LeaseYear)
+            .ToListAsync();
+
+        var schedulesByLeaseId = GroupSchedulesByLease(paymentSchedules);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var reportRows = leases.Select(lease =>
+        {
+            schedulesByLeaseId.TryGetValue(lease.LeaseId, out var leaseSchedules);
+            var scheduleRows = leaseSchedules ?? new List<LeasePaymentSchedule>();
+
+            var scheduledColumns = BuildScheduleColumns(scheduleRows, usePaidAmounts: false, lease.NumberOfYears);
+            var actualColumns = BuildScheduleColumns(scheduleRows, usePaidAmounts: true, lease.NumberOfYears);
+            var rentAdvancePeriod = lease.RentAdvancePeriod.GetValueOrDefault();
+            decimal? requiredDeductionFromMonthlyRental =
+                rentAdvancePeriod > 0
+                    ? Math.Round(lease.RentAdvance.GetValueOrDefault() / rentAdvancePeriod, 2)
+                    : null;
+
+            return new Ifrs16LeaseIndentureSummaryRowDto
+            {
+                LeaseId = lease.LeaseId,
+                OracleCode = lease.Branch?.OracleCode,
+                BranchName = lease.Branch?.BranchName,
+                Lessee = lease.Branch?.Lessee,
+                LessorFullName = lease.Lessor?.FullName,
+                LeaseNo = lease.LeaseNo,
+                Nic = lease.Lessor?.Nic,
+                LessorAddress = lease.Lessor?.Address,
+                Sqft = lease.Sqft,
+                LeasePropertyAddress = lease.LeasePropertyAddress,
+                StartDate = lease.StartDate,
+                EndDate = lease.EndDate,
+                Extensions = lease.Extensions,
+                NumberOfYears = lease.NumberOfYears,
+                Today = today,
+                RemainingPeriodYears = CalculateRemainingPeriodYears(lease.EndDate, today),
+                FirstYearScheduledAmount = scheduledColumns[0],
+                SecondYearScheduledAmount = scheduledColumns[1],
+                ThirdYearScheduledAmount = scheduledColumns[2],
+                FourthYearScheduledAmount = scheduledColumns[3],
+                FifthYearScheduledAmount = scheduledColumns[4],
+                SixthYearScheduledAmount = scheduledColumns[5],
+                FirstYearActualAmount = actualColumns[0],
+                SecondYearActualAmount = actualColumns[1],
+                ThirdYearActualAmount = actualColumns[2],
+                FourthYearActualAmount = actualColumns[3],
+                FifthYearActualAmount = actualColumns[4],
+                SixthYearActualAmount = actualColumns[5],
+                AccountNumber = lease.Lessor?.AccountNumber,
+                BankName = lease.Lessor?.BankName,
+                RentAdvance = lease.RentAdvance,
+                RefundableDeposit = lease.RefundableDeposit,
+                NoticePeriodMonths = lease.NoticePeriodMonths,
+                Remarks = lease.Remarks,
+                RentAdvancePeriod = lease.RentAdvancePeriod,
+                RequiredDeductionFromMonthlyRental = requiredDeductionFromMonthlyRental,
+                AgreementValue = lease.AgreementValue,
+                LeaseStatus = lease.LeaseStatus,
+            };
+        }).ToList();
+
+        return Ok(reportRows);
     }
 
     // GET: api/leases
@@ -191,6 +351,7 @@ public class LeasesController : ControllerBase
                 .Select((schedule, index) =>
                 {
                     schedule.LeaseYear = index + 1;
+                    schedule.PaidAmount ??= schedule.GrossAmount;
                     schedule.CreatedAt = DateTime.UtcNow;
                     schedule.UpdatedAt = DateTime.UtcNow;
                     return schedule;

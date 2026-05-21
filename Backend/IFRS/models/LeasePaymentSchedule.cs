@@ -19,6 +19,9 @@ public class LeasePaymentSchedule
     [Column("gross_amount")]
     public decimal? GrossAmount { get; set; }
 
+    [Column("paid_amount")]
+    public decimal? PaidAmount { get; set; }
+
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

@@ -187,6 +187,10 @@ namespace IFRS.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("lease_year");
 
+                    b.Property<decimal?>("PaidAmount")
+                        .HasColumnType("numeric")
+                        .HasColumnName("paid_amount");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("updated_at");

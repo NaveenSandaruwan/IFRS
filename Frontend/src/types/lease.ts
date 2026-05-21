@@ -17,6 +17,7 @@ export type LeasePaymentSchedule = {
     leaseId: number | null
     leaseYear: number | null
     grossAmount: number | null
+    paidAmount: number | null
     createdAt: string
     updatedAt: string
 }
