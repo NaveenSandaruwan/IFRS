@@ -125,6 +125,18 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
         Assert.NotNull(leaseDto);
         Assert.Equal(branchDto.BranchId, leaseDto!.BranchId);
         Assert.Equal(lessorDto.LessorId, leaseDto.LessorId);
+
+        // Fetch the lease by id and verify details
+        var getLeaseResp = await client.GetAsync($"/api/leases/{leaseDto.LeaseId}");
+        await EnsureSuccess(getLeaseResp, HttpStatusCode.OK);
+        var fetchedLease = await getLeaseResp.Content.ReadFromJsonAsync<IFRS.models.DTOs.LeaseDto>();
+        Assert.NotNull(fetchedLease);
+        Assert.Equal(leaseDto.LeaseId, fetchedLease!.LeaseId);
+        Assert.Equal(leaseDto.BranchId, fetchedLease.BranchId);
+        Assert.Equal(leaseDto.LessorId, fetchedLease.LessorId);
+        Assert.Equal(leaseDto.LeaseNo, fetchedLease.LeaseNo);
+        Assert.Equal(leaseDto.LeasePropertyAddress, fetchedLease.LeasePropertyAddress);
+        Assert.Equal(leaseDto.AgreementValue, fetchedLease.AgreementValue);
     }
 
     private static async Task EnsureSuccess(HttpResponseMessage resp, HttpStatusCode expected)
