@@ -1,0 +1,117 @@
+using IFRS.models;
+using IFRS.models.DTOs;
+
+namespace IFRS.services;
+
+public class CashflowService
+{
+    public CashflowResponseDto CalculateCashflowSchedule(Lease lease, List<LeasePaymentSchedule> schedules)
+    {
+        var interestRate = lease.AnnualRate!.Value / 100m;
+        var months = GenerateLeaseMonths(lease.StartDate!.Value, lease.EndDate!.Value);
+
+        var cashflows = new List<CashflowRowDto>();
+
+        foreach (var (monthNumber, monthDate) in months)
+        {
+            var leaseYear = GetLeaseYear(monthNumber);
+            var grossRent = GetGrossRentForLeaseYear(schedules, leaseYear);
+            var rentAdvanceDeduction = CalculateRentAdvanceDeduction(lease.RentAdvance, lease.RentAdvancePeriod, monthNumber);
+            var netCashFlow = Math.Round(grossRent - rentAdvanceDeduction, 2);
+            var discountFactor = CalculateDiscountFactor(interestRate, monthNumber);
+            var presentValue = CalculatePresentValue(netCashFlow, discountFactor);
+
+            var dueDate = new DateOnly(monthDate.Year, monthDate.Month, DateTime.DaysInMonth(monthDate.Year, monthDate.Month));
+
+            cashflows.Add(new CashflowRowDto
+            {
+                MonthNumber = monthNumber,
+                LeaseYear = leaseYear,
+                MonthName = monthDate.ToString("MMMM"),
+                Year = monthDate.Year,
+                DueDate = dueDate.ToString("yyyy-MM-dd"),
+                GrossRent = grossRent,
+                RentAdvanceDeduction = rentAdvanceDeduction,
+                NetCashFlow = netCashFlow,
+                DiscountFactor = discountFactor,
+                PresentValue = presentValue
+            });
+        }
+
+        return new CashflowResponseDto
+        {
+            Lease = new CashflowLeaseInfoDto
+            {
+                LeaseId = lease.LeaseId,
+                LeaseNo = lease.LeaseNo,
+                StartDate = lease.StartDate,
+                EndDate = lease.EndDate,
+                RentAdvance = lease.RentAdvance,
+                RentAdvancePeriod = lease.RentAdvancePeriod
+            },
+            Assumptions = new CashflowAssumptionsDto
+            {
+                InterestRate = interestRate
+            },
+            Cashflows = cashflows,
+            Totals = new CashflowTotalsDto
+            {
+                TotalGrossRent = Math.Round(cashflows.Sum(c => c.GrossRent), 2),
+                TotalRentAdvanceDeduction = Math.Round(cashflows.Sum(c => c.RentAdvanceDeduction), 2),
+                TotalNetCashFlow = Math.Round(cashflows.Sum(c => c.NetCashFlow), 2),
+                TotalPresentValue = Math.Round(cashflows.Sum(c => c.PresentValue), 2)
+            }
+        };
+    }
+
+    private static List<(int monthNumber, DateOnly date)> GenerateLeaseMonths(DateOnly startDate, DateOnly endDate)
+    {
+        var months = new List<(int, DateOnly)>();
+        var current = new DateOnly(startDate.Year, startDate.Month, 1);
+        var end = new DateOnly(endDate.Year, endDate.Month, 1);
+        var monthNumber = 1;
+
+        while (current <= end)
+        {
+            months.Add((monthNumber, current));
+            current = current.AddMonths(1);
+            monthNumber++;
+        }
+
+        return months;
+    }
+
+    private static int GetLeaseYear(int monthNumber) =>
+        (int)Math.Ceiling(monthNumber / 12.0);
+
+    private static decimal GetGrossRentForLeaseYear(List<LeasePaymentSchedule> schedules, int leaseYear)
+    {
+        var match = schedules.FirstOrDefault(s => s.LeaseYear == leaseYear);
+        if (match != null)
+            return match.GrossAmount ?? 0m;
+
+        var fallback = schedules
+            .Where(s => s.LeaseYear.HasValue)
+            .OrderByDescending(s => s.LeaseYear)
+            .FirstOrDefault();
+
+        return fallback?.GrossAmount ?? 0m;
+    }
+
+    private static decimal CalculateRentAdvanceDeduction(decimal? rentAdvance, int? rentAdvancePeriod, int monthNumber)
+    {
+        if (rentAdvance == null || rentAdvancePeriod == null || rentAdvancePeriod == 0)
+            return 0m;
+
+        if (monthNumber <= rentAdvancePeriod)
+            return Math.Round(rentAdvance.Value / rentAdvancePeriod.Value, 2);
+
+        return 0m;
+    }
+
+    private static decimal CalculateDiscountFactor(decimal interestRate, int monthNumber) =>
+        Math.Round((decimal)(1 / Math.Pow(1 + (double)interestRate, monthNumber)), 6);
+
+    private static decimal CalculatePresentValue(decimal netCashFlow, decimal discountFactor) =>
+        Math.Round(netCashFlow * discountFactor, 2);
+}

@@ -520,7 +520,7 @@
             "description": "Creates a new lease. branchId and lessorId must reference existing records otherwise returns 400.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, City, Country\",\n  \"sqft\": 5000,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 50000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 100000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking\",\n  \"agreementValue\": 2000000.00,\n  \"leaseStatus\": \"Active\"\n}"
+              "raw": "{\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, City, Country\",\n  \"sqft\": 5000,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 50000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 100000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking\",\n  \"agreementValue\": 2000000.00,\n  \"annualRate\": 10,\n  \"leaseStatus\": \"Active\"\n}"
             },
             "url": {
               "raw": "http://localhost:5217/api/leases",
@@ -600,7 +600,7 @@
             "description": "Updates an existing lease. leaseId in the body must match the ID in the URL. branchId and lessorId are validated against existing records.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leaseId\": 1,\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, Updated City, Country\",\n  \"sqft\": 5500,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 55000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 110000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking and security\",\n  \"agreementValue\": 2200000.00,\n  \"leaseStatus\": \"Active\"\n}"
+              "raw": "{\n  \"leaseId\": 1,\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, Updated City, Country\",\n  \"sqft\": 5500,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 55000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 110000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking and security\",\n  \"agreementValue\": 2200000.00,\n  \"annualRate\": 10,\n  \"leaseStatus\": \"Active\"\n}"
             },
             "url": {
               "raw": "http://localhost:5217/api/leases/1",
@@ -641,10 +641,10 @@
                 "value": "application/json"
               }
             ],
-            "description": "Creates a new payment schedule for a lease. leaseId must reference an existing lease. grossAmount is required and must be non-negative.",
+            "description": "Creates a new payment schedule for a lease. leaseId must reference an existing lease. grossAmount is required and must be non-negative. Returns 409 Conflict if payment schedules already exist for the lease.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leaseId\": 1,\n  \"leaseYear\": 1,\n  \"grossAmount\": 500000.00,\n  \"paidAmount\": 500000.00\n}"
+              "raw": "{\n  \"leaseId\": 1,\n  \"yearlyPayments\": [\n    { \"leaseYear\": 1, \"grossAmount\": 500000.00, \"paidAmount\": 500000.00 },\n    { \"leaseYear\": 2, \"grossAmount\": 520000.00, \"paidAmount\": 0.00 },\n    { \"leaseYear\": 3, \"grossAmount\": 540000.00, \"paidAmount\": 0.00 }\n  ]\n}"
             },
             "url": {
               "raw": "http://localhost:5217/api/leasepaymentschedules",
@@ -659,7 +659,7 @@
           "name": "Get All Payment Schedules",
           "request": {
             "method": "GET",
-            "description": "Returns all payment schedules with their related lease included.",
+            "description": "Returns all payment schedules.",
             "url": {
               "raw": "http://localhost:5217/api/leasepaymentschedules",
               "protocol": "http",
@@ -673,7 +673,7 @@
           "name": "Get Payment Schedule by ID",
           "request": {
             "method": "GET",
-            "description": "Returns a single payment schedule with its related lease. Returns 404 if not found.",
+            "description": "Returns a single payment schedule by ID. Returns 404 if not found.",
             "url": {
               "raw": "http://localhost:5217/api/leasepaymentschedules/1",
               "protocol": "http",
@@ -707,10 +707,10 @@
                 "value": "application/json"
               }
             ],
-            "description": "Updates an existing payment schedule. paymentScheduleId in the body must match the ID in the URL.",
+            "description": "Updates an existing payment schedule by ID. Only leaseYear, grossAmount and paidAmount can be updated.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"paymentScheduleId\": 1,\n  \"leaseId\": 1,\n  \"leaseYear\": 1,\n  \"grossAmount\": 500000.00,\n  \"paidAmount\": 500000.00\n}"
+              "raw": "{\n  \"leaseYear\": 1,\n  \"grossAmount\": 500000.00,\n  \"paidAmount\": 500000.00\n}"
             },
             "url": {
               "raw": "http://localhost:5217/api/leasepaymentschedules/1",
@@ -734,6 +734,68 @@
               "path": ["api", "leasepaymentschedules", "1"]
             }
           }
+        },
+        {
+          "name": "Get Payment Cashflows",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Returns monthly net cash flow and present value rows for the full lease period. Uses the lease annual_rate field as the discount rate (stored as e.g. 10 meaning 10%, divided by 100 before use). Each row includes monthNumber, leaseYear, monthName, year, dueDate, grossRent, rentAdvanceDeduction, netCashFlow, discountFactor and presentValue. Also returns totals for all monetary columns. Returns 404 if lease not found. Returns 400 if startDate, endDate or annualRate is missing on the lease.",
+            "url": {
+              "raw": "http://localhost:5217/api/leases/1/payment-cashflows",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases", "1", "payment-cashflows"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has lease info', () => pm.expect(pm.response.json().lease).to.be.an('object'));",
+                  "pm.test('Has assumptions', () => pm.expect(pm.response.json().assumptions).to.be.an('object'));",
+                  "pm.test('Has cashflows array', () => pm.expect(pm.response.json().cashflows).to.be.an('array'));",
+                  "pm.test('Has totals', () => pm.expect(pm.response.json().totals).to.be.an('object'));",
+                  "pm.test('Cashflows not empty', () => pm.expect(pm.response.json().cashflows.length).to.be.above(0));",
+                  "pm.test('First row has required fields', () => {",
+                  "  const row = pm.response.json().cashflows[0];",
+                  "  pm.expect(row).to.have.all.keys('monthNumber','leaseYear','monthName','year','dueDate','grossRent','rentAdvanceDeduction','netCashFlow','discountFactor','presentValue');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Payment Cashflows - 404 Not Found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Error case: lease ID does not exist. Expects 404 with message 'Lease not found'.",
+            "url": {
+              "raw": "http://localhost:5217/api/leases/9999/payment-cashflows",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases", "9999", "payment-cashflows"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error message correct', () => pm.expect(pm.response.json().message).to.equal('Lease not found'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         }
       ]
     }

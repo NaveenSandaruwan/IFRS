@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
+using IFRS.models.DTOs;
 
 namespace IFRS.controllers;
 
@@ -21,7 +22,6 @@ public class LeasePaymentSchedulesController : ControllerBase
     public async Task<ActionResult<IEnumerable<LeasePaymentSchedule>>> GetLeasePaymentSchedules()
     {
         return await _context.LeasePaymentSchedules
-            .Include(lps => lps.Lease)
             .ToListAsync();
     }
 
@@ -30,7 +30,6 @@ public class LeasePaymentSchedulesController : ControllerBase
     public async Task<ActionResult<LeasePaymentSchedule>> GetLeasePaymentSchedule(int id)
     {
         var paymentSchedule = await _context.LeasePaymentSchedules
-            .Include(lps => lps.Lease)
             .FirstOrDefaultAsync(lps => lps.PaymentScheduleId == id);
 
         if (paymentSchedule == null)
@@ -47,7 +46,6 @@ public class LeasePaymentSchedulesController : ControllerBase
     {
         var paymentSchedules = await _context.LeasePaymentSchedules
             .Where(lps => lps.LeaseId == leaseId)
-            .Include(lps => lps.Lease)
             .OrderBy(lps => lps.LeaseYear)
             .ToListAsync();
 
@@ -56,48 +54,44 @@ public class LeasePaymentSchedulesController : ControllerBase
 
     // POST: api/leasepaymentschedules
     [HttpPost]
-    public async Task<ActionResult<LeasePaymentSchedule>> CreateLeasePaymentSchedule(LeasePaymentSchedule paymentSchedule)
+    public async Task<ActionResult<IEnumerable<LeasePaymentSchedule>>> CreateLeasePaymentSchedules(BulkLeasePaymentScheduleDto dto)
     {
-        if (paymentSchedule.LeaseId != null && !await _context.Leases.AnyAsync(l => l.LeaseId == paymentSchedule.LeaseId))
-        {
+        if (!await _context.Leases.AnyAsync(l => l.LeaseId == dto.LeaseId))
             return BadRequest(new { message = "Invalid LeaseId" });
-        }
 
-        if (paymentSchedule.GrossAmount == null || paymentSchedule.GrossAmount < 0)
+        if (await _context.LeasePaymentSchedules.AnyAsync(lps => lps.LeaseId == dto.LeaseId))
+            return Conflict(new { message = "Payment schedules already exist for this lease" });
+
+        if (dto.YearlyPayments == null || dto.YearlyPayments.Count == 0)
+            return BadRequest(new { message = "At least one yearly payment entry is required" });
+
+        if (dto.YearlyPayments.Any(y => y.GrossAmount < 0))
+            return BadRequest(new { message = "Gross amount must be non-negative" });
+
+        var schedules = dto.YearlyPayments.Select(y => new LeasePaymentSchedule
         {
-            return BadRequest(new { message = "Gross amount is required and must be non-negative" });
-        }
+            LeaseId = dto.LeaseId,
+            LeaseYear = y.LeaseYear,
+            GrossAmount = y.GrossAmount,
+            PaidAmount = y.PaidAmount,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        }).ToList();
 
-        paymentSchedule.CreatedAt = DateTime.UtcNow;
-        paymentSchedule.UpdatedAt = DateTime.UtcNow;
-
-        _context.LeasePaymentSchedules.Add(paymentSchedule);
+        _context.LeasePaymentSchedules.AddRange(schedules);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetLeasePaymentSchedule), new { id = paymentSchedule.PaymentScheduleId }, paymentSchedule);
+        return CreatedAtAction(nameof(GetPaymentSchedulesByLease), new { leaseId = dto.LeaseId }, schedules);
     }
 
     // PUT: api/leasepaymentschedules/{id}
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateLeasePaymentSchedule(int id, LeasePaymentSchedule paymentSchedule)
+    public async Task<IActionResult> UpdateLeasePaymentSchedule(int id, YearlyPaymentDto paymentSchedule)
     {
-        if (id != paymentSchedule.PaymentScheduleId)
-        {
-            return BadRequest(new { message = "ID mismatch" });
-        }
-
         var existingPaymentSchedule = await _context.LeasePaymentSchedules.FindAsync(id);
         if (existingPaymentSchedule == null)
-        {
             return NotFound(new { message = "Payment schedule not found" });
-        }
 
-        if (paymentSchedule.LeaseId != null && !await _context.Leases.AnyAsync(l => l.LeaseId == paymentSchedule.LeaseId))
-        {
-            return BadRequest(new { message = "Invalid LeaseId" });
-        }
-
-        existingPaymentSchedule.LeaseId = paymentSchedule.LeaseId;
         existingPaymentSchedule.LeaseYear = paymentSchedule.LeaseYear;
         existingPaymentSchedule.GrossAmount = paymentSchedule.GrossAmount;
         existingPaymentSchedule.PaidAmount = paymentSchedule.PaidAmount;
