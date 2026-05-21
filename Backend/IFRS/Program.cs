@@ -13,7 +13,15 @@ JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
-builder.Services.AddControllers();
+if (builder.Environment.IsEnvironment("IntegrationTesting"))
+{
+    builder.Services.AddControllers().AddNewtonsoftJson();
+}
+else
+{
+    builder.Services.AddControllers();
+}
+
 builder.Services.AddOpenApi();
 
 // Add DbContext with PostgreSQL
@@ -73,14 +81,20 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
-app.UseCookiePolicy(new CookiePolicyOptions
+if (!app.Environment.IsEnvironment("IntegrationTesting"))
 {
-    MinimumSameSitePolicy = SameSiteMode.None,
-    HttpOnly = Microsoft.AspNetCore.CookiePolicy.HttpOnlyPolicy.Always,
-    Secure = CookieSecurePolicy.SameAsRequest
-});
+    app.UseCookiePolicy(new CookiePolicyOptions
+    {
+        MinimumSameSitePolicy = SameSiteMode.None,
+        HttpOnly = Microsoft.AspNetCore.CookiePolicy.HttpOnlyPolicy.Always,
+        Secure = CookieSecurePolicy.SameAsRequest
+    });
+}
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Expose the implicit Program class for integration testing
+public partial class Program { }
