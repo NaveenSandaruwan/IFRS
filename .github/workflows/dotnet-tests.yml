@@ -24,10 +24,10 @@ jobs:
           dotnet-version: '9.0.x'
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore Backend/IFRS.Tests/IFRS.Tests.csproj
 
-      - name: Build solution
-        run: dotnet build --no-restore --configuration Release
+      - name: Build tests project
+        run: dotnet build Backend/IFRS.Tests/IFRS.Tests.csproj --no-restore --configuration Release
 
       - name: Run tests
         run: dotnet test Backend/IFRS.Tests/IFRS.Tests.csproj --no-build --configuration Release --verbosity normal
