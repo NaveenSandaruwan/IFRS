@@ -83,6 +83,9 @@ public class LeaseCashflowIntegrationTests : IClassFixture<WebApplicationFactory
                 RentAdvancePeriod = 36,
                 RefundableDeposit = 400000m,
                 AnnualRate = 12m,
+                UtilityBill = 50000m,
+                WhtRate = 10m,
+                VatRate = 15m,
                 AgreementValue = 36000m,
                 LeaseStatus = "active",
                 PaymentSchedules = new List<LeasePaymentSchedule>

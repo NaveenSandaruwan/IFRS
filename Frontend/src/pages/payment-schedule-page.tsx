@@ -117,7 +117,7 @@ export function PaymentSchedulePage() {
       setDetailsError(null)
 
       try {
-        const response = await getLeasePaymentCashflowsByYear(selectedLeaseId, selectedYear)
+        const response = await getLeasePaymentCashflowsByYear(selectedLeaseId as number, selectedYear)
 
         if (!isActive) {
           return
