@@ -81,6 +81,27 @@ public class LeasesController : ControllerBase
         };
     }
 
+    private static decimal CalculatePaidAmountForLeaseYear(
+        decimal grossAmount,
+        decimal? rentAdvance,
+        int? rentAdvancePeriod,
+        int leaseYear)
+    {
+        if (!rentAdvance.HasValue || !rentAdvancePeriod.HasValue || rentAdvancePeriod.Value <= 0)
+        {
+            return grossAmount;
+        }
+
+        var advanceRecoveryYears = (int)Math.Ceiling(rentAdvancePeriod.Value / 12m);
+        if (leaseYear > advanceRecoveryYears)
+        {
+            return grossAmount;
+        }
+
+        var monthlyDeduction = Math.Round(rentAdvance.Value / rentAdvancePeriod.Value, 2);
+        return Math.Round(grossAmount - monthlyDeduction, 2);
+    }
+
     private static decimal? CalculateRemainingPeriodYears(DateOnly? endDate, DateOnly today)
     {
         if (endDate == null)
@@ -350,8 +371,13 @@ public class LeasesController : ControllerBase
                 .OrderBy(schedule => schedule.LeaseYear)
                 .Select((schedule, index) =>
                 {
-                    schedule.LeaseYear = index + 1;
-                    schedule.PaidAmount ??= schedule.GrossAmount;
+                    var leaseYear = index + 1;
+                    schedule.LeaseYear = leaseYear;
+                    schedule.PaidAmount = CalculatePaidAmountForLeaseYear(
+                        schedule.GrossAmount!.Value,
+                        lease.RentAdvance,
+                        lease.RentAdvancePeriod,
+                        leaseYear);
                     schedule.CreatedAt = DateTime.UtcNow;
                     schedule.UpdatedAt = DateTime.UtcNow;
                     return schedule;
