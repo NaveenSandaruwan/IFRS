@@ -520,7 +520,8 @@
             "description": "Creates a new lease. branchId and lessorId must reference existing records otherwise returns 400.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, City, Country\",\n  \"sqft\": 5000,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 50000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 100000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking\",\n  \"agreementValue\": 2000000.00,\n  \"annualRate\": 10,\n  \"leaseStatus\": \"Active\"\n}"
+              "raw": "{\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, City, Country\",\n  \"sqft\": 5000,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 50000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 100000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking\",\n  \"agreementValue\": 2000000.00,\n  \"annualRate\": 10,\n  \"utilityBill\": 0.00,\n  \"whtRate\": 0,\n  \"vatRate\": 0,\n  \"leaseStatus\": \"Active\"\n}"
+            
             },
             "url": {
               "raw": "http://localhost:5217/api/leases",
@@ -600,7 +601,7 @@
             "description": "Updates an existing lease. leaseId in the body must match the ID in the URL. branchId and lessorId are validated against existing records.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leaseId\": 1,\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, Updated City, Country\",\n  \"sqft\": 5500,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 55000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 110000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking and security\",\n  \"agreementValue\": 2200000.00,\n  \"annualRate\": 10,\n  \"leaseStatus\": \"Active\"\n}"
+              "raw": "{\n  \"leaseId\": 1,\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, Updated City, Country\",\n  \"sqft\": 5500,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 55000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 110000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking and security\",\n  \"agreementValue\": 2200000.00,\n  \"annualRate\": 10,\n  \"utilityBill\": 0.00,\n  \"whtRate\": 0,\n  \"vatRate\": 0,\n  \"leaseStatus\": \"Active\"\n}"
             },
             "url": {
               "raw": "http://localhost:5217/api/leases/1",

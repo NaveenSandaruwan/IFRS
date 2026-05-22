@@ -45,6 +45,9 @@ export type Lease = {
     remarks: string | null
     agreementValue: number | null
     annualRate: number | null
+    utilityBill: number | null
+    whtRate: number | null
+    vatRate: number | null
     leaseStatus: LeaseStatus | string | null
     outstandingReceivableFromLessor: number | null
     createdAt: string
@@ -71,6 +74,9 @@ export type CreateLeaseInput = {
     remarks: string
     agreementValue: number
     annualRate: number
+    utilityBill: number
+    whtRate: number
+    vatRate: number
     leaseStatus: LeaseStatus
     paymentSchedules: LeasePaymentScheduleInput[]
 }

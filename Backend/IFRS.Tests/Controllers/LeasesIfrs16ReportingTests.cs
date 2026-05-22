@@ -103,6 +103,9 @@ public class LeasesIfrs16ReportingTests
             Remarks = "sample",
             AgreementValue = 6000m,
             AnnualRate = 10m,
+            UtilityBill = 500m,
+            WhtRate = 10m,
+            VatRate = 15m,
             LeaseStatus = leaseStatus,
             PaymentSchedules = new List<LeasePaymentSchedule>
             {

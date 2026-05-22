@@ -61,6 +61,15 @@ public class Lease
     [Column("annual_rate")]
     public decimal? AnnualRate { get; set; }
 
+    [Column("utility_bill")]
+    public decimal? UtilityBill { get; set; }
+
+    [Column("wht_rate")]
+    public decimal? WhtRate { get; set; }
+
+    [Column("vat_rate")]
+    public decimal? VatRate { get; set; }
+
     [Column("lease_status")]
     [StringLength(50)]
     public string? LeaseStatus { get; set; }
