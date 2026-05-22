@@ -146,6 +146,58 @@ public class LeasesController : ControllerBase
         return Ok(result);
     }
 
+    // GET: api/leases/{id}/cashflow-year/{year}
+    [HttpGet("{id}/cashflow-year/{year}")]
+    public async Task<ActionResult<CashflowResponseDto>> GetPaymentCashflowsByYear(int id, int year)
+    {
+        if (year <= 0)
+        {
+            return BadRequest(new { message = "Year must be greater than 0" });
+        }
+
+        var lease = await _context.Leases
+            .Include(l => l.PaymentSchedules)
+            .FirstOrDefaultAsync(l => l.LeaseId == id);
+
+        if (lease == null)
+            return NotFound(new { message = "Lease not found" });
+
+        if (lease.StartDate == null || lease.EndDate == null)
+            return BadRequest(new { message = "Lease start date and end date are required" });
+
+        if (lease.AnnualRate == null)
+            return BadRequest(new { message = "Lease annual rate is required" });
+
+        if (lease.NumberOfYears.GetValueOrDefault() < year)
+        {
+            return BadRequest(new { message = $"Lease only has {lease.NumberOfYears} years. Year {year} does not exist." });
+        }
+
+        var fullResult = _cashflowService.CalculateCashflowSchedule(lease, lease.PaymentSchedules.ToList());
+
+        // Filter cashflows to only the requested year
+        var filteredCashflows = fullResult.Cashflows
+            .Where(cf => cf.LeaseYear == year)
+            .ToList();
+
+        // Recalculate totals for the filtered year
+        var yearTotals = new CashflowTotalsDto
+        {
+            TotalGrossRent = Math.Round(filteredCashflows.Sum(cf => cf.GrossRent), 2),
+            TotalRentAdvanceDeduction = Math.Round(filteredCashflows.Sum(cf => cf.RentAdvanceDeduction), 2),
+            TotalNetCashFlow = Math.Round(filteredCashflows.Sum(cf => cf.NetCashFlow), 2),
+            TotalPresentValue = Math.Round(filteredCashflows.Sum(cf => cf.PresentValue), 2)
+        };
+
+        return Ok(new CashflowResponseDto
+        {
+            Lease = fullResult.Lease,
+            Assumptions = fullResult.Assumptions,
+            Cashflows = filteredCashflows,
+            Totals = yearTotals
+        });
+    }
+
     // GET: api/leases/lessor/{lessorId}
     [HttpGet("lessor/{lessorId}")]
     public async Task<ActionResult<IEnumerable<LeaseDto>>> GetLeasesByLessor(int lessorId)

@@ -258,7 +258,8 @@ export function LeaseManagementPage() {
       .slice(0, years)
       .reduce((sum, value) => {
         const amount = Number(value);
-        return Number.isFinite(amount) && amount >= 0 ? sum + amount : sum;
+        // Each entered value is monthly; convert to yearly by multiplying by 12
+        return Number.isFinite(amount) && amount >= 0 ? sum + amount * 12 : sum;
       }, 0);
 
     const computedAgreementValue = totalAgreementValue.toString();
