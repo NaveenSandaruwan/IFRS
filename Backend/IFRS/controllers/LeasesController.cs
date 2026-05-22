@@ -74,43 +74,10 @@ public class LeasesController : ControllerBase
                 LeaseId = ps.LeaseId,
                 LeaseYear = ps.LeaseYear,
                 GrossAmount = ps.GrossAmount,
-                PaidAmount = ps.PaidAmount,
                 CreatedAt = ps.CreatedAt,
                 UpdatedAt = ps.UpdatedAt
             }).ToList() ?? new List<LeasePaymentScheduleDto>()
         };
-    }
-
-    private static decimal CalculatePaidAmountForLeaseYear(
-        decimal grossAmount,
-        decimal? rentAdvance,
-        int? rentAdvancePeriod,
-        int leaseYear)
-    {
-        // NOTE: Calculation moved to the frontend. The original logic is
-        // commented out below for reference. Keep a simple fallback here
-        // so server-side code continues to compile and preserve previous
-        // API behaviour (returns gross amount by default).
-
-        /*
-        if (!rentAdvance.HasValue || !rentAdvancePeriod.HasValue || rentAdvancePeriod.Value <= 0)
-        {
-            return grossAmount;
-        }
-
-        var advanceRecoveryYears = (int)Math.Ceiling(rentAdvancePeriod.Value / 12m);
-        if (leaseYear > advanceRecoveryYears)
-        {
-            return grossAmount;
-        }
-
-        var monthlyDeduction = Math.Round(rentAdvance.Value / rentAdvancePeriod.Value, 2);
-        return Math.Round(grossAmount - monthlyDeduction, 2);
-        */
-
-        // Fallback: return gross amount. Frontend should call other APIs
-        // and perform the paid-amount calculation per the app's requirements.
-        return grossAmount;
     }
 
     private static decimal? CalculateRemainingPeriodYears(DateOnly? endDate, DateOnly today)
@@ -124,7 +91,7 @@ public class LeasesController : ControllerBase
         return Math.Round(dayDifference / 365.25m, 2);
     }
 
-    private static decimal?[] BuildScheduleColumns(IEnumerable<LeasePaymentSchedule> schedules, bool usePaidAmounts, int? numberOfYears)
+    private static decimal?[] BuildScheduleColumns(IEnumerable<LeasePaymentSchedule> schedules, int? numberOfYears)
     {
         var columns = new decimal?[6];
 
@@ -137,14 +104,12 @@ public class LeasesController : ControllerBase
 
             var index = schedule.LeaseYear.Value - 1;
 
-            if (!usePaidAmounts && numberOfYears.HasValue && schedule.LeaseYear > numberOfYears)
+            if (numberOfYears.HasValue && schedule.LeaseYear > numberOfYears)
             {
                 continue;
             }
 
-            columns[index] = usePaidAmounts
-                ? schedule.PaidAmount
-                : schedule.GrossAmount;
+            columns[index] = schedule.GrossAmount;
         }
 
         return columns;
@@ -218,8 +183,8 @@ public class LeasesController : ControllerBase
             schedulesByLeaseId.TryGetValue(lease.LeaseId, out var leaseSchedules);
             var scheduleRows = leaseSchedules ?? new List<LeasePaymentSchedule>();
 
-            var scheduledColumns = BuildScheduleColumns(scheduleRows, usePaidAmounts: false, lease.NumberOfYears);
-            var actualColumns = BuildScheduleColumns(scheduleRows, usePaidAmounts: true, lease.NumberOfYears);
+            var scheduledColumns = BuildScheduleColumns(scheduleRows, lease.NumberOfYears);
+            var actualColumns = scheduledColumns;
             var rentAdvancePeriod = lease.RentAdvancePeriod.GetValueOrDefault();
             decimal? requiredDeductionFromMonthlyRental =
                 rentAdvancePeriod > 0
@@ -480,11 +445,6 @@ public class LeasesController : ControllerBase
                 {
                     var leaseYear = index + 1;
                     schedule.LeaseYear = leaseYear;
-                    schedule.PaidAmount = CalculatePaidAmountForLeaseYear(
-                        schedule.GrossAmount!.Value,
-                        lease.RentAdvance,
-                        lease.RentAdvancePeriod,
-                        leaseYear);
                     schedule.CreatedAt = DateTime.UtcNow;
                     schedule.UpdatedAt = DateTime.UtcNow;
                     return schedule;

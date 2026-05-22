@@ -126,8 +126,8 @@ public class DashboardControllerTests
             LeaseStatus = "Active",
             PaymentSchedules = new List<LeasePaymentSchedule>
             {
-                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 100m, PaidAmount = 80m },
-                new LeasePaymentSchedule { LeaseYear = 2, GrossAmount = 100m, PaidAmount = 100m }
+                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 100m },
+                new LeasePaymentSchedule { LeaseYear = 2, GrossAmount = 100m }
             }
         };
 
@@ -144,7 +144,7 @@ public class DashboardControllerTests
             LeaseStatus = "Active",
             PaymentSchedules = new List<LeasePaymentSchedule>
             {
-                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 120m, PaidAmount = 120m }
+                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 120m }
             }
         };
 
