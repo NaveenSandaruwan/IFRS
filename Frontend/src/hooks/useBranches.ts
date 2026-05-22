@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { CreateBranchInput, UpdateBranchInput, Branch } from "@/types/branch"
-import { getBranches, createBranch, updateBranch, deleteBranch } from "@/api/branches.api"
+import { getBranches, getBranchById, createBranch, updateBranch, deleteBranch } from "@/api/branches.api"
 
 export function useBranches() {
     const [data, setData] = useState<Branch[]>([])
@@ -15,38 +15,72 @@ export function useBranches() {
             setData(branches)
         } catch (err) {
             setError(err)
+            throw err
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    async function fetchBranch(id: number) {
+        setLoading(true)
+        setError(null)
+        try {
+            return await getBranchById(id)
+        } catch (err) {
+            setError(err)
+            throw err
         } finally {
             setLoading(false)
         }
     }
 
     async function addBranch(payload: CreateBranchInput) {
-        const created = await createBranch(payload)
-        setData((prev) => [...prev, created])
-        return created
+        setLoading(true)
+        setError(null)
+        try {
+            const created = await createBranch(payload)
+            setData((prev) => [...prev, created])
+            return created
+        } catch (err) {
+            setError(err)
+            throw err
+        } finally {
+            setLoading(false)
+        }
     }
 
     async function editBranch(id: number, payload: UpdateBranchInput) {
-        const update_payload = {
-            branchId: id,
-            branchName: payload.branchName,
-            oracleCode: payload.oracleCode,
-            lessee: payload.lessee,
-            status: payload.status
+        setLoading(true)
+        setError(null)
+        try {
+            const updated = (await updateBranch(id, payload))
+            setData((prev) => prev.map((u) => (u.branchId === id ? updated : u)))
+            return updated
+        } catch (err) {
+            setError(err)
+            throw err
+        } finally {
+            setLoading(false)
         }
-        const updated = (await updateBranch(id, update_payload)).data
-        setData((prev) => prev.map((u) => (u.branchId === id ? updated : u)))
-        return updated
     }
 
     async function removeBranch(id: number) {
-        await deleteBranch(id)
-        setData((prev) => prev.filter((u) => u.branchId !== id))
+        setLoading(true)
+        setError(null)
+        try {
+            await deleteBranch(id)
+            setData((prev) => prev.filter((u) => u.branchId !== id))
+        } catch (err) {
+            setError(err)
+            throw err
+        } finally {
+            setLoading(false)
+        }
     }
 
     useEffect(() => {
         refresh()
     }, [])
 
-    return {  data, loading, error, refresh, addBranch, editBranch, removeBranch }
+    return {  data, loading, error, refresh, fetchBranch, addBranch, editBranch, removeBranch }
 }
