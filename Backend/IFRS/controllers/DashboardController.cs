@@ -163,23 +163,6 @@ public class DashboardController : ControllerBase
                 {
                     monthlyExpected += l.AgreementValue.Value / (l.NumberOfYears.Value * 12m);
                 }
-
-                if (l.PaymentSchedules != null && l.StartDate.HasValue)
-                {
-                    var elapsedMonths = CalculateElapsedMonths(l.StartDate.Value, today);
-                    var elapsedYears = (int)Math.Floor(elapsedMonths / 12.0);
-
-                    foreach (var ps in l.PaymentSchedules)
-                    {
-                        if (!ps.LeaseYear.HasValue) continue;
-                        if (ps.LeaseYear.Value <= elapsedYears)
-                        {
-                            var gross = ps.GrossAmount ?? 0m;
-                            var paid = ps.PaidAmount ?? 0m;
-                            if (gross > paid) overdue += (gross - paid);
-                        }
-                    }
-                }
             }
 
             result.Add(new

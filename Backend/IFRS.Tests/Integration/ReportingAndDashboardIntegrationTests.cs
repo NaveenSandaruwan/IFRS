@@ -82,7 +82,7 @@ public class ReportingAndDashboardIntegrationTests : IClassFixture<WebApplicatio
         var first = reportRows![0];
         Assert.Equal("Active", first.LeaseStatus);
         Assert.Equal(1500m, first.FirstYearScheduledAmount);
-        Assert.Equal(1400m, first.FirstYearActualAmount);
+        Assert.Equal(1500m, first.FirstYearActualAmount);
     }
 
     private static async Task SeedData(IFRSDbContext db)
@@ -134,8 +134,8 @@ public class ReportingAndDashboardIntegrationTests : IClassFixture<WebApplicatio
             LeaseStatus = "Active",
             PaymentSchedules = new List<LeasePaymentSchedule>
             {
-                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 1500m, PaidAmount = 1400m },
-                new LeasePaymentSchedule { LeaseYear = 2, GrossAmount = 2500m, PaidAmount = 2200m }
+                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 1500m },
+                new LeasePaymentSchedule { LeaseYear = 2, GrossAmount = 2500m }
             }
         };
 
@@ -154,7 +154,7 @@ public class ReportingAndDashboardIntegrationTests : IClassFixture<WebApplicatio
             LeaseStatus = "Active",
             PaymentSchedules = new List<LeasePaymentSchedule>
             {
-                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 3000m, PaidAmount = 2800m }
+                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 3000m }
             }
         };
 
