@@ -115,6 +115,8 @@ export function LeaseManagementPage() {
   const [saving, setSaving] = useState(false);
 
   const isEditing = Boolean(selectedLeaseId);
+  const isTerminatedLease =
+    isEditing && normalizeStatus(selectedLease?.leaseStatus) === "Terminate";
   const rentPayingMonths = useMemo(() => {
     const years = Number(formValues.numberOfYears);
     return Number.isInteger(years) && years > 0 ? years * 12 : 0;
@@ -1180,17 +1182,25 @@ export function LeaseManagementPage() {
                 <FormField label="Lease Status">
                   <select
                     value={editLeaseStatus}
+                    disabled={isTerminatedLease}
                     onChange={(event) =>
                       setEditLeaseStatus(event.target.value as LeaseStatus)
                     }
-                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40 disabled:cursor-not-allowed disabled:bg-muted/40"
                   >
-                    {statusOptions.map((status) => (
+                    {statusOptions
+                      .filter((status) => !isTerminatedLease || status === "Terminate")
+                      .map((status) => (
                       <option key={status} value={status}>
                         {status}
                       </option>
                     ))}
                   </select>
+                  {isTerminatedLease ? (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      This lease is terminated and cannot be changed back to Active.
+                    </p>
+                  ) : null}
                 </FormField>
               </div>
             )}

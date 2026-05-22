@@ -239,6 +239,14 @@ public class LeasesController : ControllerBase
             return BadRequest(new { message = "Invalid LessorId" });
         }
 
+        if (
+            string.Equals(existingLease.LeaseStatus, "Terminate", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(lease.LeaseStatus, "Active", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return BadRequest(new { message = "Terminated leases cannot be changed back to Active" });
+        }
+
         existingLease.BranchId = lease.BranchId;
         existingLease.LessorId = lease.LessorId;
         existingLease.LeaseNo = lease.LeaseNo;
