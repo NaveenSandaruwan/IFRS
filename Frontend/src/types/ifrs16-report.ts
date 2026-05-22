@@ -46,4 +46,10 @@ export type Ifrs16LeaseIndentureSummaryRow = {
   requiredDeductionFromMonthlyRental: number | null
   agreementValue: number | null
   leaseStatus: string | null
+  monthsToRecoverRentAdvance: number | null
+  monthsRecovered: number | null
+  balanceMonthsToBeRecovered: number | null
+  rentAdvanceRecoveryPerMonth: number | null
+  totalRentAdvanceRecovery: number | null
+  totalOutstandingReceivable: number | null
 }

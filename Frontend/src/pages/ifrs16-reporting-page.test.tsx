@@ -62,6 +62,12 @@ const getReportMock = vi.fn(async () => [
     requiredDeductionFromMonthlyRental: 100,
     agreementValue: 6000,
     leaseStatus: "Active",
+    monthsToRecoverRentAdvance: null,
+    monthsRecovered: null,
+    balanceMonthsToBeRecovered: null,
+    rentAdvanceRecoveryPerMonth: null,
+    totalRentAdvanceRecovery: null,
+    totalOutstandingReceivable: null,
   },
 ])
 

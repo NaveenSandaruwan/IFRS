@@ -130,4 +130,11 @@ public class Ifrs16LeaseIndentureSummaryRowDto
     public decimal? RequiredDeductionFromMonthlyRental { get; set; }
     public decimal? AgreementValue { get; set; }
     public string? LeaseStatus { get; set; }
+    // Termination / outstanding receivable fields
+    public int? MonthsToRecoverRentAdvance { get; set; }
+    public int? MonthsRecovered { get; set; }
+    public int? BalanceMonthsToBeRecovered { get; set; }
+    public decimal? RentAdvanceRecoveryPerMonth { get; set; }
+    public decimal? TotalRentAdvanceRecovery { get; set; }
+    public decimal? TotalOutstandingReceivable { get; set; }
 }

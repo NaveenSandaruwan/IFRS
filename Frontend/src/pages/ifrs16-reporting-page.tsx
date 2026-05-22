@@ -188,6 +188,12 @@ export function Ifrs16ReportingPage() {
       "Rent Advance Period",
       "Required Deduction from Monthly Rental",
       "Agreement Value",
+      "Months to Recover Rent Advance",
+      "Months Recovered",
+      "Balance Months to be Recovered",
+      "Rent Advance Recovery per Month",
+      "Total Rent Advance Recovery",
+      "Total Outstanding Receivable",
     ]
 
     const lines = rows.map((row) => {
@@ -228,6 +234,12 @@ export function Ifrs16ReportingPage() {
         row.rentAdvancePeriod,
         row.requiredDeductionFromMonthlyRental,
         row.agreementValue,
+        row.monthsToRecoverRentAdvance,
+        row.monthsRecovered,
+        row.balanceMonthsToBeRecovered,
+        row.rentAdvanceRecoveryPerMonth,
+        row.totalRentAdvanceRecovery,
+        row.totalOutstandingReceivable,
       ].map(toCsvCell)
     })
 
@@ -470,6 +482,7 @@ export function Ifrs16ReportingPage() {
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Rent Advance Period</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Calc: Required Deduction from Monthly Rental</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Agreement Value</th>
+                <th colSpan={6} className="border-b border-l px-3 py-2 text-center">Termination — Outstanding Receivable</th>
               </tr>
               <tr>
                 {yearLabels.map((label) => (
@@ -482,6 +495,12 @@ export function Ifrs16ReportingPage() {
                     {label}
                   </th>
                 ))}
+                <th className="border-b border-l px-3 py-2 text-left">Months to Recover Rent Advance</th>
+                <th className="border-b border-l px-3 py-2 text-left">Months Recovered</th>
+                <th className="border-b border-l px-3 py-2 text-left">Balance Months to be Recovered</th>
+                <th className="border-b border-l px-3 py-2 text-left">Rent Advance Recovery per Month</th>
+                <th className="border-b border-l px-3 py-2 text-left">Total Rent Advance Recovery</th>
+                <th className="border-b border-l px-3 py-2 text-left">Total Outstanding Receivable</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -576,6 +595,12 @@ export function Ifrs16ReportingPage() {
                     <td className="px-3 py-2">
                       {displayValue(formatCurrency(row.agreementValue))}
                     </td>
+                    <td className="px-3 py-2">{displayValue(row.monthsToRecoverRentAdvance)}</td>
+                    <td className="px-3 py-2">{displayValue(row.monthsRecovered)}</td>
+                    <td className="px-3 py-2">{displayValue(row.balanceMonthsToBeRecovered)}</td>
+                    <td className="px-3 py-2">{displayValue(formatCurrency(row.rentAdvanceRecoveryPerMonth))}</td>
+                    <td className="px-3 py-2">{displayValue(formatCurrency(row.totalRentAdvanceRecovery))}</td>
+                    <td className="px-3 py-2">{displayValue(formatCurrency(row.totalOutstandingReceivable))}</td>
                   </tr>
                 ))
               )}

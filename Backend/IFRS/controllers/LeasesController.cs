@@ -215,6 +215,44 @@ public class LeasesController : ControllerBase
                     ? Math.Round(lease.RentAdvance.GetValueOrDefault() / rentAdvancePeriod, 2)
                     : null;
 
+            var isTerminated = string.Equals(lease.LeaseStatus, "Terminate", StringComparison.OrdinalIgnoreCase);
+
+            int? monthsToRecover = null;
+            int? monthsRecovered = null;
+            int? balanceMonthsToBeRecovered = null;
+            decimal? rentAdvanceRecoveryPerMonth = null;
+            decimal? totalRentAdvanceRecovery = null;
+            decimal? totalOutstandingReceivable = null;
+
+            if (isTerminated && lease.RentAdvancePeriod.HasValue && lease.RentAdvancePeriod.Value > 0)
+            {
+                monthsToRecover = lease.RentAdvancePeriod.Value;
+
+                if (lease.StartDate.HasValue)
+                {
+                    var referenceDate = lease.EndDate.HasValue && lease.EndDate.Value < today
+                        ? lease.EndDate.Value
+                        : today;
+
+                    var elapsed = CashflowService.CalculateElapsedMonths(lease.StartDate.Value, referenceDate);
+                    monthsRecovered = Math.Min(elapsed, lease.RentAdvancePeriod.Value);
+                }
+                else
+                {
+                    monthsRecovered = 0;
+                }
+
+                balanceMonthsToBeRecovered = Math.Max(monthsToRecover.GetValueOrDefault() - monthsRecovered.GetValueOrDefault(), 0);
+
+                if (lease.RentAdvance.HasValue && lease.RentAdvancePeriod.HasValue && lease.RentAdvancePeriod.Value > 0)
+                {
+                    rentAdvanceRecoveryPerMonth = Math.Round(lease.RentAdvance.Value / lease.RentAdvancePeriod.Value, 2);
+                    totalRentAdvanceRecovery = Math.Round(balanceMonthsToBeRecovered.GetValueOrDefault() * rentAdvanceRecoveryPerMonth.GetValueOrDefault(), 2);
+                }
+
+                totalOutstandingReceivable = Math.Round((totalRentAdvanceRecovery.GetValueOrDefault() + lease.RefundableDeposit.GetValueOrDefault()), 2);
+            }
+
             return new Ifrs16LeaseIndentureSummaryRowDto
             {
                 LeaseId = lease.LeaseId,
@@ -255,6 +293,12 @@ public class LeasesController : ControllerBase
                 RequiredDeductionFromMonthlyRental = requiredDeductionFromMonthlyRental,
                 AgreementValue = lease.AgreementValue,
                 LeaseStatus = lease.LeaseStatus,
+                MonthsToRecoverRentAdvance = monthsToRecover,
+                MonthsRecovered = monthsRecovered,
+                BalanceMonthsToBeRecovered = balanceMonthsToBeRecovered,
+                RentAdvanceRecoveryPerMonth = rentAdvanceRecoveryPerMonth,
+                TotalRentAdvanceRecovery = totalRentAdvanceRecovery,
+                TotalOutstandingReceivable = totalOutstandingReceivable,
             };
         }).ToList();
 
