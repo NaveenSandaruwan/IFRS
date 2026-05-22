@@ -1,81 +1,45 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import {
-    Search,
-    Plus,
-    Info,
-    ChartNoAxesColumn,
-    Building2,
-} from "lucide-react"
+import { Plus, Info, ChartNoAxesColumn, Building2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
 import { PageHeader } from "@/components/ui/page-header"
+import { BranchList } from "@/components/branch-management/branch-list"
 import { type BranchLease, type BranchStatus } from "@/types/branch"
-// import { branchData } from "@/data/branches"
 import { cn } from "@/lib/utils"
 import { useBranches } from "@/hooks/useBranches"
+import { useToast } from "@/hooks/useToast"
 
+
+const emptyForm = {
+    oracleCode: "",
+    branchName: "",
+    lessee: "",
+    status: "Active" as BranchStatus,
+}
 
 export function BranchManagementPage() {
     const [activeTab, setActiveTab] = useState<"list" | "details" | "editor">("list")
     const [detailsTab, setDetailsTab] = useState<"active" | "historical">("active")
-    const [searchQuery, setSearchQuery] = useState("")
-    const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all")
     const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null)
+    const [formValues, setFormValues] = useState(emptyForm)
 
-    const { data: branchData, refresh: refreshBranches, addBranch, editBranch } = useBranches()
+    const { loading, mutationError, fetchError, data: branchData, fetchBranch, addBranch, editBranch } = useBranches()
+    const { addToast } = useToast()
 
     const selectedBranch = branchData.find((branch) => branch.branchId === selectedBranchId)
-
-    const emptyForm = {
-        oracleCode: "",
-        branchName: "",
-        lessee: "",
-        status: "Active" as BranchStatus,
-    }
-    const [formValues, setFormValues] = useState(emptyForm)
     const isEditing = Boolean(selectedBranchId && selectedBranch)
 
-
     useEffect(() => {
-        refreshBranches()
-    }, [])
-
-    const filteredBranches = useMemo(() => {
-        const normalizedQuery = searchQuery.trim().toLowerCase()
-
-        return branchData.filter((branch) => {
-            const matchesStatus =
-                filterStatus === "all" ||
-                branch.status.toLowerCase() === filterStatus
-
-            if (!normalizedQuery) {
-                return matchesStatus
-            }
-
-            const matchesQuery =
-                branch.branchName.toLowerCase().includes(normalizedQuery) ||
-                branch.oracleCode.toLowerCase().includes(normalizedQuery) ||
-                branch.lessee.toLowerCase().includes(normalizedQuery)
-
-            return matchesStatus && matchesQuery
-        })
-    }, [filterStatus, searchQuery, branchData])
-
-    const filterCounts = useMemo(() => {
-        const activeCount = branchData.filter(
-            (branch) => branch.status === "Active"
-        ).length
-        const inactiveCount = branchData.filter(
-            (branch) => branch.status === "Inactive"
-        ).length
-
-        return {
-            all: branchData.length,
-            active: activeCount,
-            inactive: inactiveCount,
+        if (fetchError) {
+            const message = fetchError instanceof Error ? fetchError.message : "Failed to fetch branch data."
+            addToast({
+                title: "Unable to Load Branch Data",
+                description: message,
+                type: "error"
+            })
         }
-    }, [branchData])
+    }, [fetchError, addToast])
 
     return (
         <section className="mx-auto w-full max-w-6xl space-y-6">
@@ -86,10 +50,10 @@ export function BranchManagementPage() {
                     <Button
                         size="lg"
                         className="px-4 cursor-pointer"
-                        onClick={() => { 
-                            setSelectedBranchId(null) 
-                            setFormValues(emptyForm) 
-                            setActiveTab("editor") 
+                        onClick={() => {
+                            setSelectedBranchId(null)
+                            setFormValues(emptyForm)
+                            setActiveTab("editor")
                         }}
                     >
                         <Plus className="size-4" />
@@ -124,127 +88,28 @@ export function BranchManagementPage() {
             />
 
             {activeTab === "list" ? (
-                <div className="space-y-4 p-1">
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="flex w-full flex-1 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm shadow-xs">
-                            <Search className="size-4 text-muted-foreground" />
-                            <input
-                                value={searchQuery}
-                                onChange={(event) => setSearchQuery(event.target.value)}
-                                placeholder="Search by branch, oracle code, or lessee"
-                                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-                            />
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            {["all", "active", "inactive"].map((status) => (
-                                <Button
-                                    key={status}
-                                    size="sm"
-                                    variant="outline"
-                                    className={cn(
-                                        "capitalize",
-                                        filterStatus === status &&
-                                        "border-primary/40 bg-primary/10 text-primary"
-                                    )}
-                                    onClick={() =>
-                                        setFilterStatus(status as "all" | "active" | "inactive")
-                                    }
-                                >
-                                    {status} ({filterCounts[status as "all" | "active" | "inactive"]})
-                                </Button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="overflow-hidden rounded-xl border">
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full text-sm">
-                                <thead className="border-b bg-muted/90 text-xs uppercase text-muted-foreground">
-                                    <tr>
-                                        <th className="px-4 py-3 text-left">Oracle Code</th>
-                                        <th className="px-4 py-3 text-left">Branch Name</th>
-                                        <th className="px-4 py-3 text-left">Lessee</th>
-                                        <th className="px-4 py-3 text-left">Active Leases</th>
-                                        <th className="px-4 py-3 text-left">Status</th>
-                                        <th className="px-4 py-3 text-left">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                    {filteredBranches.length > 0 ? (
-                                        filteredBranches.map((branch) => {
-                                            const activeLeases = branch.leases.filter(
-                                                (lease) => lease.status === "Active"
-                                            ).length
-
-                                            return (
-                                                <tr
-                                                    key={branch.branchId}
-                                                    className="transition-colors hover:bg-muted/50"
-                                                >
-                                                    <td className="px-4 py-3 font-medium">
-                                                        {branch.oracleCode}
-                                                    </td>
-                                                    <td className="px-4 py-3">{branch.branchName}</td>
-                                                    <td className="px-4 py-3">{branch.lessee}</td>
-                                                    <td className="px-4 py-3">{activeLeases}</td>
-                                                    <td className="px-4 py-3">
-                                                        <span
-                                                            className={cn(
-                                                                "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-                                                                branch.status === "Active"
-                                                                    ? "border-primary/30 bg-primary/10 text-primary"
-                                                                    : "border-muted-foreground/20 bg-muted text-muted-foreground"
-                                                            )}
-                                                        >
-                                                            {branch.status}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() => {
-                                                                setSelectedBranchId(branch.branchId)
-                                                                setActiveTab("details")
-                                                            }}
-                                                        >
-                                                            View
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            className="ml-2"
-                                                            onClick={() => {
-                                                                setSelectedBranchId(branch.branchId)
-                                                                setFormValues({
-                                                                    oracleCode: branch.oracleCode,
-                                                                    branchName: branch.branchName,
-                                                                    lessee: branch.lessee,
-                                                                    status: branch.status,
-                                                                })
-                                                                setActiveTab("editor")
-                                                            }}
-                                                        >
-                                                            Edit
-                                                        </Button>
-                                                    </td>
-                                                </tr>
-                                            )
-                                        })) : (
-                                        <tr>
-                                            <td
-                                                className="px-4 py-8 text-center text-muted-foreground"
-                                                colSpan={5}
-                                            >
-                                                No branches found.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+                <BranchList
+                    loading={loading}
+                    error={fetchError} 
+                    branchData={branchData} 
+                    onViewClick={(branchId) => {
+                        setSelectedBranchId(branchId)
+                        setActiveTab("details")
+                    }}
+                    onEditClick={(branchId) => {
+                        setSelectedBranchId(branchId)
+                        const branch = branchData.find((b) => b.branchId === branchId)
+                        if (branch) {
+                            setFormValues({
+                                oracleCode: branch.oracleCode,
+                                branchName: branch.branchName,
+                                lessee: branch.lessee,
+                                status: branch.status,
+                            })
+                        }
+                        setActiveTab("editor")
+                    }}
+                />
             ) : activeTab === "details" ? (
                 <div className="space-y-5 p-1">
                     {!selectedBranch ? (
@@ -269,7 +134,7 @@ export function BranchManagementPage() {
                                         <InfoRow
                                             label="Active Leases"
                                             value={String(
-                                                selectedBranch.leases.filter(
+                                                selectedBranch.leases?.filter(
                                                     (lease) => lease.status === "Active"
                                                 ).length
                                             )}
@@ -326,11 +191,11 @@ export function BranchManagementPage() {
                             </div>
 
                             <LeaseTable
-                                leases={selectedBranch.leases.filter(
+                                leases={selectedBranch.leases ? selectedBranch.leases.filter(
                                     (lease) =>
                                         lease.status ===
                                         (detailsTab === "active" ? "Active" : "Historical")
-                                )}
+                                ) : []}
                             />
                         </>
                     )}
@@ -459,7 +324,7 @@ function LeaseTable({ leases }: { leases: BranchLease[] }) {
                             <th className="px-4 py-3 text-left">Lessor</th>
                             <th className="px-4 py-3 text-left">Start Date</th>
                             <th className="px-4 py-3 text-left">End Date</th>
-                            <th className="px-4 py-3 text-left">Monthly Rent</th>
+                            <th className="px-4 py-3 text-left">Address</th>
                             <th className="px-4 py-3 text-left">Status</th>
                         </tr>
                     </thead>
@@ -473,7 +338,7 @@ function LeaseTable({ leases }: { leases: BranchLease[] }) {
                                 <td className="px-4 py-3">{lease.lessor}</td>
                                 <td className="px-4 py-3">{lease.startDate}</td>
                                 <td className="px-4 py-3">{lease.endDate}</td>
-                                <td className="px-4 py-3">{lease.monthlyRent}</td>
+                                <td className="px-4 py-3">{lease.leasePropertyAddress}</td>
                                 <td className="px-4 py-3">
                                     <span className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium text-muted-foreground">
                                         {lease.status}
