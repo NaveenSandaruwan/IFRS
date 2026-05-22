@@ -31,9 +31,9 @@ public class LeasesIfrs16ReportingTests
         Assert.Null(row.FifthYearScheduledAmount);
         Assert.Null(row.SixthYearScheduledAmount);
 
-        Assert.Equal(900m, row.FirstYearActualAmount);
-        Assert.Equal(1900m, row.SecondYearActualAmount);
-        Assert.Equal(2900m, row.ThirdYearActualAmount);
+        Assert.Equal(1000m, row.FirstYearActualAmount);
+        Assert.Equal(2000m, row.SecondYearActualAmount);
+        Assert.Equal(3000m, row.ThirdYearActualAmount);
 
         Assert.Equal(100m, row.RequiredDeductionFromMonthlyRental);
     }
@@ -109,9 +109,9 @@ public class LeasesIfrs16ReportingTests
             LeaseStatus = leaseStatus,
             PaymentSchedules = new List<LeasePaymentSchedule>
             {
-                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 1000m, PaidAmount = 900m },
-                new LeasePaymentSchedule { LeaseYear = 2, GrossAmount = 2000m, PaidAmount = 1900m },
-                new LeasePaymentSchedule { LeaseYear = 3, GrossAmount = 3000m, PaidAmount = 2900m }
+                new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 1000m },
+                new LeasePaymentSchedule { LeaseYear = 2, GrossAmount = 2000m },
+                new LeasePaymentSchedule { LeaseYear = 3, GrossAmount = 3000m }
             }
         };
 
