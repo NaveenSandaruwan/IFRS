@@ -5,6 +5,7 @@ export type LeaseStatus = "Active" | "Terminate"
 export type LeaseBranch = {
     branchId: number
     oracleCode: string | null
+    branchCode: string | null
     branchName: string | null
     lessee: string | null
     status: string | null

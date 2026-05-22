@@ -38,6 +38,7 @@ public class BranchDto
 {
     public int BranchId { get; set; }
     public string? OracleCode { get; set; }
+    public string? BranchCode { get; set; }
     public string? BranchName { get; set; }
     public string? Lessee { get; set; }
     public string? Status { get; set; }
@@ -55,6 +56,7 @@ public class LessorDto
     public string? Address { get; set; }
     public string? BankName { get; set; }
     public string? AccountNumber { get; set; }
+    public string? BankCode { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
@@ -67,6 +69,7 @@ public class LessorDetailDto
     public string? Address { get; set; }
     public string? BankName { get; set; }
     public string? AccountNumber { get; set; }
+    public string? BankCode { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public ICollection<LeaseSimpleDto> Leases { get; set; } = new List<LeaseSimpleDto>();
@@ -97,6 +100,7 @@ public class Ifrs16LeaseIndentureSummaryRowDto
 {
     public int LeaseId { get; set; }
     public string? OracleCode { get; set; }
+    public string? BranchCode { get; set; }
     public string? BranchName { get; set; }
     public string? Lessee { get; set; }
     public string? LessorFullName { get; set; }

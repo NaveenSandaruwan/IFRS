@@ -31,6 +31,7 @@ export function useBranches() {
             branchId: id,
             branchName: payload.branchName,
             oracleCode: payload.oracleCode,
+            branchCode: payload.branchCode,
             lessee: payload.lessee,
             status: payload.status
         }

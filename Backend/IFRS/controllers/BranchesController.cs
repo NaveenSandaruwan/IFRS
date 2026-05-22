@@ -24,6 +24,7 @@ public class BranchesController : ControllerBase
         {
             BranchId = branch.BranchId,
             OracleCode = branch.OracleCode,
+            BranchCode = branch.BranchCode,
             BranchName = branch.BranchName,
             Lessee = branch.Lessee,
             Status = branch.Status,
@@ -65,6 +66,7 @@ public class BranchesController : ControllerBase
         {
             BranchId = b.BranchId,
             OracleCode = b.OracleCode,
+            BranchCode = b.BranchCode,
             BranchName = b.BranchName,
             Lessee = b.Lessee,
             Status = b.Status,
@@ -108,6 +110,7 @@ public class BranchesController : ControllerBase
         {
             BranchId = branch.BranchId,
             OracleCode = branch.OracleCode,
+            BranchCode = branch.BranchCode,
             BranchName = branch.BranchName,
             Lessee = branch.Lessee,
             Status = branch.Status,
@@ -132,6 +135,7 @@ public class BranchesController : ControllerBase
         }
 
         existingBranch.OracleCode = branch.OracleCode;
+        existingBranch.BranchCode = branch.BranchCode;
         existingBranch.BranchName = branch.BranchName;
         existingBranch.Lessee = branch.Lessee;
         existingBranch.Status = branch.Status;
@@ -144,12 +148,25 @@ public class BranchesController : ControllerBase
         {
             BranchId = existingBranch.BranchId,
             OracleCode = existingBranch.OracleCode,
+            BranchCode = existingBranch.BranchCode,
             BranchName = existingBranch.BranchName,
             Lessee = existingBranch.Lessee,
             Status = existingBranch.Status,
             CreatedAt = existingBranch.CreatedAt,
             UpdatedAt = existingBranch.UpdatedAt
         } });
+    }
+
+    // GET: api/branches/{id}/branch-code
+    [HttpGet("{id}/branch-code")]
+    public async Task<ActionResult<string>> GetBranchCode(int id)
+    {
+        var branch = await _context.Branches.FindAsync(id);
+        if (branch == null)
+        {
+            return NotFound(new { message = "Branch not found" });
+        }
+        return Ok(new { branchId = branch.BranchId, branchCode = branch.BranchCode });
     }
 
     // DELETE: api/branches/{id}

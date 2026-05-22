@@ -29,6 +29,7 @@ export function BranchManagementPage() {
 
     const emptyForm = {
         oracleCode: "",
+        branchCode: "",
         branchName: "",
         lessee: "",
         status: "Active" as BranchStatus,
@@ -56,6 +57,7 @@ export function BranchManagementPage() {
             const matchesQuery =
                 branch.branchName.toLowerCase().includes(normalizedQuery) ||
                 branch.oracleCode.toLowerCase().includes(normalizedQuery) ||
+                branch.branchCode.toLowerCase().includes(normalizedQuery) ||
                 branch.lessee.toLowerCase().includes(normalizedQuery)
 
             return matchesStatus && matchesQuery
@@ -110,6 +112,7 @@ export function BranchManagementPage() {
                         if (selectedBranch) {
                             setFormValues({
                                 oracleCode: selectedBranch.oracleCode,
+                                branchCode: selectedBranch.branchCode,
                                 branchName: selectedBranch.branchName,
                                 lessee: selectedBranch.lessee,
                                 status: selectedBranch.status,
@@ -131,7 +134,7 @@ export function BranchManagementPage() {
                             <input
                                 value={searchQuery}
                                 onChange={(event) => setSearchQuery(event.target.value)}
-                                placeholder="Search by branch, oracle code, or lessee"
+                                placeholder="Search by branch, oracle code, branch code, or lessee"
                                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                             />
                         </div>
@@ -162,6 +165,7 @@ export function BranchManagementPage() {
                                 <thead className="border-b bg-muted/90 text-xs uppercase text-muted-foreground">
                                     <tr>
                                         <th className="px-4 py-3 text-left">Oracle Code</th>
+                                        <th className="px-4 py-3 text-left">Branch Code</th>
                                         <th className="px-4 py-3 text-left">Branch Name</th>
                                         <th className="px-4 py-3 text-left">Lessee</th>
                                         <th className="px-4 py-3 text-left">Active Leases</th>
@@ -183,6 +187,9 @@ export function BranchManagementPage() {
                                                 >
                                                     <td className="px-4 py-3 font-medium">
                                                         {branch.oracleCode}
+                                                    </td>
+                                                    <td className="px-4 py-3 font-medium">
+                                                        {branch.branchCode}
                                                     </td>
                                                     <td className="px-4 py-3">{branch.branchName}</td>
                                                     <td className="px-4 py-3">{branch.lessee}</td>
@@ -218,6 +225,7 @@ export function BranchManagementPage() {
                                                                 setSelectedBranchId(branch.branchId)
                                                                 setFormValues({
                                                                     oracleCode: branch.oracleCode,
+                                                                    branchCode: branch.branchCode,
                                                                     branchName: branch.branchName,
                                                                     lessee: branch.lessee,
                                                                     status: branch.status,
@@ -234,7 +242,7 @@ export function BranchManagementPage() {
                                         <tr>
                                             <td
                                                 className="px-4 py-8 text-center text-muted-foreground"
-                                                colSpan={5}
+                                                colSpan={7}
                                             >
                                                 No branches found.
                                             </td>
@@ -263,6 +271,7 @@ export function BranchManagementPage() {
                                     </div>
                                     <div className="mt-4 grid gap-3 text-sm">
                                         <InfoRow label="Oracle Code" value={selectedBranch.oracleCode} />
+                                        <InfoRow label="Branch Code" value={selectedBranch.branchCode} />
                                         <InfoRow label="Branch Name" value={selectedBranch.branchName} />
                                         <InfoRow label="Lessee" value={selectedBranch.lessee} />
                                         <InfoRow label="Status" value={selectedBranch.status} />
@@ -355,6 +364,19 @@ export function BranchManagementPage() {
                                         }))
                                     }
                                     placeholder="OR-1001"
+                                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+                                />
+                            </FormField>
+                            <FormField label="Branch code">
+                                <input
+                                    value={formValues.branchCode}
+                                    onChange={(event) =>
+                                        setFormValues((prev) => ({
+                                            ...prev,
+                                            branchCode: event.target.value,
+                                        }))
+                                    }
+                                    placeholder="BR-001"
                                     className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
                                 />
                             </FormField>

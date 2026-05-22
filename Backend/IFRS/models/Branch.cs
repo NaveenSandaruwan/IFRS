@@ -14,6 +14,10 @@ public class Branch
     [StringLength(100)]
     public string? OracleCode { get; set; }
 
+    [Column("branch_code")]
+    [StringLength(100)]
+    public string? BranchCode { get; set; }
+
     [Column("branch_name")]
     [StringLength(255)]
     public string? BranchName { get; set; }

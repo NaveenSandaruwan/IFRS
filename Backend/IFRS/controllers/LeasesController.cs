@@ -54,6 +54,7 @@ public class LeasesController : ControllerBase
             {
                 BranchId = lease.Branch.BranchId,
                 OracleCode = lease.Branch.OracleCode,
+                BranchCode = lease.Branch.BranchCode,
                 BranchName = lease.Branch.BranchName,
                 Lessee = lease.Branch.Lessee,
                 Status = lease.Branch.Status,
@@ -68,6 +69,7 @@ public class LeasesController : ControllerBase
                 Address = lease.Lessor.Address,
                 BankName = lease.Lessor.BankName,
                 AccountNumber = lease.Lessor.AccountNumber,
+                BankCode = lease.Lessor.BankCode,
                 CreatedAt = lease.Lessor.CreatedAt,
                 UpdatedAt = lease.Lessor.UpdatedAt
             } : null,
@@ -271,6 +273,7 @@ public class LeasesController : ControllerBase
             {
                 LeaseId = lease.LeaseId,
                 OracleCode = lease.Branch?.OracleCode,
+                BranchCode = lease.Branch?.BranchCode,
                 BranchName = lease.Branch?.BranchName,
                 Lessee = lease.Branch?.Lessee,
                 LessorFullName = lease.Lessor?.FullName,

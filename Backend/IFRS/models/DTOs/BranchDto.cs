@@ -4,6 +4,7 @@ public class BranchDetailDto
 {
     public int BranchId { get; set; }
     public string? OracleCode { get; set; }
+    public string? BranchCode { get; set; }
     public string? BranchName { get; set; }
     public string? Lessee { get; set; }
     public string? Status { get; set; }
