@@ -153,6 +153,18 @@ namespace IFRS.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<decimal?>("UtilityBill")
+                        .HasColumnType("numeric")
+                        .HasColumnName("utility_bill");
+
+                    b.Property<decimal?>("VatRate")
+                        .HasColumnType("numeric")
+                        .HasColumnName("vat_rate");
+
+                    b.Property<decimal?>("WhtRate")
+                        .HasColumnType("numeric")
+                        .HasColumnName("wht_rate");
+
                     b.HasKey("LeaseId");
 
                     b.HasIndex("BranchId");
