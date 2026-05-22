@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import {
     Search,
     Plus,
@@ -8,9 +8,12 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
+import { PageHeader } from "@/components/ui/page-header"
 import { type BranchLease, type BranchStatus } from "@/types/branch"
-import { branchData } from "@/data/branches"
+// import { branchData } from "@/data/branches"
 import { cn } from "@/lib/utils"
+import { useBranches } from "@/hooks/useBranches"
 
 
 export function BranchManagementPage() {
@@ -18,18 +21,25 @@ export function BranchManagementPage() {
     const [detailsTab, setDetailsTab] = useState<"active" | "historical">("active")
     const [searchQuery, setSearchQuery] = useState("")
     const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all")
-    const [selectedBranchId, setSelectedBranchId] = useState(branchData[0]?.id ?? "")
+    const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null)
 
-    const selectedBranch = branchData.find((branch) => branch.id === selectedBranchId)
+    const { data: branchData, refresh: refreshBranches, addBranch, editBranch } = useBranches()
+
+    const selectedBranch = branchData.find((branch) => branch.branchId === selectedBranchId)
 
     const emptyForm = {
         oracleCode: "",
-        name: "",
+        branchName: "",
         lessee: "",
         status: "Active" as BranchStatus,
     }
     const [formValues, setFormValues] = useState(emptyForm)
     const isEditing = Boolean(selectedBranchId && selectedBranch)
+
+
+    useEffect(() => {
+        refreshBranches()
+    }, [])
 
     const filteredBranches = useMemo(() => {
         const normalizedQuery = searchQuery.trim().toLowerCase()
@@ -44,13 +54,13 @@ export function BranchManagementPage() {
             }
 
             const matchesQuery =
-                branch.name.toLowerCase().includes(normalizedQuery) ||
+                branch.branchName.toLowerCase().includes(normalizedQuery) ||
                 branch.oracleCode.toLowerCase().includes(normalizedQuery) ||
                 branch.lessee.toLowerCase().includes(normalizedQuery)
 
             return matchesStatus && matchesQuery
         })
-    }, [filterStatus, searchQuery])
+    }, [filterStatus, searchQuery, branchData])
 
     const filterCounts = useMemo(() => {
         const activeCount = branchData.filter(
@@ -65,78 +75,53 @@ export function BranchManagementPage() {
             active: activeCount,
             inactive: inactiveCount,
         }
-    }, [])
+    }, [branchData])
 
     return (
         <section className="mx-auto w-full max-w-6xl space-y-6">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Branch Management
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        All registered branches and their lease status.
-                    </p>
-                </div>
-                <Button
-                    size="lg"
-                    className="px-4 cursor-pointer"
-                    onClick={() => {
-                        setSelectedBranchId("")
-                        setFormValues(emptyForm)
-                        setActiveTab("editor")
-                    }}
-                >
-                    <Plus className="size-4" />
-                    <span>Add Branch</span>
-                </Button>
-            </header>
+            <PageHeader
+                title="Branch Management"
+                description="All registered branches and their lease status."
+                actions={
+                    <Button
+                        size="lg"
+                        className="px-4 cursor-pointer"
+                        onClick={() => { 
+                            setSelectedBranchId(null) 
+                            setFormValues(emptyForm) 
+                            setActiveTab("editor") 
+                        }}
+                    >
+                        <Plus className="size-4" />
+                        <span>Add Branch</span>
+                    </Button>
+                }
+            />
 
-            <div className="border-b">
-                <Button
-                    variant="ghost"
-                    className={cn(
-                        "h-10 rounded-none border-b-2 border-transparent px-4 text-muted-foreground cursor-pointer",
-                        activeTab === "list" && "border-b-primary text-primary"
-                    )}
-                    onClick={() => setActiveTab("list")}
-                >
-                    Branch List
-                </Button>
-                <Button
-                    variant="ghost"
-                    className={cn(
-                        "h-10 rounded-none border-b-2 border-transparent px-4 text-muted-foreground cursor-pointer",
-                        activeTab === "details" && "border-b-primary text-primary"
-                    )}
-                    onClick={() => setActiveTab("details")}
-                >
-                    Branch Details
-                </Button>
-                <Button
-                    variant="ghost"
-                    className={cn(
-                        "h-10 rounded-none border-b-2 border-transparent px-4 text-muted-foreground cursor-pointer",
-                        activeTab === "editor" && "border-b-primary text-primary"
-                    )}
-                    onClick={() => {
+            <HorizontalTabs
+                tabs={[
+                    { value: "list", label: "Branch List" },
+                    { value: "details", label: "Branch Details" },
+                    { value: "editor", label: "Branch Editor" },
+                ]}
+                value={activeTab}
+                onChange={(value) => {
+                    if (value === "editor") {
                         if (selectedBranch) {
                             setFormValues({
                                 oracleCode: selectedBranch.oracleCode,
-                                name: selectedBranch.name,
+                                branchName: selectedBranch.branchName,
                                 lessee: selectedBranch.lessee,
                                 status: selectedBranch.status,
                             })
                         } else {
-                            setSelectedBranchId("")
+                            setSelectedBranchId(null)
                             setFormValues(emptyForm)
                         }
-                        setActiveTab("editor")
-                    }}
-                >
-                    Branch Editor
-                </Button>
-            </div>
+                    }
+                    setActiveTab(value as "list" | "details" | "editor")
+                }}
+            />
 
             {activeTab === "list" ? (
                 <div className="space-y-4 p-1">
@@ -185,66 +170,76 @@ export function BranchManagementPage() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
-                                    {filteredBranches.map((branch) => {
-                                        const activeLeases = branch.leases.filter(
-                                            (lease) => lease.status === "Active"
-                                        ).length
+                                    {filteredBranches.length > 0 ? (
+                                        filteredBranches.map((branch) => {
+                                            const activeLeases = branch.leases.filter(
+                                                (lease) => lease.status === "Active"
+                                            ).length
 
-                                        return (
-                                            <tr
-                                                key={branch.id}
-                                                className="transition-colors hover:bg-muted/50"
+                                            return (
+                                                <tr
+                                                    key={branch.branchId}
+                                                    className="transition-colors hover:bg-muted/50"
+                                                >
+                                                    <td className="px-4 py-3 font-medium">
+                                                        {branch.oracleCode}
+                                                    </td>
+                                                    <td className="px-4 py-3">{branch.branchName}</td>
+                                                    <td className="px-4 py-3">{branch.lessee}</td>
+                                                    <td className="px-4 py-3">{activeLeases}</td>
+                                                    <td className="px-4 py-3">
+                                                        <span
+                                                            className={cn(
+                                                                "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
+                                                                branch.status === "Active"
+                                                                    ? "border-primary/30 bg-primary/10 text-primary"
+                                                                    : "border-muted-foreground/20 bg-muted text-muted-foreground"
+                                                            )}
+                                                        >
+                                                            {branch.status}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => {
+                                                                setSelectedBranchId(branch.branchId)
+                                                                setActiveTab("details")
+                                                            }}
+                                                        >
+                                                            View
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="ml-2"
+                                                            onClick={() => {
+                                                                setSelectedBranchId(branch.branchId)
+                                                                setFormValues({
+                                                                    oracleCode: branch.oracleCode,
+                                                                    branchName: branch.branchName,
+                                                                    lessee: branch.lessee,
+                                                                    status: branch.status,
+                                                                })
+                                                                setActiveTab("editor")
+                                                            }}
+                                                        >
+                                                            Edit
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            )
+                                        })) : (
+                                        <tr>
+                                            <td
+                                                className="px-4 py-8 text-center text-muted-foreground"
+                                                colSpan={5}
                                             >
-                                                <td className="px-4 py-3 font-medium">
-                                                    {branch.oracleCode}
-                                                </td>
-                                                <td className="px-4 py-3">{branch.name}</td>
-                                                <td className="px-4 py-3">{branch.lessee}</td>
-                                                <td className="px-4 py-3">{activeLeases}</td>
-                                                <td className="px-4 py-3">
-                                                    <span
-                                                        className={cn(
-                                                            "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-                                                            branch.status === "Active"
-                                                                ? "border-primary/30 bg-primary/10 text-primary"
-                                                                : "border-muted-foreground/20 bg-muted text-muted-foreground"
-                                                        )}
-                                                    >
-                                                        {branch.status}
-                                                    </span>
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => {
-                                                            setSelectedBranchId(branch.id)
-                                                            setActiveTab("details")
-                                                        }}
-                                                    >
-                                                        View
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        className="ml-2"
-                                                        onClick={() => {
-                                                            setSelectedBranchId(branch.id)
-                                                            setFormValues({
-                                                                oracleCode: branch.oracleCode,
-                                                                name: branch.name,
-                                                                lessee: branch.lessee,
-                                                                status: branch.status,
-                                                            })
-                                                            setActiveTab("editor")
-                                                        }}
-                                                    >
-                                                        Edit
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        )
-                                    })}
+                                                No branches found.
+                                            </td>
+                                        </tr>
+                                    )}
                                 </tbody>
                             </table>
                         </div>
@@ -268,7 +263,7 @@ export function BranchManagementPage() {
                                     </div>
                                     <div className="mt-4 grid gap-3 text-sm">
                                         <InfoRow label="Oracle Code" value={selectedBranch.oracleCode} />
-                                        <InfoRow label="Branch Name" value={selectedBranch.name} />
+                                        <InfoRow label="Branch Name" value={selectedBranch.branchName} />
                                         <InfoRow label="Lessee" value={selectedBranch.lessee} />
                                         <InfoRow label="Status" value={selectedBranch.status} />
                                         <InfoRow
@@ -288,7 +283,7 @@ export function BranchManagementPage() {
                                             Payment Summary
                                         </h3>
                                     </div>
-                                    <div className="mt-4 grid gap-3 text-sm">
+                                    {/* <div className="mt-4 grid gap-3 text-sm">
                                         <InfoRow
                                             label="Total Monthly Rent"
                                             value={selectedBranch.paymentSummary.totalMonthlyRent}
@@ -305,7 +300,7 @@ export function BranchManagementPage() {
                                             label="Next Payment Due"
                                             value={selectedBranch.paymentSummary.nextPaymentDue}
                                         />
-                                    </div>
+                                    </div> */}
                                 </div>
                             </div>
 
@@ -365,11 +360,11 @@ export function BranchManagementPage() {
                             </FormField>
                             <FormField label="Branch name">
                                 <input
-                                    value={formValues.name}
+                                    value={formValues.branchName}
                                     onChange={(event) =>
                                         setFormValues((prev) => ({
                                             ...prev,
-                                            name: event.target.value,
+                                            branchName: event.target.value,
                                         }))
                                     }
                                     placeholder="Enter branch name"
@@ -406,10 +401,25 @@ export function BranchManagementPage() {
                             </FormField>
                         </div>
                         <div className="mt-8 flex flex-wrap items-center gap-3">
-                            <Button className="px-4">
+                            <Button className="px-4" onClick={() => {
+                                if (isEditing && selectedBranchId) {
+                                    editBranch(selectedBranchId, {
+                                        branchId: selectedBranchId,
+                                        ...formValues,
+                                    })
+                                } else {
+                                    addBranch(formValues)
+                                }
+                                setFormValues(emptyForm)
+                                setActiveTab("list")
+                                setSelectedBranchId(null)
+                            }}>
                                 {isEditing ? "Update Branch" : "Create Branch"}
                             </Button>
-                            <Button variant="outline" onClick={() => setActiveTab("list")}>
+                            <Button variant="outline" onClick={() => {
+                                setFormValues(emptyForm)
+                                setActiveTab("list")
+                            }}>
                                 Cancel
                             </Button>
                         </div>

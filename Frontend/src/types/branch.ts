@@ -16,8 +16,8 @@ export type Branch = {
     branchName: string
     lessee: string
     status: BranchStatus
-    createdAt: string
-    updatedAt: string
+    createdAt?: string
+    updatedAt?: string
     leases: BranchLease[]
 }
 
