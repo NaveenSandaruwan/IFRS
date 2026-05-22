@@ -476,7 +476,6 @@ export function Ifrs16ReportingPage() {
               }
               className="h-9 w-full rounded-lg border bg-background px-2.5 text-sm text-foreground"
             >
-              <option value="">All statuses</option>
               <option value="Active">Active</option>
               <option value="Terminate">Terminate</option>
             </select>
