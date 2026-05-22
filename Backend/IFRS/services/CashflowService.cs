@@ -131,7 +131,7 @@ public class CashflowService
     private static bool IsTerminated(string? leaseStatus) =>
         string.Equals(leaseStatus, "Terminate", StringComparison.OrdinalIgnoreCase);
 
-    private static decimal CalculateRemainingRentAdvanceBalance(Lease lease)
+    public static decimal CalculateRemainingRentAdvanceBalance(Lease lease)
     {
         if (lease.RentAdvance is null || lease.RentAdvancePeriod is null || lease.RentAdvancePeriod <= 0)
         {
@@ -161,7 +161,7 @@ public class CashflowService
         return Math.Round(monthlyAdvance * remainingMonths, 2);
     }
 
-    private static int CalculateElapsedMonths(DateOnly startDate, DateOnly endDate)
+    public static int CalculateElapsedMonths(DateOnly startDate, DateOnly endDate)
     {
         if (endDate <= startDate)
         {

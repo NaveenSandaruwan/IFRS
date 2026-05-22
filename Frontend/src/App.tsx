@@ -11,6 +11,7 @@ import { LoginPage } from "@/pages/login-page";
 import { NotFoundPage } from "@/pages/not-found-page";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { LogoutPage } from "@/pages/logout-page";
+import { Ifrs16ReportingPage } from "@/pages/ifrs16-reporting-page";
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
           <Route path="lease-management" element={<LeaseManagementPage />} />
           <Route path="payment-schedule" element={<PaymentSchedulePage />} />
           <Route path="lessor-management" element={<LessorManagementPage />} />
+          <Route path="ifrs-16-reporting" element={<Ifrs16ReportingPage />} />
           <Route path="user-management" element={<UserManagementPage />} />
           <Route path="logout" element={<LogoutPage />} />
         </Route>

@@ -68,6 +68,9 @@ public class LeasePaymentSchedulesController : ControllerBase
         if (dto.YearlyPayments.Any(y => y.GrossAmount < 0))
             return BadRequest(new { message = "Gross amount must be non-negative" });
 
+        if (dto.YearlyPayments.Any(y => y.PaidAmount.HasValue && y.PaidAmount.Value < 0))
+            return BadRequest(new { message = "Paid amount must be non-negative" });
+
         if (dto.YearlyPayments.Any(y => y.LeaseYear <= 0))
             return BadRequest(new { message = "Lease year must be greater than zero" });
 
@@ -79,6 +82,7 @@ public class LeasePaymentSchedulesController : ControllerBase
             LeaseId = dto.LeaseId,
             LeaseYear = y.LeaseYear,
             GrossAmount = y.GrossAmount,
+            PaidAmount = y.PaidAmount ?? y.GrossAmount,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         }).ToList();
@@ -99,6 +103,7 @@ public class LeasePaymentSchedulesController : ControllerBase
 
         existingPaymentSchedule.LeaseYear = paymentSchedule.LeaseYear;
         existingPaymentSchedule.GrossAmount = paymentSchedule.GrossAmount;
+        existingPaymentSchedule.PaidAmount = paymentSchedule.PaidAmount ?? paymentSchedule.GrossAmount;
         existingPaymentSchedule.UpdatedAt = DateTime.UtcNow;
 
         _context.LeasePaymentSchedules.Update(existingPaymentSchedule);

@@ -45,3 +45,7 @@ export async function deleteLease(id: number) {
         method: "DELETE",
     })
 }
+
+export async function getLeasePaymentCashflows(id: number) {
+    return await apiRequest<any>(`/leases/${id}/payment-cashflows`)
+}
