@@ -36,7 +36,7 @@ const yearLabels = [
 
 const emptyFilters: FilterState = {
   branchId: "",
-  leaseStatus: "",
+  leaseStatus: "Active",
   startDateFrom: "",
   startDateTo: "",
   endDateFrom: "",
@@ -389,6 +389,9 @@ export function Ifrs16ReportingPage() {
     })
   }
 
+  const showTerminationColumns =
+    appliedFilters.leaseStatus?.toLowerCase() === "terminate"
+
   return (
     <section className="mx-auto w-full max-w-[96rem] space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -599,7 +602,11 @@ export function Ifrs16ReportingPage() {
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Rent Advance Period</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Calc: Required Deduction from Monthly Rental</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Agreement Value</th>
-                <th colSpan={6} className="border-b border-l px-3 py-2 text-center">Termination — Outstanding Receivable</th>
+                {showTerminationColumns && (
+                  <th colSpan={6} className="border-b border-l px-3 py-2 text-center">
+                    Termination — Outstanding Receivable
+                  </th>
+                )}
               </tr>
               <tr>
                 {yearLabels.map((label) => (
@@ -612,24 +619,34 @@ export function Ifrs16ReportingPage() {
                     {label}
                   </th>
                 ))}
-                <th className="border-b border-l px-3 py-2 text-left">Months to Recover Rent Advance</th>
-                <th className="border-b border-l px-3 py-2 text-left">Months Recovered</th>
-                <th className="border-b border-l px-3 py-2 text-left">Balance Months to be Recovered</th>
-                <th className="border-b border-l px-3 py-2 text-left">Rent Advance Recovery per Month</th>
-                <th className="border-b border-l px-3 py-2 text-left">Total Rent Advance Recovery</th>
-                <th className="border-b border-l px-3 py-2 text-left">Total Outstanding Receivable</th>
+                {showTerminationColumns && (
+                  <>
+                    <th className="border-b border-l px-3 py-2 text-left">Months to Recover Rent Advance</th>
+                    <th className="border-b border-l px-3 py-2 text-left">Months Recovered</th>
+                    <th className="border-b border-l px-3 py-2 text-left">Balance Months to be Recovered</th>
+                    <th className="border-b border-l px-3 py-2 text-left">Rent Advance Recovery per Month</th>
+                    <th className="border-b border-l px-3 py-2 text-left">Total Rent Advance Recovery</th>
+                    <th className="border-b border-l px-3 py-2 text-left">Total Outstanding Receivable</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y">
               {loading ? (
                 <tr>
-                  <td colSpan={36} className="px-4 py-6 text-center text-muted-foreground">
+                  <td
+                    colSpan={showTerminationColumns ? 42 : 36}
+                    className="px-4 py-6 text-center text-muted-foreground"
+                  >
                     Loading report data...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={36} className="px-4 py-6 text-center text-muted-foreground">
+                  <td
+                    colSpan={showTerminationColumns ? 42 : 36}
+                    className="px-4 py-6 text-center text-muted-foreground"
+                  >
                     No lease records found for the selected filters.
                   </td>
                 </tr>
@@ -712,12 +729,16 @@ export function Ifrs16ReportingPage() {
                     <td className="px-3 py-2">
                       {displayValue(formatCurrency(row.agreementValue))}
                     </td>
-                    <td className="px-3 py-2">{displayValue(row.monthsToRecoverRentAdvance)}</td>
-                    <td className="px-3 py-2">{displayValue(row.monthsRecovered)}</td>
-                    <td className="px-3 py-2">{displayValue(row.balanceMonthsToBeRecovered)}</td>
-                    <td className="px-3 py-2">{displayValue(formatCurrency(row.rentAdvanceRecoveryPerMonth))}</td>
-                    <td className="px-3 py-2">{displayValue(formatCurrency(row.totalRentAdvanceRecovery))}</td>
-                    <td className="px-3 py-2">{displayValue(formatCurrency(row.totalOutstandingReceivable))}</td>
+                    {showTerminationColumns && (
+                      <>
+                        <td className="px-3 py-2">{displayValue(row.monthsToRecoverRentAdvance)}</td>
+                        <td className="px-3 py-2">{displayValue(row.monthsRecovered)}</td>
+                        <td className="px-3 py-2">{displayValue(row.balanceMonthsToBeRecovered)}</td>
+                        <td className="px-3 py-2">{displayValue(formatCurrency(row.rentAdvanceRecoveryPerMonth))}</td>
+                        <td className="px-3 py-2">{displayValue(formatCurrency(row.totalRentAdvanceRecovery))}</td>
+                        <td className="px-3 py-2">{displayValue(formatCurrency(row.totalOutstandingReceivable))}</td>
+                      </>
+                    )}
                   </tr>
                 ))
               )}
