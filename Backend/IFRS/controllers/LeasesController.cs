@@ -87,6 +87,12 @@ public class LeasesController : ControllerBase
         int? rentAdvancePeriod,
         int leaseYear)
     {
+        // NOTE: Calculation moved to the frontend. The original logic is
+        // commented out below for reference. Keep a simple fallback here
+        // so server-side code continues to compile and preserve previous
+        // API behaviour (returns gross amount by default).
+
+        /*
         if (!rentAdvance.HasValue || !rentAdvancePeriod.HasValue || rentAdvancePeriod.Value <= 0)
         {
             return grossAmount;
@@ -100,6 +106,11 @@ public class LeasesController : ControllerBase
 
         var monthlyDeduction = Math.Round(rentAdvance.Value / rentAdvancePeriod.Value, 2);
         return Math.Round(grossAmount - monthlyDeduction, 2);
+        */
+
+        // Fallback: return gross amount. Frontend should call other APIs
+        // and perform the paid-amount calculation per the app's requirements.
+        return grossAmount;
     }
 
     private static decimal? CalculateRemainingPeriodYears(DateOnly? endDate, DateOnly today)

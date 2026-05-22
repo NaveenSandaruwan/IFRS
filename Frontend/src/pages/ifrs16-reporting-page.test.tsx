@@ -79,6 +79,16 @@ vi.mock("@/api/ifrs16-report.api", () => ({
   getIfrs16LeaseIndentureSummaryReport: () => getReportMock(),
 }))
 
+vi.mock("@/api/leases.api", () => ({
+  getLeasePaymentCashflows: async (id: number) => ({
+    cashflows: [
+      { leaseYear: 1, netCashFlow: 900 },
+      { leaseYear: 2, netCashFlow: 1900 },
+      { leaseYear: 3, netCashFlow: 2800 },
+    ],
+  }),
+}))
+
 describe("Ifrs16ReportingPage", () => {
   it("loads and renders report table rows", async () => {
     render(<Ifrs16ReportingPage />)

@@ -3,6 +3,7 @@ import { Download, FileSpreadsheet, Filter, Search } from "lucide-react"
 
 import { getBranches } from "@/api/branches.api"
 import { getIfrs16LeaseIndentureSummaryReport } from "@/api/ifrs16-report.api"
+import { getLeasePaymentCashflows } from "@/api/leases.api"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/useToast"
 import type { Branch } from "@/types/branch"
@@ -101,6 +102,122 @@ export function Ifrs16ReportingPage() {
 
         if (isActive) {
           setRows(result)
+
+          // enrich rows with actual amounts per year by calling cashflow API
+          try {
+            const enriched = await Promise.all(
+              result.map(async (row) => {
+                try {
+                  const cf = await getLeasePaymentCashflows(row.leaseId)
+                  const cashflows = cf?.cashflows ?? cf?.Cashflows ?? []
+                  const leaseInfo = cf?.lease ?? cf?.Lease
+
+                  const rentAdvance = Number(
+                    leaseInfo?.rentAdvance ?? leaseInfo?.RentAdvance ?? 0,
+                  )
+                  const rentAdvancePeriod = Number(
+                    leaseInfo?.rentAdvancePeriod ?? leaseInfo?.RentAdvancePeriod ?? 0,
+                  )
+                  const refundableDeposit = Number(row.refundableDeposit ?? 0)
+
+                  const scheduledForYear = (year: number) => {
+                    const match = cashflows.find(
+                      (c: any) => (c.leaseYear ?? c.LeaseYear) === year,
+                    )
+                    if (!match) {
+                      return null
+                    }
+
+                    const monthly = Number(match.grossRent ?? match.GrossRent ?? 0)
+                    return Math.round(monthly * 100) / 100
+                  }
+
+                  const actualForYear = (year: number) => {
+                    const match = cashflows.find(
+                      (c: any) => (c.leaseYear ?? c.LeaseYear) === year,
+                    )
+                    if (!match) {
+                      return null
+                    }
+
+                    const monthly = Number(match.netCashFlow ?? match.NetCashFlow ?? 0)
+                    return Math.round(monthly * 100) / 100
+                  }
+
+                  const termination = row.leaseStatus?.toLowerCase() === "terminate"
+                  const monthsRecovered = termination
+                    ? Math.min(
+                        cashflows.filter(
+                          (c: any) =>
+                            Number(
+                              c.rentAdvanceDeduction ?? c.RentAdvanceDeduction ?? 0,
+                            ) > 0,
+                        ).length,
+                        rentAdvancePeriod,
+                      )
+                    : null
+                  const balanceMonthsToBeRecovered = termination
+                    ? Math.max(rentAdvancePeriod - (monthsRecovered ?? 0), 0)
+                    : null
+                  const rentAdvanceRecoveryPerMonth = termination
+                    ? rentAdvancePeriod > 0
+                      ? Math.round((rentAdvance / rentAdvancePeriod) * 100) / 100
+                      : 0
+                    : null
+                  const totalRentAdvanceRecovery = termination
+                    ? Math.round(
+                        (balanceMonthsToBeRecovered ?? 0) *
+                          (rentAdvanceRecoveryPerMonth ?? 0) *
+                          100,
+                      ) / 100
+                    : null
+                  const totalOutstandingReceivable = termination
+                    ? Math.round(
+                        ((totalRentAdvanceRecovery ?? 0) + refundableDeposit) * 100,
+                      ) / 100
+                    : null
+
+                  return {
+                    ...row,
+                    firstYearScheduledAmount: scheduledForYear(1),
+                    secondYearScheduledAmount: scheduledForYear(2),
+                    thirdYearScheduledAmount: scheduledForYear(3),
+                    fourthYearScheduledAmount: scheduledForYear(4),
+                    fifthYearScheduledAmount: scheduledForYear(5),
+                    sixthYearScheduledAmount: scheduledForYear(6),
+                    firstYearActualAmount: actualForYear(1),
+                    secondYearActualAmount: actualForYear(2),
+                    thirdYearActualAmount: actualForYear(3),
+                    fourthYearActualAmount: actualForYear(4),
+                    fifthYearActualAmount: actualForYear(5),
+                    sixthYearActualAmount: actualForYear(6),
+                    monthsToRecoverRentAdvance: termination
+                      ? rentAdvancePeriod
+                      : null,
+                    monthsRecovered: termination ? monthsRecovered : null,
+                    balanceMonthsToBeRecovered: termination
+                      ? balanceMonthsToBeRecovered
+                      : null,
+                    rentAdvanceRecoveryPerMonth: termination
+                      ? rentAdvanceRecoveryPerMonth
+                      : null,
+                    totalRentAdvanceRecovery: termination
+                      ? totalRentAdvanceRecovery
+                      : null,
+                    totalOutstandingReceivable: termination
+                      ? totalOutstandingReceivable
+                      : null,
+                  }
+                } catch {
+                  return row
+                }
+              }),
+            )
+
+            if (isActive) setRows(enriched)
+          } catch {
+            // swallow; keep original rows
+          }
         }
       } catch (err) {
         const message =
