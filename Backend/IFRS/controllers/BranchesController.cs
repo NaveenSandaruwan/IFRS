@@ -29,48 +29,40 @@ public class BranchesController : ControllerBase
             Status = branch.Status,
             CreatedAt = branch.CreatedAt,
             UpdatedAt = branch.UpdatedAt,
-            Leases = branch.Leases?.Select(l => new LeaseSimpleDto
+            Leases = branch.Leases.Select(l => new BranchLeaseDto
             {
-                LeaseId = l.LeaseId,
                 BranchId = l.BranchId,
-                LessorId = l.LessorId,
+                Lessor = l.Lessor?.FullName,
                 LeaseNo = l.LeaseNo,
                 LeasePropertyAddress = l.LeasePropertyAddress,
-                Sqft = l.Sqft,
                 StartDate = l.StartDate,
                 EndDate = l.EndDate,
-                Extensions = l.Extensions,
-                NumberOfYears = l.NumberOfYears,
-                RemainingPeriod = LeasePeriodHelper.CalculateRemainingPeriod(l.EndDate),
-                RentAdvance = l.RentAdvance,
-                RentAdvancePeriod = l.RentAdvancePeriod,
-                RefundableDeposit = l.RefundableDeposit,
-                NoticePeriodMonths = l.NoticePeriodMonths,
-                Remarks = l.Remarks,
-                AgreementValue = l.AgreementValue,
-                AnnualRate = l.AnnualRate,
-                LeaseStatus = l.LeaseStatus,
-                CreatedAt = l.CreatedAt,
-                UpdatedAt = l.UpdatedAt
-            }).ToList() ?? new List<LeaseSimpleDto>()
+                Status = l.LeaseStatus,
+            }).ToList() ?? new List<BranchLeaseDto>()
+        };
+    }
+
+    // Helper method to map Branch to BranchDto
+    private BranchDto MapToListDto(Branch branch)
+    {
+        return new BranchDto
+        {
+            BranchId = branch.BranchId,
+            OracleCode = branch.OracleCode,
+            BranchName = branch.BranchName,
+            Lessee = branch.Lessee,
+            Status = branch.Status,
+            CreatedAt = branch.CreatedAt,
+            UpdatedAt = branch.UpdatedAt
         };
     }
 
     // GET: api/branches
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<BranchDetailDto>>> GetBranches()
+    public async Task<ActionResult<IEnumerable<BranchDto>>> GetBranches()
     {
         var branches = await _context.Branches.ToListAsync();
-        return Ok(branches.Select(b => new BranchDetailDto
-        {
-            BranchId = b.BranchId,
-            OracleCode = b.OracleCode,
-            BranchName = b.BranchName,
-            Lessee = b.Lessee,
-            Status = b.Status,
-            CreatedAt = b.CreatedAt,
-            UpdatedAt = b.UpdatedAt
-        }).ToList());
+        return Ok(branches.Select(MapToListDto));
     }
 
     // GET: api/branches/{id}
@@ -79,6 +71,7 @@ public class BranchesController : ControllerBase
     {
         var branch = await _context.Branches
             .Include(b => b.Leases)
+                .ThenInclude(l => l.Lessor)
             .FirstOrDefaultAsync(b => b.BranchId == id);
 
         if (branch == null)
