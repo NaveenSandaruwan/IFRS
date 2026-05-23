@@ -1,12 +1,14 @@
+import type { LeaseStatus } from "@/types/lease"
+
 export type BranchStatus = "Active" | "Inactive"
-export type LeaseStatus = "Active" | "Historical"
 
 export type BranchLease = {
+    branchId: number
     leaseNo: string
     lessor: string
     startDate: string
     endDate: string
-    monthlyRent: string
+    leasePropertyAddress: string
     status: LeaseStatus
 }
 
@@ -18,7 +20,7 @@ export type Branch = {
     status: BranchStatus
     createdAt?: string
     updatedAt?: string
-    leases: BranchLease[]
+    leases?: BranchLease[]
 }
 
 export type CreateBranchInput = {
@@ -35,4 +37,8 @@ export type UpdateBranchInput = CreateBranchInput & {
 export type UpdateBranchResult = {
     message: string
     data: Branch
+}
+
+export type DeleteBranchResult = {
+    message: string
 }

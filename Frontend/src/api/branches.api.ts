@@ -1,5 +1,11 @@
 import { apiRequest } from "./client"
-import type { Branch, CreateBranchInput, UpdateBranchInput, UpdateBranchResult } from "@/types/branch"
+import type { 
+    Branch, 
+    CreateBranchInput, 
+    UpdateBranchInput, 
+    UpdateBranchResult, 
+    DeleteBranchResult 
+} from "@/types/branch"
 
 
 export async function getBranches() {
@@ -18,14 +24,15 @@ export async function createBranch(payload: CreateBranchInput) {
 }
 
 export async function updateBranch(id: number, payload: UpdateBranchInput) {
-    return await apiRequest<UpdateBranchResult>(`/branches/${id}`, {
+    const result = await apiRequest<UpdateBranchResult>(`/branches/${id}`, {
         method: "PUT",
         body: payload
     })
+    return result.data
 }
 
 export async function deleteBranch(id: number) {
-    return await apiRequest(`/branches/${id}`, {
+    return await apiRequest<DeleteBranchResult>(`/branches/${id}`, {
         method: "DELETE"
     })
 }

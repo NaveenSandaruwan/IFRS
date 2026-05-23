@@ -21,7 +21,7 @@ export function HorizontalTabs({ tabs, value, onChange, className }: HorizontalT
           key={tab.value}
           variant="ghost"
           className={cn(
-            "h-10 rounded-none border-b-2 border-transparent px-4 text-muted-foreground",
+            "h-10 rounded-none border-b-2 border-transparent px-4 text-muted-foreground cursor-pointer",
             value === tab.value && "border-b-primary text-primary"
           )}
           onClick={() => onChange(tab.value)}
