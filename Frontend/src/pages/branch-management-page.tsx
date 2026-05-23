@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { Plus, Info, ChartNoAxesColumn, Building2 } from "lucide-react"
+import { useEffect, useState, type ReactNode } from "react"
+import { Plus, Building2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
 import { PageHeader } from "@/components/ui/page-header"
 import { BranchList } from "@/components/branch-management/branch-list"
-import { type BranchLease, type BranchStatus } from "@/types/branch"
-import { cn } from "@/lib/utils"
+import { BranchDetails } from "@/components/branch-management/branch-details"
+import type { BranchStatus, Branch } from "@/types/branch"
 import { useBranches } from "@/hooks/useBranches"
 import { useToast } from "@/hooks/useToast"
 
@@ -20,14 +20,13 @@ const emptyForm = {
 
 export function BranchManagementPage() {
     const [activeTab, setActiveTab] = useState<"list" | "details" | "editor">("list")
-    const [detailsTab, setDetailsTab] = useState<"active" | "historical">("active")
     const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null)
+    const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null)
     const [formValues, setFormValues] = useState(emptyForm)
 
-    const { loading, mutationError, fetchError, data: branchData, fetchBranch, addBranch, editBranch } = useBranches()
+    const { loading, fetchError, fetchBranchError, data: branchData, fetchBranch, addBranch, editBranch, resetErrors } = useBranches()
     const { addToast } = useToast()
 
-    const selectedBranch = branchData.find((branch) => branch.branchId === selectedBranchId)
     const isEditing = Boolean(selectedBranchId && selectedBranch)
 
     useEffect(() => {
@@ -40,6 +39,41 @@ export function BranchManagementPage() {
             })
         }
     }, [fetchError, addToast])
+
+    useEffect(() => {
+        resetErrors()
+        if (activeTab === "list") {
+            setSelectedBranchId(null)
+            setSelectedBranch(null)
+        }
+    }, [activeTab])
+    
+    useEffect(() => {
+        // If user clicks, editor tab, this will run because selectedbranchId is set. 
+        // Then, if error, then toast will also appear.
+
+        if (!selectedBranchId) {
+            setSelectedBranch(null)
+            return
+        }
+
+        const loadBranch = async () => {
+            try {
+                const result = await fetchBranch(selectedBranchId)
+                setSelectedBranch(result)
+                resetErrors()
+            } catch (error) {
+                setSelectedBranch(null)
+                addToast({
+                    title: "Unable to Load Branch Details",
+                    description: error instanceof Error ? error.message : "Failed to fetch branch details.",
+                    type: "error"
+                })
+            }
+        }
+
+        loadBranch()
+    }, [selectedBranchId])
 
     return (
         <section className="mx-auto w-full max-w-6xl space-y-6">
@@ -111,95 +145,7 @@ export function BranchManagementPage() {
                     }}
                 />
             ) : activeTab === "details" ? (
-                <div className="space-y-5 p-1">
-                    {!selectedBranch ? (
-                        <div className="rounded-xl border border-dashed bg-muted/40 p-10 text-center text-sm text-muted-foreground">
-                            Select a branch from the list to view details.
-                        </div>
-                    ) : (
-                        <>
-                            <div className="grid gap-4 lg:grid-cols-2">
-                                <div className="rounded-2xl border p-5">
-                                    <div className="flex items-center gap-2 border-b pb-3">
-                                        <Info className="size-4 text-muted-foreground" />
-                                        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                                            Branch Information
-                                        </h3>
-                                    </div>
-                                    <div className="mt-4 grid gap-3 text-sm">
-                                        <InfoRow label="Oracle Code" value={selectedBranch.oracleCode} />
-                                        <InfoRow label="Branch Name" value={selectedBranch.branchName} />
-                                        <InfoRow label="Lessee" value={selectedBranch.lessee} />
-                                        <InfoRow label="Status" value={selectedBranch.status} />
-                                        <InfoRow
-                                            label="Active Leases"
-                                            value={String(
-                                                selectedBranch.leases?.filter(
-                                                    (lease) => lease.status === "Active"
-                                                ).length
-                                            )}
-                                        />
-                                    </div>
-                                </div>
-                                <div className="rounded-2xl border p-5">
-                                    <div className="flex items-center gap-2 border-b pb-3">
-                                        <ChartNoAxesColumn className="size-4 text-muted-foreground" />
-                                        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                                            Payment Summary
-                                        </h3>
-                                    </div>
-                                    {/* <div className="mt-4 grid gap-3 text-sm">
-                                        <InfoRow
-                                            label="Total Monthly Rent"
-                                            value={selectedBranch.paymentSummary.totalMonthlyRent}
-                                        />
-                                        <InfoRow
-                                            label="Total Lease Liability"
-                                            value={selectedBranch.paymentSummary.totalLeaseLiability}
-                                        />
-                                        <InfoRow
-                                            label="ROU Asset Value"
-                                            value={selectedBranch.paymentSummary.rouAssetValue}
-                                        />
-                                        <InfoRow
-                                            label="Next Payment Due"
-                                            value={selectedBranch.paymentSummary.nextPaymentDue}
-                                        />
-                                    </div> */}
-                                </div>
-                            </div>
-
-                            <div className="border-b">
-                                {["active", "historical"].map((tab) => (
-                                    <Button
-                                        key={tab}
-                                        size="sm"
-                                        variant="ghost"
-                                        className={cn(
-                                            "h-10 rounded-none border-b-2 border-transparent px-4 capitalize text-muted-foreground",
-                                            detailsTab === tab && "border-b-primary text-primary"
-                                        )}
-                                        onClick={() =>
-                                            setDetailsTab(
-                                                tab as "active" | "historical"
-                                            )
-                                        }
-                                    >
-                                        {tab}
-                                    </Button>
-                                ))}
-                            </div>
-
-                            <LeaseTable
-                                leases={selectedBranch.leases ? selectedBranch.leases.filter(
-                                    (lease) =>
-                                        lease.status ===
-                                        (detailsTab === "active" ? "Active" : "Historical")
-                                ) : []}
-                            />
-                        </>
-                    )}
-                </div>
+                <BranchDetails selectedBranch={selectedBranch} error={fetchBranchError} />
             ) : (
                 <div className="space-y-5 p-1">
                     <div className="rounded-2xl border p-5">
@@ -295,14 +241,6 @@ export function BranchManagementPage() {
     )
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex items-center justify-between gap-4">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="font-medium text-foreground">{value}</span>
-        </div>
-    )
-}
 
 function FormField({ label, children }: { label: string; children: ReactNode }) {
     return (
@@ -310,45 +248,5 @@ function FormField({ label, children }: { label: string; children: ReactNode }) 
             {label}
             {children}
         </label>
-    )
-}
-
-function LeaseTable({ leases }: { leases: BranchLease[] }) {
-    return (
-        <div className="overflow-hidden rounded-xl border">
-            <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                    <thead className="border-b bg-muted/90 text-xs uppercase text-muted-foreground">
-                        <tr>
-                            <th className="px-4 py-3 text-left">Lease No</th>
-                            <th className="px-4 py-3 text-left">Lessor</th>
-                            <th className="px-4 py-3 text-left">Start Date</th>
-                            <th className="px-4 py-3 text-left">End Date</th>
-                            <th className="px-4 py-3 text-left">Address</th>
-                            <th className="px-4 py-3 text-left">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                        {leases.map((lease) => (
-                            <tr
-                                key={lease.leaseNo}
-                                className="transition-colors hover:bg-muted/50"
-                            >
-                                <td className="px-4 py-3 font-medium">{lease.leaseNo}</td>
-                                <td className="px-4 py-3">{lease.lessor}</td>
-                                <td className="px-4 py-3">{lease.startDate}</td>
-                                <td className="px-4 py-3">{lease.endDate}</td>
-                                <td className="px-4 py-3">{lease.leasePropertyAddress}</td>
-                                <td className="px-4 py-3">
-                                    <span className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                                        {lease.status}
-                                    </span>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
     )
 }

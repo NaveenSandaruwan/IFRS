@@ -6,12 +6,14 @@ import { getBranches, getBranchById, createBranch, updateBranch, deleteBranch } 
 export function useBranches() {
     const [data, setData] = useState<Branch[]>([])
     const [loading, setLoading] = useState(false)
+    
     const [mutationError, setMutationError] = useState<unknown>(null)
     const [fetchError, setFetchError] = useState<unknown>(null)
+    const [fetchBranchError, setFetchBranchError] = useState<unknown>(null)
 
     async function refresh() {
         setLoading(true)
-        setMutationError(null)
+        resetErrors()
         setFetchError(null)
         try {
             const branches = await getBranches()
@@ -21,19 +23,18 @@ export function useBranches() {
             throw err
         } finally {
             // Intentional delay: TODO
-            await new Promise((resolve) => setTimeout(resolve, 5000))
+            await new Promise((resolve) => setTimeout(resolve, 1000))
             setLoading(false)
         }
     }
 
     async function fetchBranch(id: number) {
         setLoading(true)
-        setMutationError(null)
-        setFetchError(null)
+        resetErrors()
         try {
             return await getBranchById(id)
         } catch (err) {
-            setFetchError(err)
+            setFetchBranchError(err)
             throw err
         } finally {
             setLoading(false)
@@ -42,8 +43,7 @@ export function useBranches() {
 
     async function addBranch(payload: CreateBranchInput) {
         setLoading(true)
-        setMutationError(null)
-        setFetchError(null)
+        resetErrors()
         try {
             const created = await createBranch(payload)
             setData((prev) => [...prev, created])
@@ -58,7 +58,7 @@ export function useBranches() {
 
     async function editBranch(id: number, payload: UpdateBranchInput) {
         setLoading(true)
-        setMutationError(null)
+        resetErrors()
         try {
             const updated = (await updateBranch(id, payload))
             setData((prev) => prev.map((u) => (u.branchId === id ? updated : u)))
@@ -73,7 +73,7 @@ export function useBranches() {
 
     async function removeBranch(id: number) {
         setLoading(true)
-        setMutationError(null)
+        resetErrors()
         try {
             await deleteBranch(id)
             setData((prev) => prev.filter((u) => u.branchId !== id))
@@ -89,15 +89,22 @@ export function useBranches() {
         refresh()
     }, [])
 
+    function resetErrors() {
+        setMutationError(null)
+        setFetchBranchError(null)
+    }
+
     return {  
         data, 
         loading, 
         mutationError, 
-        fetchError, 
+        fetchError,
+        fetchBranchError, 
         refresh, 
         fetchBranch, 
         addBranch, 
         editBranch, 
-        removeBranch 
+        removeBranch,
+        resetErrors
     }
 }
