@@ -120,6 +120,10 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
             RentAdvancePeriod = 36,
             RefundableDeposit = 400000m,
             AgreementValue = 2000000m,
+            AnnualRate = 5m,
+            UtilityBill = 50000m,
+            WhtRate = 10m,
+            VatRate = 15m,
             LeaseStatus = "Terminate",
             PaymentSchedules = new List<LeasePaymentSchedule>
             {

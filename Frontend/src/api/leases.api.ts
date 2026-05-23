@@ -1,6 +1,7 @@
 import { apiRequest } from "./client"
 
 import type { CreateLeaseInput, Lease, UpdateLeaseInput } from "@/types/lease"
+import type { CashflowResponse } from "@/types/cashflow"
 
 type UpdateLeaseResponse = {
     message: string
@@ -13,6 +14,14 @@ export async function getLeases() {
 
 export async function getLeaseById(id: number) {
     return await apiRequest<Lease>(`/leases/${id}`)
+}
+
+export async function getLeasePaymentCashflows(id: number) {
+    return await apiRequest<CashflowResponse>(`/leases/${id}/payment-cashflows`)
+}
+
+export async function getLeasePaymentCashflowsByYear(id: number, year: number) {
+    return await apiRequest<CashflowResponse>(`/leases/${id}/cashflow-year/${year}`)
 }
 
 export async function createLease(payload: CreateLeaseInput) {

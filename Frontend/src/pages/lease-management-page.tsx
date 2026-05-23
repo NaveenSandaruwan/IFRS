@@ -33,7 +33,7 @@ import type {
 
 type LeaseCreateFormValues = Omit<
   CreateLeaseInput,
-  "paymentSchedules"
+  | "paymentSchedules"
   | "branchId"
   | "lessorId"
   | "sqft"
@@ -44,6 +44,9 @@ type LeaseCreateFormValues = Omit<
   | "noticePeriodMonths"
   | "agreementValue"
   | "annualRate"
+  | "utilityBill"
+  | "whtRate"
+  | "vatRate"
 > & {
   branchId: string;
   lessorId: string;
@@ -55,6 +58,9 @@ type LeaseCreateFormValues = Omit<
   noticePeriodMonths: string;
   agreementValue: string;
   annualRate: string;
+  utilityBill: string;
+  whtRate: string;
+  vatRate: string;
 };
 
 const emptyForm: LeaseCreateFormValues = {
@@ -74,6 +80,9 @@ const emptyForm: LeaseCreateFormValues = {
   remarks: "",
   agreementValue: "",
   annualRate: "",
+  utilityBill: "",
+  whtRate: "",
+  vatRate: "",
   leaseStatus: "Active",
 };
 
@@ -115,6 +124,8 @@ export function LeaseManagementPage() {
   const [saving, setSaving] = useState(false);
 
   const isEditing = Boolean(selectedLeaseId);
+  const isTerminatedLease =
+    isEditing && normalizeStatus(selectedLease?.leaseStatus) === "Terminate";
   const rentPayingMonths = useMemo(() => {
     const years = Number(formValues.numberOfYears);
     return Number.isInteger(years) && years > 0 ? years * 12 : 0;
@@ -156,7 +167,11 @@ export function LeaseManagementPage() {
     }
 
     const agreementValue = Number(formValues.agreementValue);
-    if (Number.isFinite(agreementValue) && agreementValue >= 0 && rentAdvanceValue > agreementValue) {
+    if (
+      Number.isFinite(agreementValue) &&
+      agreementValue >= 0 &&
+      rentAdvanceValue > agreementValue
+    ) {
       return "Rent advance cannot exceed agreement value.";
     }
 
@@ -232,7 +247,10 @@ export function LeaseManagementPage() {
         return current.slice(0, years);
       }
 
-      return [...current, ...Array.from({ length: years - current.length }, () => "")];
+      return [
+        ...current,
+        ...Array.from({ length: years - current.length }, () => ""),
+      ];
     });
   }, [formValues.numberOfYears, isEditing]);
 
@@ -256,7 +274,8 @@ export function LeaseManagementPage() {
       .slice(0, years)
       .reduce((sum, value) => {
         const amount = Number(value);
-        return Number.isFinite(amount) && amount >= 0 ? sum + amount : sum;
+        // Each entered value is monthly; convert to yearly by multiplying by 12
+        return Number.isFinite(amount) && amount >= 0 ? sum + amount * 12 : sum;
       }, 0);
 
     const computedAgreementValue = totalAgreementValue.toString();
@@ -290,7 +309,12 @@ export function LeaseManagementPage() {
         endDate: derivedEndDate,
       }));
     }
-  }, [formValues.startDate, formValues.numberOfYears, formValues.endDate, isEditing]);
+  }, [
+    formValues.startDate,
+    formValues.numberOfYears,
+    formValues.endDate,
+    isEditing,
+  ]);
 
   const filteredLeases = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -321,7 +345,6 @@ export function LeaseManagementPage() {
 
     const annualRateValue = Number(formValues.annualRate);
     const numberOfYearsValue = Number(formValues.numberOfYears);
-    const rentAdvancePeriodValue = Number(formValues.rentAdvancePeriod);
     const paymentScheduleValues = yearlyGrossRents.map((value, index) => {
       const grossAmount = Number(value);
 
@@ -394,6 +417,9 @@ export function LeaseManagementPage() {
           remarks: selectedLease.remarks ?? "",
           agreementValue: selectedLease.agreementValue ?? 0,
           annualRate: selectedLease.annualRate ?? 0,
+          utilityBill: selectedLease.utilityBill ?? 0,
+          whtRate: selectedLease.whtRate ?? 0,
+          vatRate: selectedLease.vatRate ?? 0,
           leaseStatus: editLeaseStatus,
         });
 
@@ -423,6 +449,9 @@ export function LeaseManagementPage() {
           remarks: formValues.remarks,
           agreementValue: Number(formValues.agreementValue),
           annualRate: Number(formValues.annualRate),
+          utilityBill: Number(formValues.utilityBill),
+          whtRate: Number(formValues.whtRate),
+          vatRate: Number(formValues.vatRate),
           leaseStatus: formValues.leaseStatus,
           paymentSchedules: paymentScheduleValues,
         });
@@ -764,6 +793,18 @@ export function LeaseManagementPage() {
                     value={formatPercentage(detailsSource.annualRate)}
                   />
                   <InfoRow
+                    label="Utility Bill"
+                    value={formatCurrency(detailsSource.utilityBill)}
+                  />
+                  <InfoRow
+                    label="WHT Rate"
+                    value={formatPercentage(detailsSource.whtRate)}
+                  />
+                  <InfoRow
+                    label="VAT Rate"
+                    value={formatPercentage(detailsSource.vatRate)}
+                  />
+                  <InfoRow
                     label="Rent Advance"
                     value={formatCurrency(detailsSource.rentAdvance)}
                   />
@@ -963,28 +1004,31 @@ export function LeaseManagementPage() {
                     </div>
 
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                      {Array.from({ length: Number(formValues.numberOfYears) }).map(
-                        (_, index) => (
-                          <FormField key={index} label={`Year ${index + 1} Gross Rent`}>
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={yearlyGrossRents[index] ?? ""}
-                              onWheel={stopWheelChange}
-                              onChange={(event) =>
-                                setYearlyGrossRents((current) => {
-                                  const next = [...current];
-                                  next[index] = event.target.value;
-                                  return next;
-                                })
-                              }
-                              className={integerInputClass}
-                              placeholder="500000"
-                            />
-                          </FormField>
-                        ),
-                      )}
+                      {Array.from({
+                        length: Number(formValues.numberOfYears),
+                      }).map((_, index) => (
+                        <FormField
+                          key={index}
+                          label={`Year ${index + 1} Gross Rent`}
+                        >
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={yearlyGrossRents[index] ?? ""}
+                            onWheel={stopWheelChange}
+                            onChange={(event) =>
+                              setYearlyGrossRents((current) => {
+                                const next = [...current];
+                                next[index] = event.target.value;
+                                return next;
+                              })
+                            }
+                            className={integerInputClass}
+                            placeholder="500000"
+                          />
+                        </FormField>
+                      ))}
                     </div>
                   </div>
                 ) : null}
@@ -1029,7 +1073,8 @@ export function LeaseManagementPage() {
                     aria-invalid={Boolean(rentAdvanceAmountError)}
                     className={cn(
                       integerInputClass,
-                      rentAdvanceAmountError && "border-destructive focus:ring-destructive/30",
+                      rentAdvanceAmountError &&
+                        "border-destructive focus:ring-destructive/30",
                     )}
                     placeholder="50000"
                   />
@@ -1053,7 +1098,8 @@ export function LeaseManagementPage() {
                     aria-invalid={Boolean(rentAdvancePeriodError)}
                     className={cn(
                       integerInputClass,
-                      rentAdvancePeriodError && "border-destructive focus:ring-destructive/30",
+                      rentAdvancePeriodError &&
+                        "border-destructive focus:ring-destructive/30",
                     )}
                     placeholder="12"
                   />
@@ -1103,7 +1149,7 @@ export function LeaseManagementPage() {
                     placeholder="2000000"
                   />
                 </FormField>
-                <FormField label="Annual Rate">
+                <FormField label="Annual Rate (%)">
                   <input
                     type="number"
                     value={formValues.annualRate}
@@ -1119,6 +1165,59 @@ export function LeaseManagementPage() {
                     }
                     className={integerInputClass}
                     placeholder="3.50"
+                  />
+                </FormField>
+                <FormField label="Utility Bill">
+                  <input
+                    type="number"
+                    value={formValues.utilityBill}
+                    min={0}
+                    step="0.01"
+                    onWheel={stopWheelChange}
+                    onChange={(event) =>
+                      setFormValues((current) => ({
+                        ...current,
+                        utilityBill: event.target.value,
+                      }))
+                    }
+                    className={integerInputClass}
+                    placeholder="0.00"
+                  />
+                </FormField>
+                <FormField label="WHT Rate (%)">
+                  <input
+                    type="number"
+                    value={formValues.whtRate}
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    onWheel={stopWheelChange}
+                    onChange={(event) =>
+                      setFormValues((current) => ({
+                        ...current,
+                        whtRate: event.target.value,
+                      }))
+                    }
+                    className={integerInputClass}
+                    placeholder="0.00"
+                  />
+                </FormField>
+                <FormField label="VAT Rate (%)">
+                  <input
+                    type="number"
+                    value={formValues.vatRate}
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    onWheel={stopWheelChange}
+                    onChange={(event) =>
+                      setFormValues((current) => ({
+                        ...current,
+                        vatRate: event.target.value,
+                      }))
+                    }
+                    className={integerInputClass}
+                    placeholder="0.00"
                   />
                 </FormField>
                 <FormField label="Extensions">
@@ -1180,17 +1279,29 @@ export function LeaseManagementPage() {
                 <FormField label="Lease Status">
                   <select
                     value={editLeaseStatus}
+                    disabled={isTerminatedLease}
                     onChange={(event) =>
                       setEditLeaseStatus(event.target.value as LeaseStatus)
                     }
-                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40 disabled:cursor-not-allowed disabled:bg-muted/40"
                   >
-                    {statusOptions.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
+                    {statusOptions
+                      .filter(
+                        (status) =>
+                          !isTerminatedLease || status === "Terminate",
+                      )
+                      .map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
                   </select>
+                  {isTerminatedLease ? (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      This lease is terminated and cannot be changed back to
+                      Active.
+                    </p>
+                  ) : null}
                 </FormField>
               </div>
             )}
@@ -1318,15 +1429,21 @@ function normalizeStatus(
 
 function calculateLeaseEndDate(startDate: string, numberOfYears: number) {
   const start = new Date(`${startDate}T00:00:00Z`);
-  if (Number.isNaN(start.getTime()) || !Number.isInteger(numberOfYears) || numberOfYears <= 0) {
+  if (
+    Number.isNaN(start.getTime()) ||
+    !Number.isInteger(numberOfYears) ||
+    numberOfYears <= 0
+  ) {
     return "";
   }
 
-  const end = new Date(Date.UTC(
-    start.getUTCFullYear() + numberOfYears,
-    start.getUTCMonth(),
-    start.getUTCDate(),
-  ));
+  const end = new Date(
+    Date.UTC(
+      start.getUTCFullYear() + numberOfYears,
+      start.getUTCMonth(),
+      start.getUTCDate(),
+    ),
+  );
   end.setUTCDate(end.getUTCDate() - 1);
 
   return end.toISOString().slice(0, 10);

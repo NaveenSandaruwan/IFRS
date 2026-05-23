@@ -520,7 +520,8 @@
             "description": "Creates a new lease. branchId and lessorId must reference existing records otherwise returns 400.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, City, Country\",\n  \"sqft\": 5000,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 50000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 100000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking\",\n  \"agreementValue\": 2000000.00,\n  \"annualRate\": 10,\n  \"leaseStatus\": \"Active\"\n}"
+              "raw": "{\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, City, Country\",\n  \"sqft\": 5000,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 50000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 100000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking\",\n  \"agreementValue\": 2000000.00,\n  \"annualRate\": 10,\n  \"utilityBill\": 0.00,\n  \"whtRate\": 0,\n  \"vatRate\": 0,\n  \"leaseStatus\": \"Active\"\n}"
+            
             },
             "url": {
               "raw": "http://localhost:5217/api/leases",
@@ -600,7 +601,7 @@
             "description": "Updates an existing lease. leaseId in the body must match the ID in the URL. branchId and lessorId are validated against existing records.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"leaseId\": 1,\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, Updated City, Country\",\n  \"sqft\": 5500,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 55000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 110000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking and security\",\n  \"agreementValue\": 2200000.00,\n  \"annualRate\": 10,\n  \"leaseStatus\": \"Active\"\n}"
+              "raw": "{\n  \"leaseId\": 1,\n  \"branchId\": 1,\n  \"lessorId\": 1,\n  \"leaseNo\": \"LEASE-2024-001\",\n  \"leasePropertyAddress\": \"789 Property Avenue, Updated City, Country\",\n  \"sqft\": 5500,\n  \"startDate\": \"2024-01-01\",\n  \"endDate\": \"2027-12-31\",\n  \"extensions\": \"Option to extend for 3 more years\",\n  \"numberOfYears\": 3,\n  \"rentAdvance\": 55000.00,\n  \"rentAdvancePeriod\": 12,\n  \"refundableDeposit\": 110000.00,\n  \"noticePeriodMonths\": 3,\n  \"remarks\": \"Premium location with parking and security\",\n  \"agreementValue\": 2200000.00,\n  \"annualRate\": 10,\n  \"utilityBill\": 0.00,\n  \"whtRate\": 0,\n  \"vatRate\": 0,\n  \"leaseStatus\": \"Active\"\n}"
             },
             "url": {
               "raw": "http://localhost:5217/api/leases/1",
@@ -763,6 +764,41 @@
                   "pm.test('First row has required fields', () => {",
                   "  const row = pm.response.json().cashflows[0];",
                   "  pm.expect(row).to.have.all.keys('monthNumber','leaseYear','monthName','year','dueDate','grossRent','rentAdvanceDeduction','netCashFlow','discountFactor','presentValue');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Payment Cashflows by Year",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Returns monthly net cash flow and present value rows for a specific lease year only. Uses the lease annual_rate field as the discount rate (stored as e.g. 10 meaning 10%, divided by 100 before use). Returns 404 if the lease is not found, and 400 if the requested year is invalid or lease dates/rate are missing.",
+            "url": {
+              "raw": "http://localhost:5217/api/leases/1/cashflow-year/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leases", "1", "cashflow-year", "1"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has lease info', () => pm.expect(pm.response.json().lease).to.be.an('object'));",
+                  "pm.test('Has assumptions', () => pm.expect(pm.response.json().assumptions).to.be.an('object'));",
+                  "pm.test('Has cashflows array', () => pm.expect(pm.response.json().cashflows).to.be.an('array'));",
+                  "pm.test('Has totals', () => pm.expect(pm.response.json().totals).to.be.an('object'));",
+                  "pm.test('Cashflows are only for the requested year', () => {",
+                  "  const cashflows = pm.response.json().cashflows;",
+                  "  pm.expect(cashflows.length).to.be.above(0);",
+                  "  cashflows.forEach((row) => pm.expect(row.leaseYear).to.equal(1));",
                   "});"
                 ],
                 "type": "text/javascript"

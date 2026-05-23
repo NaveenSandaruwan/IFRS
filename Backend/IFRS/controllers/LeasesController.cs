@@ -43,6 +43,9 @@ public class LeasesController : ControllerBase
             Remarks = lease.Remarks,
             AgreementValue = lease.AgreementValue,
             AnnualRate = lease.AnnualRate,
+            UtilityBill = lease.UtilityBill,
+            WhtRate = lease.WhtRate,
+            VatRate = lease.VatRate,
             LeaseStatus = lease.LeaseStatus,
             OutstandingReceivableFromLessor = _cashflowService.CalculateOutstandingReceivable(lease),
             CreatedAt = lease.CreatedAt,
@@ -78,6 +81,207 @@ public class LeasesController : ControllerBase
                 UpdatedAt = ps.UpdatedAt
             }).ToList() ?? new List<LeasePaymentScheduleDto>()
         };
+    }
+
+    private static decimal? CalculateRemainingPeriodYears(DateOnly? endDate, DateOnly today)
+    {
+        if (endDate == null)
+        {
+            return null;
+        }
+
+        var dayDifference = endDate.Value.DayNumber - today.DayNumber;
+        return Math.Round(dayDifference / 365.25m, 2);
+    }
+
+    private static decimal?[] BuildScheduleColumns(IEnumerable<LeasePaymentSchedule> schedules, int? numberOfYears)
+    {
+        var columns = new decimal?[6];
+
+        foreach (var schedule in schedules.OrderBy(s => s.LeaseYear))
+        {
+            if (schedule.LeaseYear == null || schedule.LeaseYear < 1 || schedule.LeaseYear > 6)
+            {
+                continue;
+            }
+
+            var index = schedule.LeaseYear.Value - 1;
+
+            if (numberOfYears.HasValue && schedule.LeaseYear > numberOfYears)
+            {
+                continue;
+            }
+
+            columns[index] = schedule.GrossAmount;
+        }
+
+        return columns;
+    }
+
+    private static IReadOnlyDictionary<int, List<LeasePaymentSchedule>> GroupSchedulesByLease(IEnumerable<LeasePaymentSchedule> schedules)
+    {
+        return schedules
+            .Where(schedule => schedule.LeaseId.HasValue)
+            .GroupBy(schedule => schedule.LeaseId!.Value)
+            .ToDictionary(group => group.Key, group => group.ToList());
+    }
+
+    // GET: api/leases/ifrs16-report
+    [HttpGet("ifrs16-report")]
+    public async Task<ActionResult<IEnumerable<Ifrs16LeaseIndentureSummaryRowDto>>> GetIfrs16LeaseIndentureSummaryReport([FromQuery] Ifrs16ReportFilterDto filter)
+    {
+        var query = _context.Leases
+            .Include(l => l.Branch)
+            .Include(l => l.Lessor)
+            .AsQueryable();
+
+        if (filter.BranchId.HasValue)
+        {
+            query = query.Where(l => l.BranchId == filter.BranchId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.LeaseStatus))
+        {
+            var normalizedLeaseStatus = filter.LeaseStatus.Trim().ToLower();
+            query = query.Where(l => l.LeaseStatus != null && l.LeaseStatus.ToLower() == normalizedLeaseStatus);
+        }
+
+        if (filter.StartDateFrom.HasValue)
+        {
+            query = query.Where(l => l.StartDate != null && l.StartDate.Value >= filter.StartDateFrom.Value);
+        }
+
+        if (filter.StartDateTo.HasValue)
+        {
+            query = query.Where(l => l.StartDate != null && l.StartDate.Value <= filter.StartDateTo.Value);
+        }
+
+        if (filter.EndDateFrom.HasValue)
+        {
+            query = query.Where(l => l.EndDate != null && l.EndDate.Value >= filter.EndDateFrom.Value);
+        }
+
+        if (filter.EndDateTo.HasValue)
+        {
+            query = query.Where(l => l.EndDate != null && l.EndDate.Value <= filter.EndDateTo.Value);
+        }
+
+        var leases = await query
+            .OrderBy(l => l.Branch!.OracleCode)
+            .ThenBy(l => l.LeaseNo)
+            .ToListAsync();
+
+        var leaseIds = leases.Select(lease => lease.LeaseId).ToList();
+        var paymentSchedules = await _context.LeasePaymentSchedules
+            .Where(schedule => schedule.LeaseId.HasValue && leaseIds.Contains(schedule.LeaseId.Value))
+            .OrderBy(schedule => schedule.LeaseId)
+            .ThenBy(schedule => schedule.LeaseYear)
+            .ToListAsync();
+
+        var schedulesByLeaseId = GroupSchedulesByLease(paymentSchedules);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var reportRows = leases.Select(lease =>
+        {
+            schedulesByLeaseId.TryGetValue(lease.LeaseId, out var leaseSchedules);
+            var scheduleRows = leaseSchedules ?? new List<LeasePaymentSchedule>();
+
+            var scheduledColumns = BuildScheduleColumns(scheduleRows, lease.NumberOfYears);
+            var actualColumns = scheduledColumns;
+            var rentAdvancePeriod = lease.RentAdvancePeriod.GetValueOrDefault();
+            decimal? requiredDeductionFromMonthlyRental =
+                rentAdvancePeriod > 0
+                    ? Math.Round(lease.RentAdvance.GetValueOrDefault() / rentAdvancePeriod, 2)
+                    : null;
+
+            var isTerminated = string.Equals(lease.LeaseStatus, "Terminate", StringComparison.OrdinalIgnoreCase);
+
+            int? monthsToRecover = null;
+            int? monthsRecovered = null;
+            int? balanceMonthsToBeRecovered = null;
+            decimal? rentAdvanceRecoveryPerMonth = null;
+            decimal? totalRentAdvanceRecovery = null;
+            decimal? totalOutstandingReceivable = null;
+
+            if (isTerminated && lease.RentAdvancePeriod.HasValue && lease.RentAdvancePeriod.Value > 0)
+            {
+                monthsToRecover = lease.RentAdvancePeriod.Value;
+
+                if (lease.StartDate.HasValue)
+                {
+                    var referenceDate = lease.EndDate.HasValue && lease.EndDate.Value < today
+                        ? lease.EndDate.Value
+                        : today;
+
+                    var elapsed = CashflowService.CalculateElapsedMonths(lease.StartDate.Value, referenceDate);
+                    monthsRecovered = Math.Min(elapsed, lease.RentAdvancePeriod.Value);
+                }
+                else
+                {
+                    monthsRecovered = 0;
+                }
+
+                balanceMonthsToBeRecovered = Math.Max(monthsToRecover.GetValueOrDefault() - monthsRecovered.GetValueOrDefault(), 0);
+
+                if (lease.RentAdvance.HasValue && lease.RentAdvancePeriod.HasValue && lease.RentAdvancePeriod.Value > 0)
+                {
+                    rentAdvanceRecoveryPerMonth = Math.Round(lease.RentAdvance.Value / lease.RentAdvancePeriod.Value, 2);
+                    totalRentAdvanceRecovery = Math.Round(balanceMonthsToBeRecovered.GetValueOrDefault() * rentAdvanceRecoveryPerMonth.GetValueOrDefault(), 2);
+                }
+
+                totalOutstandingReceivable = Math.Round((totalRentAdvanceRecovery.GetValueOrDefault() + lease.RefundableDeposit.GetValueOrDefault()), 2);
+            }
+
+            return new Ifrs16LeaseIndentureSummaryRowDto
+            {
+                LeaseId = lease.LeaseId,
+                OracleCode = lease.Branch?.OracleCode,
+                BranchName = lease.Branch?.BranchName,
+                Lessee = lease.Branch?.Lessee,
+                LessorFullName = lease.Lessor?.FullName,
+                LeaseNo = lease.LeaseNo,
+                Nic = lease.Lessor?.Nic,
+                LessorAddress = lease.Lessor?.Address,
+                Sqft = lease.Sqft,
+                LeasePropertyAddress = lease.LeasePropertyAddress,
+                StartDate = lease.StartDate,
+                EndDate = lease.EndDate,
+                Extensions = lease.Extensions,
+                NumberOfYears = lease.NumberOfYears,
+                Today = today,
+                RemainingPeriodYears = CalculateRemainingPeriodYears(lease.EndDate, today),
+                FirstYearScheduledAmount = scheduledColumns[0],
+                SecondYearScheduledAmount = scheduledColumns[1],
+                ThirdYearScheduledAmount = scheduledColumns[2],
+                FourthYearScheduledAmount = scheduledColumns[3],
+                FifthYearScheduledAmount = scheduledColumns[4],
+                SixthYearScheduledAmount = scheduledColumns[5],
+                FirstYearActualAmount = actualColumns[0],
+                SecondYearActualAmount = actualColumns[1],
+                ThirdYearActualAmount = actualColumns[2],
+                FourthYearActualAmount = actualColumns[3],
+                FifthYearActualAmount = actualColumns[4],
+                SixthYearActualAmount = actualColumns[5],
+                AccountNumber = lease.Lessor?.AccountNumber,
+                BankName = lease.Lessor?.BankName,
+                RentAdvance = lease.RentAdvance,
+                RefundableDeposit = lease.RefundableDeposit,
+                NoticePeriodMonths = lease.NoticePeriodMonths,
+                Remarks = lease.Remarks,
+                RentAdvancePeriod = lease.RentAdvancePeriod,
+                RequiredDeductionFromMonthlyRental = requiredDeductionFromMonthlyRental,
+                AgreementValue = lease.AgreementValue,
+                LeaseStatus = lease.LeaseStatus,
+                MonthsToRecoverRentAdvance = monthsToRecover,
+                MonthsRecovered = monthsRecovered,
+                BalanceMonthsToBeRecovered = balanceMonthsToBeRecovered,
+                RentAdvanceRecoveryPerMonth = rentAdvanceRecoveryPerMonth,
+                TotalRentAdvanceRecovery = totalRentAdvanceRecovery,
+                TotalOutstandingReceivable = totalOutstandingReceivable,
+            };
+        }).ToList();
+
+        return Ok(reportRows);
     }
 
     // GET: api/leases
@@ -146,6 +350,58 @@ public class LeasesController : ControllerBase
         return Ok(result);
     }
 
+    // GET: api/leases/{id}/cashflow-year/{year}
+    [HttpGet("{id}/cashflow-year/{year}")]
+    public async Task<ActionResult<CashflowResponseDto>> GetPaymentCashflowsByYear(int id, int year)
+    {
+        if (year <= 0)
+        {
+            return BadRequest(new { message = "Year must be greater than 0" });
+        }
+
+        var lease = await _context.Leases
+            .Include(l => l.PaymentSchedules)
+            .FirstOrDefaultAsync(l => l.LeaseId == id);
+
+        if (lease == null)
+            return NotFound(new { message = "Lease not found" });
+
+        if (lease.StartDate == null || lease.EndDate == null)
+            return BadRequest(new { message = "Lease start date and end date are required" });
+
+        if (lease.AnnualRate == null)
+            return BadRequest(new { message = "Lease annual rate is required" });
+
+        if (lease.NumberOfYears.GetValueOrDefault() < year)
+        {
+            return BadRequest(new { message = $"Lease only has {lease.NumberOfYears} years. Year {year} does not exist." });
+        }
+
+        var fullResult = _cashflowService.CalculateCashflowSchedule(lease, lease.PaymentSchedules.ToList());
+
+        // Filter cashflows to only the requested year
+        var filteredCashflows = fullResult.Cashflows
+            .Where(cf => cf.LeaseYear == year)
+            .ToList();
+
+        // Recalculate totals for the filtered year
+        var yearTotals = new CashflowTotalsDto
+        {
+            TotalGrossRent = Math.Round(filteredCashflows.Sum(cf => cf.GrossRent), 2),
+            TotalRentAdvanceDeduction = Math.Round(filteredCashflows.Sum(cf => cf.RentAdvanceDeduction), 2),
+            TotalNetCashFlow = Math.Round(filteredCashflows.Sum(cf => cf.NetCashFlow), 2),
+            TotalPresentValue = Math.Round(filteredCashflows.Sum(cf => cf.PresentValue), 2)
+        };
+
+        return Ok(new CashflowResponseDto
+        {
+            Lease = fullResult.Lease,
+            Assumptions = fullResult.Assumptions,
+            Cashflows = filteredCashflows,
+            Totals = yearTotals
+        });
+    }
+
     // GET: api/leases/lessor/{lessorId}
     [HttpGet("lessor/{lessorId}")]
     public async Task<ActionResult<IEnumerable<LeaseDto>>> GetLeasesByLessor(int lessorId)
@@ -190,7 +446,8 @@ public class LeasesController : ControllerBase
                 .OrderBy(schedule => schedule.LeaseYear)
                 .Select((schedule, index) =>
                 {
-                    schedule.LeaseYear = index + 1;
+                    var leaseYear = index + 1;
+                    schedule.LeaseYear = leaseYear;
                     schedule.CreatedAt = DateTime.UtcNow;
                     schedule.UpdatedAt = DateTime.UtcNow;
                     return schedule;
@@ -237,6 +494,14 @@ public class LeasesController : ControllerBase
         if (lease.LessorId != null && !await _context.Lessors.AnyAsync(les => les.LessorId == lease.LessorId))
         {
             return BadRequest(new { message = "Invalid LessorId" });
+        }
+
+        if (
+            string.Equals(existingLease.LeaseStatus, "Terminate", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(lease.LeaseStatus, "Active", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return BadRequest(new { message = "Terminated leases cannot be changed back to Active" });
         }
 
         existingLease.BranchId = lease.BranchId;
