@@ -135,6 +135,10 @@ public class LeaseSimpleDto
     public string? LeaseNo { get; set; }
     public string? LeasePropertyAddress { get; set; }
     public int? Sqft { get; set; }
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? EndDate { get; set; }
+    public string? Extensions { get; set; }
+    public int? NumberOfYears { get; set; }
     public string? RemainingPeriod { get; set; }
     public decimal? RentAdvance { get; set; }
     public int? RentAdvancePeriod { get; set; }

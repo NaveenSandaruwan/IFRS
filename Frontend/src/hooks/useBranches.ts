@@ -24,8 +24,6 @@ export function useBranches() {
             setFetchError(err)
             throw err
         } finally {
-            // Intentional delay: TODO
-            await new Promise((resolve) => setTimeout(resolve, 1000))
             setFetchListLoading(false)
         }
     }
@@ -39,8 +37,6 @@ export function useBranches() {
             setFetchBranchError(err)
             throw err
         } finally {
-            // Intentional delay: TODO
-            await new Promise((resolve) => setTimeout(resolve, 5000))
             setFetchBranchLoading(false)
         }
     }
