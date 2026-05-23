@@ -1,12 +1,14 @@
-import { useEffect, useState, type ReactNode } from "react"
-import { Plus, Building2 } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
 import { PageHeader } from "@/components/ui/page-header"
 import { BranchList } from "@/components/branch-management/branch-list"
 import { BranchDetails } from "@/components/branch-management/branch-details"
+import { BranchEdit } from "@/components/branch-management/branch-edit"
 import type { BranchStatus, Branch } from "@/types/branch"
+import type { CreateBranchInput } from "@/types/branch"
 import { useBranches } from "@/hooks/useBranches"
 import { useToast } from "@/hooks/useToast"
 
@@ -47,7 +49,7 @@ export function BranchManagementPage() {
             setSelectedBranch(null)
         }
     }, [activeTab])
-    
+
     useEffect(() => {
         // If user clicks, editor tab, this will run because selectedbranchId is set. 
         // Then, if error, then toast will also appear.
@@ -74,6 +76,36 @@ export function BranchManagementPage() {
 
         loadBranch()
     }, [selectedBranchId])
+
+    const handleSubmit = async (payload: CreateBranchInput) => {
+        try {
+            if (isEditing && selectedBranchId) {
+                await editBranch(selectedBranchId, { branchId: selectedBranchId, ...payload })
+                addToast({
+                    title: "Branch Updated",
+                    description: `Branch "${payload.branchName}" has been updated successfully.`,
+                    type: "success"
+                })
+            }
+            else {
+                await addBranch(payload)
+                addToast({
+                    title: "Branch Created",
+                    description: `Branch "${payload.branchName}" has been created successfully.`,
+                    type: "success"
+                })
+            }
+            setFormValues(emptyForm)
+            setSelectedBranchId(null)
+        }
+        catch (error) {
+            addToast({
+                title: "Error",
+                description: error instanceof Error ? error.message : "An error occurred while saving the branch.",
+                type: "error"
+            })
+        }
+    }
 
     return (
         <section className="mx-auto w-full max-w-6xl space-y-6">
@@ -124,8 +156,8 @@ export function BranchManagementPage() {
             {activeTab === "list" ? (
                 <BranchList
                     loading={loading}
-                    error={fetchError} 
-                    branchData={branchData} 
+                    error={fetchError}
+                    branchData={branchData}
                     onViewClick={(branchId) => {
                         setSelectedBranchId(branchId)
                         setActiveTab("details")
@@ -147,106 +179,18 @@ export function BranchManagementPage() {
             ) : activeTab === "details" ? (
                 <BranchDetails selectedBranch={selectedBranch} error={fetchBranchError} />
             ) : (
-                <div className="space-y-5 p-1">
-                    <div className="rounded-2xl border p-5">
-                        <div className="flex items-center gap-2 border-b pb-3">
-                            <Building2 className="size-4 text-muted-foreground" />
-                            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                                {isEditing ? "Edit Branch" : "Add Branch"}
-                            </h3>
-                        </div>
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                            <FormField label="Oracle code">
-                                <input
-                                    value={formValues.oracleCode}
-                                    onChange={(event) =>
-                                        setFormValues((prev) => ({
-                                            ...prev,
-                                            oracleCode: event.target.value,
-                                        }))
-                                    }
-                                    placeholder="OR-1001"
-                                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
-                                />
-                            </FormField>
-                            <FormField label="Branch name">
-                                <input
-                                    value={formValues.branchName}
-                                    onChange={(event) =>
-                                        setFormValues((prev) => ({
-                                            ...prev,
-                                            branchName: event.target.value,
-                                        }))
-                                    }
-                                    placeholder="Enter branch name"
-                                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
-                                />
-                            </FormField>
-                            <FormField label="Lessee">
-                                <input
-                                    value={formValues.lessee}
-                                    onChange={(event) =>
-                                        setFormValues((prev) => ({
-                                            ...prev,
-                                            lessee: event.target.value,
-                                        }))
-                                    }
-                                    placeholder="Enter lessee"
-                                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
-                                />
-                            </FormField>
-                            <FormField label="Status">
-                                <select
-                                    value={formValues.status}
-                                    onChange={(event) =>
-                                        setFormValues((prev) => ({
-                                            ...prev,
-                                            status: event.target.value as BranchStatus,
-                                        }))
-                                    }
-                                    className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
-                                >
-                                    <option value="Active">Active</option>
-                                    <option value="Inactive">Inactive</option>
-                                </select>
-                            </FormField>
-                        </div>
-                        <div className="mt-8 flex flex-wrap items-center gap-3">
-                            <Button className="px-4" onClick={() => {
-                                if (isEditing && selectedBranchId) {
-                                    editBranch(selectedBranchId, {
-                                        branchId: selectedBranchId,
-                                        ...formValues,
-                                    })
-                                } else {
-                                    addBranch(formValues)
-                                }
-                                setFormValues(emptyForm)
-                                setActiveTab("list")
-                                setSelectedBranchId(null)
-                            }}>
-                                {isEditing ? "Update Branch" : "Create Branch"}
-                            </Button>
-                            <Button variant="outline" onClick={() => {
-                                setFormValues(emptyForm)
-                                setActiveTab("list")
-                            }}>
-                                Cancel
-                            </Button>
-                        </div>
-                    </div>
-                </div>
+                <BranchEdit
+                    isLoading={loading}
+                    isEditing={isEditing}
+                    initialFormValues={formValues}
+                    onCancel={() => {
+                        setFormValues(emptyForm)
+                        setActiveTab("list")
+                        setSelectedBranchId(null)
+                    }}
+                    onSubmit={handleSubmit}
+                />
             )}
         </section>
-    )
-}
-
-
-function FormField({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <label className="text-sm font-medium text-foreground">
-            {label}
-            {children}
-        </label>
     )
 }

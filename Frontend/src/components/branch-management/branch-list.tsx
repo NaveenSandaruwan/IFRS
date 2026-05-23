@@ -129,6 +129,7 @@ export function BranchList({ loading, error, branchData, onViewClick, onEditClic
                                             <Button
                                                 size="sm"
                                                 variant="outline"
+                                                className="cursor-pointer"
                                                 onClick={() => onViewClick(branch.branchId)}
                                             >
                                                 View
@@ -136,7 +137,7 @@ export function BranchList({ loading, error, branchData, onViewClick, onEditClic
                                             <Button
                                                 size="sm"
                                                 variant="outline"
-                                                className="ml-2"
+                                                className="ml-2 cursor-pointer"
                                                 onClick={() => onEditClick(branch.branchId)}
                                             >
                                                 Edit
