@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Info, ChartNoAxesColumn } from "lucide-react"
+import { Info, ChartNoAxesColumn, Loader2 } from "lucide-react"
 
 import type { Branch, BranchLease } from "@/types/branch"
 import { InfoCard } from "@/components/ui/info-card"
@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils"
 type BranchDetailsProps = {
     selectedBranch: Branch | null
     error: unknown
+    isLoading: boolean
 }
 
-export function BranchDetails({ selectedBranch, error }: BranchDetailsProps) {
+export function BranchDetails({ selectedBranch, error, isLoading }: BranchDetailsProps) {
     const [activeTab, setActiveTab] = useState<"active" | "terminated">("active")
 
     return (
@@ -20,6 +21,13 @@ export function BranchDetails({ selectedBranch, error }: BranchDetailsProps) {
             {error ? (
                 <div className="rounded-xl border border-dashed bg-muted/40 p-10 text-center text-sm text-muted-foreground">
                     An unexpected error occurred while fetching branch details. Please try again later.
+                </div>
+            ) : isLoading ? (
+                <div className="rounded-xl border border-dashed bg-muted/40 p-10 text-center text-sm text-muted-foreground">
+                    <div className="flex items-center gap-3 justify-center">
+                        <Loader2 className="size-4 animate-spin" />
+                        <span>Loading branch details...</span>
+                    </div>
                 </div>
             ) : !selectedBranch ? (
                 <div className="rounded-xl border border-dashed bg-muted/40 p-10 text-center text-sm text-muted-foreground">

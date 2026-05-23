@@ -26,10 +26,10 @@ export function BranchManagementPage() {
     const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null)
     const [formValues, setFormValues] = useState(emptyForm)
 
-    const { loading, fetchError, fetchBranchError, data: branchData, fetchBranch, addBranch, editBranch, resetErrors } = useBranches()
+    const { fetchListLoading, fetchBranchLoading, mutationLoading, fetchError, fetchBranchError, data: branchData, fetchBranch, addBranch, editBranch, resetErrors } = useBranches()
     const { addToast } = useToast()
 
-    const isEditing = Boolean(selectedBranchId && selectedBranch)
+    const isEditing = activeTab === "editor" && selectedBranchId !== null
 
     useEffect(() => {
         if (fetchError) {
@@ -47,13 +47,21 @@ export function BranchManagementPage() {
         if (activeTab === "list") {
             setSelectedBranchId(null)
             setSelectedBranch(null)
+            setFormValues(emptyForm)
+        } else if (activeTab === "editor" && selectedBranchId) {
+            const branch = branchData.find((b) => b.branchId === selectedBranchId)
+            if (branch) {
+                setFormValues({
+                    oracleCode: branch.oracleCode,
+                    branchName: branch.branchName,
+                    lessee: branch.lessee,
+                    status: branch.status,
+                })
+            }
         }
     }, [activeTab])
 
     useEffect(() => {
-        // If user clicks, editor tab, this will run because selectedbranchId is set. 
-        // Then, if error, then toast will also appear.
-
         if (!selectedBranchId) {
             setSelectedBranch(null)
             return
@@ -135,27 +143,12 @@ export function BranchManagementPage() {
                     { value: "editor", label: "Branch Editor" },
                 ]}
                 value={activeTab}
-                onChange={(value) => {
-                    if (value === "editor") {
-                        if (selectedBranch) {
-                            setFormValues({
-                                oracleCode: selectedBranch.oracleCode,
-                                branchName: selectedBranch.branchName,
-                                lessee: selectedBranch.lessee,
-                                status: selectedBranch.status,
-                            })
-                        } else {
-                            setSelectedBranchId(null)
-                            setFormValues(emptyForm)
-                        }
-                    }
-                    setActiveTab(value as "list" | "details" | "editor")
-                }}
+                onChange={(value) => setActiveTab(value as "list" | "details" | "editor")}
             />
 
             {activeTab === "list" ? (
                 <BranchList
-                    loading={loading}
+                    loading={fetchListLoading}
                     error={fetchError}
                     branchData={branchData}
                     onViewClick={(branchId) => {
@@ -177,10 +170,14 @@ export function BranchManagementPage() {
                     }}
                 />
             ) : activeTab === "details" ? (
-                <BranchDetails selectedBranch={selectedBranch} error={fetchBranchError} />
+                <BranchDetails 
+                    selectedBranch={selectedBranch} 
+                    error={fetchBranchError} 
+                    isLoading={fetchBranchLoading}    
+                />
             ) : (
                 <BranchEdit
-                    isLoading={loading}
+                    isLoading={mutationLoading}
                     isEditing={isEditing}
                     initialFormValues={formValues}
                     onCancel={() => {

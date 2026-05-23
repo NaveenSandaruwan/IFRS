@@ -116,7 +116,7 @@ export function BranchEdit({ isLoading, isEditing, initialFormValues, onCancel, 
                         type="submit"
                         disabled={isLoading || !isFormValid}
                     >
-                        {isEditing ? "Update Branch" : "Create Branch"}
+                        {isLoading ? "Saving..." : isEditing ? "Update Branch" : "Create Branch"}
                     </Button>
 
                     <Button
