@@ -13,7 +13,7 @@ import { useBranches } from "@/hooks/useBranches"
 import { useToast } from "@/hooks/useToast"
 
 
-const emptyForm = {
+const emptyForm : CreateBranchInput = {
     oracleCode: "",
     branchName: "",
     lessee: "",

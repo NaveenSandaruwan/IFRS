@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react"
-import { Check, Pencil, Plus, Shield, UserCog, UserPlus, X } from "lucide-react"
+import { Plus, UserCog, UserPlus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
-import { cn } from "@/lib/utils"
-import { getInitials } from "@/lib/user.util"
-import { rolePermissionMatrix, userData } from "@/data/users"
+import { PageHeader } from "@/components/ui/page-header"
+import { UserDetails } from "@/components/user-management/user-details"
 import { type User, type UserRole, type CreateUserInput, USER_ROLES as roleOptions } from "@/types/user"
+import { useUsers } from "@/hooks/useUsers"
+import { useToast } from "@/hooks/useToast"
 
 
 const emptyForm : CreateUserInput = {
@@ -16,14 +17,27 @@ const emptyForm : CreateUserInput = {
     password: "",
 }
 
-
 export function UserManagementPage() {
     const [activeTab, setActiveTab] = useState<"details" | "form">("details")
     const [selectedUser, setSelectedUser] = useState<User | null>(null)
     const [formValues, setFormValues] = useState(emptyForm)
 
+    const { addToast } = useToast()
+    const { data: userData, fetchListError, fetchListLoading } = useUsers()
+
     const isEditing = Boolean(selectedUser)
 
+    useEffect(() => {
+        if (fetchListError) {
+            const message = fetchListError instanceof Error ? fetchListError.message : "Failed to fetch user data."
+            addToast({
+                title: "Unable to Load User Data",
+                description: message,
+                type: "error"
+            })
+        }
+    }, [fetchListError, addToast])
+    
     useEffect(() => {
         if (selectedUser) {
             setFormValues({
@@ -41,24 +55,20 @@ export function UserManagementPage() {
 
     return (
         <section className="mx-auto w-full max-w-6xl space-y-6">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        User Management
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Manage user access, roles, and authentication activity.
-                    </p>
-                </div>
-                <Button
-                    size="lg"
-                    className="px-4 cursor-pointer"
-                    onClick={() => { setSelectedUser(null); setActiveTab("form") }}
-                >
-                    <Plus className="size-4" />
-                    <span>Invite User</span>
-                </Button>
-            </header>
+            <PageHeader
+                title="User Management"
+                description="Manage user access, roles, and authentication activity."
+                actions={
+                    <Button
+                        size="lg"
+                        className="px-4 cursor-pointer"
+                        onClick={() => { setSelectedUser(null); setActiveTab("form") }}
+                    >
+                        <Plus className="size-4" />
+                        <span>Register User</span>
+                    </Button>
+                }
+            />
 
             <HorizontalTabs
                 tabs={[
@@ -75,92 +85,12 @@ export function UserManagementPage() {
             />
 
             {activeTab === "details" ? (
-                <div className="space-y-5 p-1">
-                    <div className="overflow-hidden rounded-xl border">
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full text-sm">
-                                <thead className="border-b bg-muted/90 text-xs uppercase text-muted-foreground">
-                                    <tr>
-                                        <th className="px-4 py-3 text-left">Name</th>
-                                        <th className="px-4 py-3 text-left">Email</th>
-                                        <th className="px-4 py-3 text-left">Role</th>
-                                        <th className="px-4 py-3 text-left">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                    {userData.map((user) => (
-                                        <tr key={user.userId} className="transition-colors hover:bg-muted/50">
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="flex size-9 items-center justify-center rounded-full border bg-muted/60 text-xs font-semibold text-muted-foreground">
-                                                        {getInitials(user.fullName)}
-                                                    </div>
-                                                    <span className="font-medium text-foreground">
-                                                        {user.fullName}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-3 text-muted-foreground">
-                                                {user.email}
-                                            </td>
-                                            <td className="px-4 py-3">{user.role.charAt(0).toUpperCase() + user.role.slice(1)}</td>
-                                            <td className="px-4 py-3">
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="gap-2"
-                                                    onClick={() => {
-                                                        setSelectedUser({ userId: user.userId, fullName: user.fullName, email: user.email, role: user.role })
-                                                    }}
-                                                >
-                                                    <Pencil className="size-3.5" />
-                                                    Edit
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div className="rounded-2xl border p-5">
-                        <div className="flex items-center gap-2 border-b pb-3">
-                            <Shield className="size-4 text-muted-foreground" />
-                            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                                Role Permission Matrix
-                            </h3>
-                        </div>
-                        <div className="mt-4 overflow-x-auto">
-                            <table className="min-w-full text-sm">
-                                <thead className="border-b bg-muted/80 text-xs uppercase text-muted-foreground">
-                                    <tr>
-                                        <th className="px-4 py-3 text-left">Permission</th>
-                                        <th className="px-4 py-3 text-center">Admin</th>
-                                        <th className="px-4 py-3 text-center">User</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                    {rolePermissionMatrix.map((row, index) => (
-                                        <tr
-                                            key={row.permission}
-                                            className={cn(
-                                                "transition-colors",
-                                                index % 2 === 0 ? "bg-muted/50" : "bg-background"
-                                            )}
-                                        >
-                                            <td className="px-4 py-3 font-medium">
-                                                {row.permission}
-                                            </td>
-                                            <PermissionCell enabled={row.admin} />
-                                            <PermissionCell enabled={row.user} />
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+                <UserDetails
+                    isLoading={fetchListLoading}
+                    error={fetchListError}
+                    userData={userData}
+                    onEdit={(user) => setSelectedUser(user)}
+                />
             ) : (
                 <div className="space-y-5 p-1">
                     <div className="rounded-2xl border p-5">
@@ -171,7 +101,7 @@ export function UserManagementPage() {
                                 <UserPlus className="size-4 text-muted-foreground" />
                             )}
                             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                                {isEditing ? "Edit User" : "Invite User"}
+                                {isEditing ? "Edit User" : "Register User"}
                             </h3>
                         </div>
                         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -239,18 +169,5 @@ export function UserManagementPage() {
                 </div>
             )}
         </section>
-    )
-}
-
-
-function PermissionCell({ enabled }: { enabled: boolean }) {
-    return (
-        <td className="px-4 py-3 text-center">
-            {enabled ? (
-                <Check className="mx-auto size-4 text-emerald-500" />
-            ) : (
-                <X className="mx-auto size-4 text-destructive" />
-            )}
-        </td>
     )
 }
