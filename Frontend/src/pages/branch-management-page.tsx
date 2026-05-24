@@ -13,7 +13,7 @@ import { useBranches } from "@/hooks/useBranches"
 import { useToast } from "@/hooks/useToast"
 
 
-const emptyForm = {
+const emptyForm : CreateBranchInput = {
     oracleCode: "",
     branchName: "",
     lessee: "",
@@ -26,7 +26,7 @@ export function BranchManagementPage() {
     const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null)
     const [formValues, setFormValues] = useState(emptyForm)
 
-    const { fetchListLoading, fetchBranchLoading, mutationLoading, fetchError, fetchBranchError, data: branchData, fetchBranch, addBranch, editBranch, resetErrors } = useBranches()
+    const { fetchListLoading, fetchBranchLoading, mutationLoading, fetchError, fetchBranchError, data: branchData, fetchBranch, addBranch, editBranch, resetErrors, refresh } = useBranches()
     const { addToast } = useToast()
 
     const isEditing = activeTab === "editor" && selectedBranchId !== null
@@ -94,8 +94,7 @@ export function BranchManagementPage() {
                     description: `Branch "${payload.branchName}" has been updated successfully.`,
                     type: "success"
                 })
-            }
-            else {
+            } else {
                 await addBranch(payload)
                 addToast({
                     title: "Branch Created",
@@ -105,8 +104,7 @@ export function BranchManagementPage() {
             }
             setFormValues(emptyForm)
             setSelectedBranchId(null)
-        }
-        catch (error) {
+        } catch (error) {
             addToast({
                 title: "Error",
                 description: error instanceof Error ? error.message : "An error occurred while saving the branch.",
@@ -168,6 +166,7 @@ export function BranchManagementPage() {
                         }
                         setActiveTab("editor")
                     }}
+                    onRetry={() => refresh()}
                 />
             ) : activeTab === "details" ? (
                 <BranchDetails 

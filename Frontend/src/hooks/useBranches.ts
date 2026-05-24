@@ -5,6 +5,7 @@ import { getBranches, getBranchById, createBranch, updateBranch, deleteBranch } 
 
 export function useBranches() {
     const [data, setData] = useState<Branch[]>([])
+    
     const [fetchListLoading, setFetchListLoading] = useState(false)
     const [fetchBranchLoading, setFetchBranchLoading] = useState(false)
     const [mutationLoading, setMutationLoading] = useState(false)
@@ -60,7 +61,7 @@ export function useBranches() {
         setMutationLoading(true)
         resetErrors()
         try {
-            const updated = (await updateBranch(id, payload))
+            const updated = await updateBranch(id, payload)
             setData((prev) => prev.map((u) => (u.branchId === id ? updated : u)))
             return updated
         } catch (err) {
@@ -85,14 +86,14 @@ export function useBranches() {
         }
     }
 
-    useEffect(() => {
-        refresh()
-    }, [])
-
     function resetErrors() {
         setMutationError(null)
         setFetchBranchError(null)
     }
+    
+    useEffect(() => {
+        refresh()
+    }, [])
 
     return {  
         data, 

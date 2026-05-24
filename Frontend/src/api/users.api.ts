@@ -1,5 +1,5 @@
 import { apiRequest } from "./client"
-import type { User, CreateUserInput, UpdateUserInput } from "@/types/user"
+import type { User, CreateUserInput, UpdateUserInput, DeleteUserResult } from "@/types/user"
 
 
 export async function getUsers() {
@@ -25,7 +25,7 @@ export async function updateUser(id: number, payload: UpdateUserInput) {
 }
 
 export async function deleteUser(id: number) {
-    return await apiRequest(`/users/${id}`, {
+    return await apiRequest<DeleteUserResult>(`/users/${id}`, {
         method: "DELETE"
     })
 }
