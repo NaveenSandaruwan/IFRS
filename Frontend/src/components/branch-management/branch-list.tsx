@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Loader2, Search } from "lucide-react"
+import { Loader2, Search, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Branch } from "@/types/branch"
 
@@ -12,9 +12,10 @@ type BranchListProps = {
     branchData: Branch[]
     onViewClick: (branchId: number) => void
     onEditClick: (branchId: number) => void
+    onRetry: () => void
 }
 
-export function BranchList({ loading, error, branchData, onViewClick, onEditClick }: BranchListProps) {
+export function BranchList({ loading, error, branchData, onViewClick, onEditClick, onRetry }: BranchListProps) {
     const [searchQuery, setSearchQuery] = useState("")
     const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all")
 
@@ -100,7 +101,17 @@ export function BranchList({ loading, error, branchData, onViewClick, onEditClic
                                 <tr>
                                     <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                                         <div className="flex items-center gap-2 justify-center">
-                                            <span>An unexpected error occurred. Please try again later.</span>
+                                            <span>An unexpected error occurred.
+                                                <Button
+                                                    size="sm"
+                                                    variant="link"
+                                                    className="hover:text-foreground cursor-pointer underline "
+                                                    onClick={onRetry}
+                                                >
+                                                    Retry
+                                                    <RotateCw className="size-3.5" />
+                                                </Button>
+                                            </span>
                                         </div>
                                     </td>
                                 </tr>

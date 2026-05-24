@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import { Pencil, Shield, Check, X, Loader2 } from "lucide-react"
+import { Pencil, Shield, Check, X, Loader2, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getInitials } from "@/lib/user.util"
 import { rolePermissionMatrix } from "@/data/users"
@@ -11,9 +11,10 @@ type UserDetailsProps = {
     error: unknown
     userData: User[]
     onEdit: (user: User | null) => void
+    onRetry: () => void
 }
 
-export function UserDetails({ isLoading, error, userData, onEdit }: UserDetailsProps) {    
+export function UserDetails({ isLoading, error, userData, onEdit, onRetry }: UserDetailsProps) {    
     return (
         <div className="space-y-5 p-1">
             <div className="overflow-hidden rounded-xl border">
@@ -42,7 +43,17 @@ export function UserDetails({ isLoading, error, userData, onEdit }: UserDetailsP
                                 <tr>
                                     <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                                         <div className="flex items-center gap-2 justify-center">
-                                            <span>An unexpected error occurred. Please try again later.</span>
+                                            <span>An unexpected error occurred.
+                                                <Button
+                                                    size="sm"
+                                                    variant="link"
+                                                    className="hover:text-foreground cursor-pointer underline "
+                                                    onClick={onRetry}
+                                                >
+                                                    Retry
+                                                    <RotateCw className="size-3.5" />
+                                                </Button>
+                                            </span>
                                         </div>
                                     </td>
                                 </tr>

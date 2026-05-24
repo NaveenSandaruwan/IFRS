@@ -24,7 +24,7 @@ export function UserManagementPage() {
     const [formValues, setFormValues] = useState(emptyForm)
 
     const { addToast } = useToast()
-    const { data: userData, fetchListError, fetchListLoading, mutationLoading, addUser, editUser } = useUsers()
+    const { data: userData, fetchListError, fetchListLoading, mutationLoading, addUser, editUser, refresh } = useUsers()
 
     const isEditing = Boolean(selectedUser)
 
@@ -117,6 +117,7 @@ export function UserManagementPage() {
                     isLoading={fetchListLoading}
                     error={fetchListError}
                     userData={userData}
+                    onRetry={refresh}
                     onEdit={(user) => setSelectedUser(user)}
                 />
             ) : (
