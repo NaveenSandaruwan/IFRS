@@ -13,7 +13,7 @@ type UserDetailsProps = {
     onEdit: (user: User | null) => void
 }
 
-export function UserDetails({ isLoading, error, userData, onEdit }: UserDetailsProps) {
+export function UserDetails({ isLoading, error, userData, onEdit }: UserDetailsProps) {    
     return (
         <div className="space-y-5 p-1">
             <div className="overflow-hidden rounded-xl border">
@@ -24,13 +24,14 @@ export function UserDetails({ isLoading, error, userData, onEdit }: UserDetailsP
                                 <th className="px-4 py-3 text-left">Name</th>
                                 <th className="px-4 py-3 text-left">Email</th>
                                 <th className="px-4 py-3 text-left">Role</th>
+                                <th className="px-4 py-3 text-left">Registered On</th>
                                 <th className="px-4 py-3 text-left">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y">
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                                         <div className="flex items-center gap-3 justify-center">
                                             <Loader2 className="size-4 animate-spin" />
                                             <span>Loading...</span>
@@ -39,7 +40,7 @@ export function UserDetails({ isLoading, error, userData, onEdit }: UserDetailsP
                                 </tr>
                             ) : error ? (
                                 <tr>
-                                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                                         <div className="flex items-center gap-2 justify-center">
                                             <span>An unexpected error occurred. Please try again later.</span>
                                         </div>
@@ -61,6 +62,12 @@ export function UserDetails({ isLoading, error, userData, onEdit }: UserDetailsP
                                         {user.email}
                                     </td>
                                     <td className="px-4 py-3 capitalize">{user.role}</td>
+                                    <td className="px-4 py-3 text-muted-foreground">
+                                        {user.createdAt ? 
+                                            new Date(user.createdAt).toLocaleDateString(undefined, { 
+                                                year: "numeric", month: "short", day: "numeric",
+                                        }) : "N/A"}
+                                    </td>
                                     <td className="px-4 py-3">
                                         <Button
                                             size="sm"

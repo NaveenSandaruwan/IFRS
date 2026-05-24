@@ -94,8 +94,7 @@ export function BranchManagementPage() {
                     description: `Branch "${payload.branchName}" has been updated successfully.`,
                     type: "success"
                 })
-            }
-            else {
+            } else {
                 await addBranch(payload)
                 addToast({
                     title: "Branch Created",
@@ -105,8 +104,7 @@ export function BranchManagementPage() {
             }
             setFormValues(emptyForm)
             setSelectedBranchId(null)
-        }
-        catch (error) {
+        } catch (error) {
             addToast({
                 title: "Error",
                 description: error instanceof Error ? error.message : "An error occurred while saving the branch.",
