@@ -1,11 +1,20 @@
 using IFRS.Data;
 using IFRS.models;
 using IFRS.services;
+using Hangfire.PostgreSql;
+using IFRS.Notifications.BackgroundJobs;
+using IFRS.Notifications.Helpers;
+using IFRS.Notifications.Hubs;
+using IFRS.Notifications.Interfaces;
+using IFRS.Notifications.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
+using Hangfire;
+using Microsoft.AspNetCore.SignalR;
+
 
 // Disable default claim type mapping so 'sub' stays as 'sub'
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
@@ -25,6 +34,9 @@ else
 }
 
 builder.Services.AddOpenApi();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IUserIdProvider, SignalRUserIdProvider>();
+
 
 // Add DbContext with PostgreSQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
@@ -40,6 +52,10 @@ builder.Services.AddDbContext<IFRSDbContext>(options =>
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CashflowService>();
+builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationRepository, IFRS.Notifications.Repositories.NotificationRepository>();
+builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationService, IFRS.Notifications.Services.NotificationService>();
+builder.Services.AddHangfire(configuration => configuration.UsePostgreSqlStorage(connectionString));
+builder.Services.AddHangfireServer();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -96,6 +112,37 @@ if (!app.Environment.IsEnvironment("IntegrationTesting"))
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<NotificationHub>("/hubs/notifications");
+
+using (var scope = app.Services.CreateScope())
+{
+    var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+
+    recurringJobManager.AddOrUpdate<LeaseExpiryNotificationJob>(
+        "notifications-lease-expiry",
+        job => job.ExecuteAsync(),
+        Cron.Daily);
+
+    recurringJobManager.AddOrUpdate<PaymentReminderJob>(
+        "notifications-payment-reminder",
+        job => job.ExecuteAsync(),
+        Cron.Daily);
+
+    recurringJobManager.AddOrUpdate<ContractRenewalNotificationJob>(
+        "notifications-contract-renewal",
+        job => job.ExecuteAsync(),
+        Cron.Daily);
+
+    recurringJobManager.AddOrUpdate<MissingDocumentJob>(
+        "notifications-missing-document",
+        job => job.ExecuteAsync(),
+        Cron.Daily);
+}
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseHangfireDashboard("/hangfire");
+}
 
 app.Run();
 

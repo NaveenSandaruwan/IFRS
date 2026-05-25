@@ -24,5 +24,7 @@ public class LeasePaymentSchedule
 
     [Column("updated_at")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    [ForeignKey(nameof(LeaseId))]
+    public Lease? Lease { get; set; }
 
 }

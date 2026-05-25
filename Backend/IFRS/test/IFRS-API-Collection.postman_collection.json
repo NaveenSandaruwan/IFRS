@@ -834,6 +834,132 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Notifications",
+      "description": "Authenticated endpoints for the signed-in user's notifications. All requests require a valid access token in the Authorization header.",
+      "item": [
+        {
+          "name": "Get Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Returns a paginated list of the signed-in user's notifications. Supports optional query parameters like pageNumber, pageSize, and isRead.",
+            "url": {
+              "raw": "http://localhost:5217/api/notifications?pageNumber=1&pageSize=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "notifications"],
+              "query": [
+                {
+                  "key": "pageNumber",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Unread Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Returns only unread notifications for the signed-in user. Supports the same paging query parameters as the main list endpoint.",
+            "url": {
+              "raw": "http://localhost:5217/api/notifications/unread?pageNumber=1&pageSize=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "notifications", "unread"],
+              "query": [
+                {
+                  "key": "pageNumber",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark Notification as Read",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Marks a single notification as read by its ID. Returns 404 if the notification does not belong to the signed-in user.",
+            "url": {
+              "raw": "http://localhost:5217/api/notifications/1/read",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "notifications", "1", "read"]
+            }
+          }
+        },
+        {
+          "name": "Mark All Notifications as Read",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Marks all notifications for the signed-in user as read.",
+            "url": {
+              "raw": "http://localhost:5217/api/notifications/read-all",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "notifications", "read-all"]
+            }
+          }
+        },
+        {
+          "name": "Delete Notification",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Deletes a notification by ID if it belongs to the signed-in user.",
+            "url": {
+              "raw": "http://localhost:5217/api/notifications/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "notifications", "1"]
+            }
+          }
+        }
+      ]
     }
   ]
 }

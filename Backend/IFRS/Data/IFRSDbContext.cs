@@ -15,6 +15,7 @@ public class IFRSDbContext : DbContext
     public DbSet<LeasePaymentSchedule> LeasePaymentSchedules { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<Notification> Notifications { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -50,9 +51,11 @@ public class IFRSDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<LeasePaymentSchedule>()
-            .HasOne<Lease>()
+            .HasOne(lps => lps.Lease)
             .WithMany(l => l.PaymentSchedules)
             .HasForeignKey(lps => lps.LeaseId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.ApplyConfiguration(new IFRS.Notifications.Mappings.NotificationConfiguration());
     }
 }
