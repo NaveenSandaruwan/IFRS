@@ -410,7 +410,10 @@ export function LessorManagementPage() {
                     <InfoRow label="NIC" value={detailsSource.nic} />
                     <InfoRow label="Address" value={detailsSource.address} />
                     <InfoRow label="Bank Name" value={detailsSource.bankName} />
-                    <InfoRow label="Account Number" value={detailsSource.accountNumber} />
+                    <InfoRow
+                      label="Account Number"
+                      value={detailsSource.accountNumber}
+                    />
                     <InfoRow label="Bank Code" value={detailsSource.bankCode} />
                   </div>
                 </div>

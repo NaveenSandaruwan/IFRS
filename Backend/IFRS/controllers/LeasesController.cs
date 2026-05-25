@@ -69,7 +69,7 @@ public class LeasesController : ControllerBase
                 Address = lease.Lessor.Address,
                 BankName = lease.Lessor.BankName,
                 AccountNumber = lease.Lessor.AccountNumber,
-                BankCode = lease.Lessor.BankCode,
+                    BankCode = lease.Lessor.BankCode,
                 CreatedAt = lease.Lessor.CreatedAt,
                 UpdatedAt = lease.Lessor.UpdatedAt
             } : null,

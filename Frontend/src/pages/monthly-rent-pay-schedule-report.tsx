@@ -442,13 +442,13 @@ export function MonthlyRentPayScheduleReport() {
             <tbody className="divide-y">
               {loading ? (
                 <tr>
-                  <td colSpan={13} className="px-4 py-6 text-center text-muted-foreground">
+                    <td colSpan={13} className="px-4 py-6 text-center text-muted-foreground">
                     Loading monthly rent pay schedule...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="px-4 py-6 text-center text-muted-foreground">
+                    <td colSpan={13} className="px-4 py-6 text-center text-muted-foreground">
                     No monthly rent payment records found for the selected filters.
                   </td>
                 </tr>
