@@ -58,13 +58,24 @@ export function useBranches() {
     }
 
     async function editBranch(id: number, payload: UpdateBranchInput) {
-        const update_payload = {
-            branchId: id,
-            branchName: payload.branchName,
-            oracleCode: payload.oracleCode,
-            branchCode: payload.branchCode,
-            lessee: payload.lessee,
-            status: payload.status
+        setMutationLoading(true)
+        resetErrors()
+        try {
+            const updated = await updateBranch(id, {
+                branchId: id,
+                branchName: payload.branchName,
+                oracleCode: payload.oracleCode,
+                branchCode: payload.branchCode,
+                lessee: payload.lessee,
+                status: payload.status,
+            })
+            setData((prev) => prev.map((branch) => (branch.branchId === id ? updated : branch)))
+            return updated
+        } catch (err) {
+            setMutationError(err)
+            throw err
+        } finally {
+            setMutationLoading(false)
         }
     }
 
