@@ -29,12 +29,12 @@ public class LeaseDto
     public DateTime UpdatedAt { get; set; }
     
     // Non-circular navigation properties
-    public BranchDto? Branch { get; set; }
+    public LeaseBranchDto? Branch { get; set; }
     public LessorDto? Lessor { get; set; }
     public ICollection<LeasePaymentScheduleDto> PaymentSchedules { get; set; } = new List<LeasePaymentScheduleDto>();
 }
 
-public class BranchDto
+public class LeaseBranchDto
 {
     public int BranchId { get; set; }
     public string? OracleCode { get; set; }

@@ -50,7 +50,7 @@ public class LeasesController : ControllerBase
             OutstandingReceivableFromLessor = _cashflowService.CalculateOutstandingReceivable(lease),
             CreatedAt = lease.CreatedAt,
             UpdatedAt = lease.UpdatedAt,
-            Branch = lease.Branch != null ? new BranchDto
+            Branch = lease.Branch != null ? new LeaseBranchDto
             {
                 BranchId = lease.Branch.BranchId,
                 OracleCode = lease.Branch.OracleCode,
