@@ -10,6 +10,7 @@ export type Ifrs16ReportFilters = {
 export type Ifrs16LeaseIndentureSummaryRow = {
   leaseId: number
   oracleCode: string | null
+  branchCode: string | null
   branchName: string | null
   lessee: string | null
   lessorFullName: string | null
@@ -38,6 +39,7 @@ export type Ifrs16LeaseIndentureSummaryRow = {
   sixthYearActualAmount: number | null
   accountNumber: string | null
   bankName: string | null
+  utilityBill: number | null
   rentAdvance: number | null
   refundableDeposit: number | null
   noticePeriodMonths: number | null

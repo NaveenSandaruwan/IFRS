@@ -29,6 +29,7 @@ const emptyForm: LessorFormValues = {
   address: "",
   bankName: "",
   accountNumber: "",
+  bankCode: "",
 };
 
 export function LessorManagementPage() {
@@ -201,6 +202,7 @@ export function LessorManagementPage() {
       address: lessor.address ?? "",
       bankName: lessor.bankName ?? "",
       accountNumber: lessor.accountNumber ?? "",
+      bankCode: lessor.bankCode ?? "",
     });
     setActiveTab("editor");
   }
@@ -408,10 +410,8 @@ export function LessorManagementPage() {
                     <InfoRow label="NIC" value={detailsSource.nic} />
                     <InfoRow label="Address" value={detailsSource.address} />
                     <InfoRow label="Bank Name" value={detailsSource.bankName} />
-                    <InfoRow
-                      label="Account Number"
-                      value={detailsSource.accountNumber}
-                    />
+                    <InfoRow label="Account Number" value={detailsSource.accountNumber} />
+                    <InfoRow label="Bank Code" value={detailsSource.bankCode} />
                   </div>
                 </div>
                 <div className="rounded-2xl border p-5">
@@ -577,6 +577,19 @@ export function LessorManagementPage() {
                     }))
                   }
                   placeholder="98765432"
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+                />
+              </FormField>
+              <FormField label="Bank code">
+                <input
+                  value={formValues.bankCode}
+                  onChange={(event) =>
+                    setFormValues((current) => ({
+                      ...current,
+                      bankCode: event.target.value,
+                    }))
+                  }
+                  placeholder="BOC"
                   className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
                 />
               </FormField>

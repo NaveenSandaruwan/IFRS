@@ -33,6 +33,11 @@ namespace IFRS.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("BranchId"));
 
+                    b.Property<string>("BranchCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("branch_code");
+
                     b.Property<string>("BranchName")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
@@ -223,6 +228,11 @@ namespace IFRS.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("account_number");
+
+                    b.Property<string>("BankCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bank_code");
 
                     b.Property<string>("Address")
                         .HasColumnType("text")

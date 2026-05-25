@@ -50,10 +50,11 @@ public class LeasesController : ControllerBase
             OutstandingReceivableFromLessor = _cashflowService.CalculateOutstandingReceivable(lease),
             CreatedAt = lease.CreatedAt,
             UpdatedAt = lease.UpdatedAt,
-            Branch = lease.Branch != null ? new BranchDto
+            Branch = lease.Branch != null ? new LeaseBranchDto
             {
                 BranchId = lease.Branch.BranchId,
                 OracleCode = lease.Branch.OracleCode,
+                BranchCode = lease.Branch.BranchCode,
                 BranchName = lease.Branch.BranchName,
                 Lessee = lease.Branch.Lessee,
                 Status = lease.Branch.Status,
@@ -68,6 +69,7 @@ public class LeasesController : ControllerBase
                 Address = lease.Lessor.Address,
                 BankName = lease.Lessor.BankName,
                 AccountNumber = lease.Lessor.AccountNumber,
+                BankCode = lease.Lessor.BankCode,
                 CreatedAt = lease.Lessor.CreatedAt,
                 UpdatedAt = lease.Lessor.UpdatedAt
             } : null,
@@ -236,6 +238,7 @@ public class LeasesController : ControllerBase
             {
                 LeaseId = lease.LeaseId,
                 OracleCode = lease.Branch?.OracleCode,
+                BranchCode = lease.Branch?.BranchCode,
                 BranchName = lease.Branch?.BranchName,
                 Lessee = lease.Branch?.Lessee,
                 LessorFullName = lease.Lessor?.FullName,
