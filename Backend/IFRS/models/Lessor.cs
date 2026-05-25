@@ -29,6 +29,10 @@ public class Lessor
     [StringLength(100)]
     public string? AccountNumber { get; set; }
 
+    [Column("bank_code")]
+    [StringLength(100)]
+    public string? BankCode { get; set; }
+
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

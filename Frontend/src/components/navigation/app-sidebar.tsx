@@ -12,7 +12,8 @@ import {
   Settings,
   ShieldCogCorner,
   BellDot,
-  LogOut
+  LogOut,
+  UserCircle2
 } from "lucide-react"
 import { Link } from "react-router-dom"
 
@@ -50,6 +51,7 @@ const sidebarGroups: SidebarGroup[] = [
   {
     label: "SYSTEM",
     items: [
+      { label: "My Profile", to: "/profile", icon: UserCircle2 },
       { label: "Notifications", to: "/notifications", icon: BellDot },
       { label: "Audit & History", to: "/audit-history", icon: ShieldCogCorner },
       { label: "User Management", to: "/user-management", icon: Users },

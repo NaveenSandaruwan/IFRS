@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
-import { Download, FileSpreadsheet, Filter, Search } from "lucide-react"
+import { Download, Filter, Search } from "lucide-react"
 
 import { getBranches } from "@/api/branches.api"
 import { getIfrs16LeaseIndentureSummaryReport } from "@/api/ifrs16-report.api"
-import { getLeasePaymentCashflows } from "@/api/leases.api"
+import { getLeaseById, getLeasePaymentCashflows } from "@/api/leases.api"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/useToast"
 import type { Branch } from "@/types/branch"
@@ -11,8 +11,6 @@ import type {
   Ifrs16LeaseIndentureSummaryRow,
   Ifrs16ReportFilters,
 } from "@/types/ifrs16-report"
-
-type ReportView = "summary-of-lease-indentures"
 
 type FilterState = {
   branchId: string
@@ -46,9 +44,6 @@ const emptyFilters: FilterState = {
 export function Ifrs16ReportingPage() {
   const { addToast } = useToast()
 
-  const [activeView, setActiveView] = useState<ReportView>(
-    "summary-of-lease-indentures",
-  )
   const [filters, setFilters] = useState<FilterState>(emptyFilters)
   const [appliedFilters, setAppliedFilters] = useState<FilterState>(emptyFilters)
   const [rows, setRows] = useState<Ifrs16LeaseIndentureSummaryRow[]>([])
@@ -88,10 +83,6 @@ export function Ifrs16ReportingPage() {
     let isActive = true
 
     async function loadReportData() {
-      if (activeView !== "summary-of-lease-indentures") {
-        return
-      }
-
       setLoading(true)
       setError(null)
 
@@ -108,19 +99,17 @@ export function Ifrs16ReportingPage() {
             const enriched = await Promise.all(
               result.map(async (row) => {
                 try {
+                  const lease = await getLeaseById(row.leaseId)
                   const cf = await getLeasePaymentCashflows(row.leaseId)
-                  const cashflows = cf?.cashflows ?? cf?.Cashflows ?? []
-                  const leaseInfo = cf?.lease ?? cf?.Lease
+                  const cashflows = cf?.cashflows ?? []
+                  const leaseInfo = cf?.lease
 
-                  const rentAdvance = Number(
-                    leaseInfo?.rentAdvance ?? leaseInfo?.RentAdvance ?? 0,
-                  )
-                  const rentAdvancePeriod = Number(
-                    leaseInfo?.rentAdvancePeriod ?? leaseInfo?.RentAdvancePeriod ?? 0,
-                  )
+                  const rentAdvance = Number(leaseInfo?.rentAdvance ?? 0)
+                  const rentAdvancePeriod = Number(leaseInfo?.rentAdvancePeriod ?? 0)
                   const refundableDeposit = Number(row.refundableDeposit ?? 0)
 
                   const scheduledForYear = (year: number) => {
+                    if (row.numberOfYears != null && year > row.numberOfYears) return null
                     const match = cashflows.find(
                       (c: any) => (c.leaseYear ?? c.LeaseYear) === year,
                     )
@@ -128,11 +117,12 @@ export function Ifrs16ReportingPage() {
                       return null
                     }
 
-                    const monthly = Number(match.grossRent ?? match.GrossRent ?? 0)
+                    const monthly = Number(match.grossRent ?? 0)
                     return Math.round(monthly * 100) / 100
                   }
 
                   const actualForYear = (year: number) => {
+                    if (row.numberOfYears != null && year > row.numberOfYears) return null
                     const match = cashflows.find(
                       (c: any) => (c.leaseYear ?? c.LeaseYear) === year,
                     )
@@ -140,7 +130,7 @@ export function Ifrs16ReportingPage() {
                       return null
                     }
 
-                    const monthly = Number(match.netCashFlow ?? match.NetCashFlow ?? 0)
+                    const monthly = Number(match.netCashFlow ?? 0)
                     return Math.round(monthly * 100) / 100
                   }
 
@@ -179,6 +169,7 @@ export function Ifrs16ReportingPage() {
 
                   return {
                     ...row,
+                    utilityBill: lease?.utilityBill ?? row.utilityBill ?? null,
                     firstYearScheduledAmount: scheduledForYear(1),
                     secondYearScheduledAmount: scheduledForYear(2),
                     thirdYearScheduledAmount: scheduledForYear(3),
@@ -247,7 +238,7 @@ export function Ifrs16ReportingPage() {
     return () => {
       isActive = false
     }
-  }, [activeView, addToast, appliedFilters])
+  }, [addToast, appliedFilters])
 
   function applyFilters() {
     setAppliedFilters(filters)
@@ -270,6 +261,7 @@ export function Ifrs16ReportingPage() {
 
     const headers = [
       "Oracle Code",
+      "Branch Code",
       "Branch Name",
       "Lessee",
       "Lessor Full Name",
@@ -298,6 +290,7 @@ export function Ifrs16ReportingPage() {
       "Actual 6th Year",
       "Account #",
       "Bank",
+      "Utility Bill Payments",
       "Rent Advance",
       "Refundable Deposit",
       "Notice Period Months",
@@ -316,6 +309,7 @@ export function Ifrs16ReportingPage() {
     const lines = rows.map((row) => {
       return [
         row.oracleCode,
+        row.branchCode,
         row.branchName,
         row.lessee,
         row.lessorFullName,
@@ -344,6 +338,7 @@ export function Ifrs16ReportingPage() {
         row.sixthYearActualAmount,
         row.accountNumber,
         row.bankName,
+        row.utilityBill,
         row.rentAdvance,
         row.refundableDeposit,
         row.noticePeriodMonths,
@@ -414,24 +409,6 @@ export function Ifrs16ReportingPage() {
           Export to Excel
         </Button>
       </header>
-
-      <div className="rounded-xl border bg-card p-4">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Report Options
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant={
-              activeView === "summary-of-lease-indentures" ? "default" : "outline"
-            }
-            className="cursor-pointer"
-            onClick={() => setActiveView("summary-of-lease-indentures")}
-          >
-            <FileSpreadsheet className="size-4" />
-            Summary of Lease Indentures
-          </Button>
-        </div>
-      </div>
 
       <div className="rounded-xl border bg-card p-4">
         <div className="mb-4 flex items-center gap-2 text-sm font-medium">
@@ -566,12 +543,13 @@ export function Ifrs16ReportingPage() {
 
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
-          <table className="min-w-[2600px] text-sm">
+          <table className="min-w-[2700px] text-sm">
             <thead className="bg-muted/80 text-xs uppercase text-muted-foreground">
               <tr>
                 <th rowSpan={2} className="sticky left-0 z-10 border-b bg-muted/90 px-3 py-3 text-left">
                   Oracle Code
                 </th>
+                <th rowSpan={2} className="border-b px-3 py-3 text-left">Branch Code</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Branch Name</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Lessee</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Lessor Full Name</th>
@@ -594,6 +572,7 @@ export function Ifrs16ReportingPage() {
                 </th>
                 <th rowSpan={2} className="border-b border-l px-3 py-3 text-left">Account #</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Bank</th>
+                <th rowSpan={2} className="border-b px-3 py-3 text-left">Utility Bill Payments</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Rent Advance</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Refundable Deposit</th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Notice Period Months</th>
@@ -634,7 +613,7 @@ export function Ifrs16ReportingPage() {
               {loading ? (
                 <tr>
                   <td
-                    colSpan={showTerminationColumns ? 42 : 36}
+                    colSpan={showTerminationColumns ? 43 : 37}
                     className="px-4 py-6 text-center text-muted-foreground"
                   >
                     Loading report data...
@@ -643,7 +622,7 @@ export function Ifrs16ReportingPage() {
               ) : rows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={showTerminationColumns ? 42 : 36}
+                    colSpan={showTerminationColumns ? 43 : 37}
                     className="px-4 py-6 text-center text-muted-foreground"
                   >
                     No lease records found for the selected filters.
@@ -655,6 +634,7 @@ export function Ifrs16ReportingPage() {
                     <td className="sticky left-0 z-10 bg-card px-3 py-2 font-medium">
                       {displayValue(row.oracleCode)}
                     </td>
+                    <td className="px-3 py-2">{displayValue(row.branchCode)}</td>
                     <td className="px-3 py-2">{displayValue(row.branchName)}</td>
                     <td className="px-3 py-2">{displayValue(row.lessee)}</td>
                     <td className="px-3 py-2">{displayValue(row.lessorFullName)}</td>
@@ -709,6 +689,9 @@ export function Ifrs16ReportingPage() {
                     </td>
                     <td className="border-l px-3 py-2">{displayValue(row.accountNumber)}</td>
                     <td className="px-3 py-2">{displayValue(row.bankName)}</td>
+                    <td className="px-3 py-2">
+                      {displayValue(formatCurrency(row.utilityBill))}
+                    </td>
                     <td className="px-3 py-2">
                       {displayValue(formatCurrency(row.rentAdvance))}
                     </td>

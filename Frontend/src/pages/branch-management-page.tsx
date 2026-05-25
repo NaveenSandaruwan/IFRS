@@ -7,14 +7,14 @@ import { PageHeader } from "@/components/ui/page-header"
 import { BranchList } from "@/components/branch-management/branch-list"
 import { BranchDetails } from "@/components/branch-management/branch-details"
 import { BranchEdit } from "@/components/branch-management/branch-edit"
-import type { BranchStatus, Branch } from "@/types/branch"
-import type { CreateBranchInput } from "@/types/branch"
+import type { Branch, BranchStatus, CreateBranchInput } from "@/types/branch"
 import { useBranches } from "@/hooks/useBranches"
 import { useToast } from "@/hooks/useToast"
 
 
 const emptyForm : CreateBranchInput = {
     oracleCode: "",
+    branchCode: "",
     branchName: "",
     lessee: "",
     status: "Active" as BranchStatus,
@@ -24,7 +24,7 @@ export function BranchManagementPage() {
     const [activeTab, setActiveTab] = useState<"list" | "details" | "editor">("list")
     const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null)
     const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null)
-    const [formValues, setFormValues] = useState(emptyForm)
+    const [formValues, setFormValues] = useState<CreateBranchInput>(emptyForm)
 
     const { fetchListLoading, fetchBranchLoading, mutationLoading, fetchError, fetchBranchError, data: branchData, fetchBranch, addBranch, editBranch, resetErrors, refresh } = useBranches()
     const { addToast } = useToast()
@@ -37,7 +37,7 @@ export function BranchManagementPage() {
             addToast({
                 title: "Unable to Load Branch Data",
                 description: message,
-                type: "error"
+                type: "error",
             })
         }
     }, [fetchError, addToast])
@@ -53,6 +53,7 @@ export function BranchManagementPage() {
             if (branch) {
                 setFormValues({
                     oracleCode: branch.oracleCode,
+                    branchCode: branch.branchCode,
                     branchName: branch.branchName,
                     lessee: branch.lessee,
                     status: branch.status,
@@ -77,7 +78,7 @@ export function BranchManagementPage() {
                 addToast({
                     title: "Unable to Load Branch Details",
                     description: error instanceof Error ? error.message : "Failed to fetch branch details.",
-                    type: "error"
+                    type: "error",
                 })
             }
         }
@@ -92,23 +93,23 @@ export function BranchManagementPage() {
                 addToast({
                     title: "Branch Updated",
                     description: `Branch "${payload.branchName}" has been updated successfully.`,
-                    type: "success"
+                    type: "success",
                 })
             } else {
                 await addBranch(payload)
                 addToast({
                     title: "Branch Created",
                     description: `Branch "${payload.branchName}" has been created successfully.`,
-                    type: "success"
+                    type: "success",
                 })
             }
             setFormValues(emptyForm)
             setSelectedBranchId(null)
         } catch (error) {
             addToast({
-                title: "Error",
-                description: error instanceof Error ? error.message : "An error occurred while saving the branch.",
-                type: "error"
+                title: "Unable to Save Branch",
+                description: error instanceof Error ? error.message : "An unexpected error occurred while saving the branch.",
+                type: "error",
             })
         }
     }
@@ -159,6 +160,7 @@ export function BranchManagementPage() {
                         if (branch) {
                             setFormValues({
                                 oracleCode: branch.oracleCode,
+                                branchCode: branch.branchCode,
                                 branchName: branch.branchName,
                                 lessee: branch.lessee,
                                 status: branch.status,
@@ -169,10 +171,10 @@ export function BranchManagementPage() {
                     onRetry={() => refresh()}
                 />
             ) : activeTab === "details" ? (
-                <BranchDetails 
-                    selectedBranch={selectedBranch} 
-                    error={fetchBranchError} 
-                    isLoading={fetchBranchLoading}    
+                <BranchDetails
+                    selectedBranch={selectedBranch}
+                    error={fetchBranchError}
+                    isLoading={fetchBranchLoading}
                 />
             ) : (
                 <BranchEdit

@@ -54,6 +54,7 @@ const getReportMock = vi.fn(async () => [
     sixthYearActualAmount: null,
     accountNumber: "111222333",
     bankName: "Test Bank",
+    utilityBill: 250,
     rentAdvance: 1200,
     refundableDeposit: 500,
     noticePeriodMonths: 3,
@@ -80,7 +81,7 @@ vi.mock("@/api/ifrs16-report.api", () => ({
 }))
 
 vi.mock("@/api/leases.api", () => ({
-  getLeasePaymentCashflows: async (id: number) => ({
+  getLeasePaymentCashflows: async (_id: number) => ({
     cashflows: [
       { leaseYear: 1, netCashFlow: 900 },
       { leaseYear: 2, netCashFlow: 1900 },
@@ -100,7 +101,6 @@ describe("Ifrs16ReportingPage", () => {
       expect(getReportMock).toHaveBeenCalledTimes(1)
     })
 
-    expect(screen.getByText("Summary of Lease Indentures")).toBeInTheDocument()
     expect(screen.getByText("LEASE-001")).toBeInTheDocument()
     expect(screen.getByText("Lessor A")).toBeInTheDocument()
     expect(screen.getByText("Main Branch")).toBeInTheDocument()

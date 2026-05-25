@@ -84,6 +84,7 @@ public class LessorsController : ControllerBase
         existingLessor.Address = lessor.Address;
         existingLessor.BankName = lessor.BankName;
         existingLessor.AccountNumber = lessor.AccountNumber;
+        existingLessor.BankCode = lessor.BankCode;
         existingLessor.UpdatedAt = DateTime.UtcNow;
 
         _context.Lessors.Update(existingLessor);
@@ -112,6 +113,15 @@ public class LessorsController : ControllerBase
         return Ok(new { message = "Lessor deleted successfully" });
     }
 
+    // GET: api/lessors/{id}/bank-code
+    [HttpGet("{id}/bank-code")]
+    public async Task<ActionResult> GetBankCode(int id)
+    {
+        var lessor = await _context.Lessors.FindAsync(id);
+        if (lessor == null) return NotFound(new { message = "Lessor not found" });
+        return Ok(new { lessorId = lessor.LessorId, bankCode = lessor.BankCode });
+    }
+
     private static LessorDto MapToLessorDto(Lessor lessor)
     {
         return new LessorDto
@@ -122,6 +132,7 @@ public class LessorsController : ControllerBase
             Address = lessor.Address,
             BankName = lessor.BankName,
             AccountNumber = lessor.AccountNumber,
+            BankCode = lessor.BankCode,
             CreatedAt = lessor.CreatedAt,
             UpdatedAt = lessor.UpdatedAt,
         };
@@ -137,6 +148,7 @@ public class LessorsController : ControllerBase
             Address = lessor.Address,
             BankName = lessor.BankName,
             AccountNumber = lessor.AccountNumber,
+            BankCode = lessor.BankCode,
             CreatedAt = lessor.CreatedAt,
             UpdatedAt = lessor.UpdatedAt,
             Leases = lessor.Leases.Select(lease => new LeaseSimpleDto
