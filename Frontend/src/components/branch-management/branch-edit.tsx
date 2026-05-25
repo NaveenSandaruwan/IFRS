@@ -22,10 +22,12 @@ export function BranchEdit({ isLoading, isEditing, initialFormValues, onCancel, 
 
     const isFormValid =
         formValues.oracleCode.trim() !== "" &&
+        formValues.branchCode.trim() !== "" &&
         formValues.branchName.trim() !== "" &&
         formValues.lessee.trim() !== "" &&
         (isEditing ? (
             formValues.oracleCode !== initialFormValues.oracleCode ||
+            formValues.branchCode !== initialFormValues.branchCode ||
             formValues.branchName !== initialFormValues.branchName ||
             formValues.lessee !== initialFormValues.lessee ||
             formValues.status !== initialFormValues.status
@@ -36,6 +38,7 @@ export function BranchEdit({ isLoading, isEditing, initialFormValues, onCancel, 
 
         const trimmedValues: CreateBranchInput = {
             oracleCode: formValues.oracleCode.trim(),
+            branchCode: formValues.branchCode.trim(),
             branchName: formValues.branchName.trim(),
             lessee: formValues.lessee.trim(),
             status: formValues.status,
@@ -67,6 +70,18 @@ export function BranchEdit({ isLoading, isEditing, initialFormValues, onCancel, 
                             value={formValues.oracleCode}
                             onChange={(event) => setFormValues((prev) => ({ ...prev, oracleCode: event.target.value }))}
                             placeholder="OR-1001"
+                            className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+                        />
+                    </label>
+
+                    <label htmlFor="branch-code" className="text-sm font-medium text-foreground">
+                        Branch Code
+                        <input
+                            id="branch-code"
+                            name="branchCode"
+                            value={formValues.branchCode}
+                            onChange={(event) => setFormValues((prev) => ({ ...prev, branchCode: event.target.value }))}
+                            placeholder="BR-001"
                             className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
                         />
                     </label>
