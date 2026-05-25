@@ -22,7 +22,6 @@ export type UpdateUserInput = {
     role: UserRole
 }
 
-export type UpdateUserResult = {
+export type DeleteUserResult = {
     message: string
-    data: User
 }
