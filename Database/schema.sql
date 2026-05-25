@@ -15,6 +15,7 @@ CREATE TABLE LESSOR (
   address TEXT,
   bank_name VARCHAR(255),
   account_number VARCHAR(100),
+  bank_code VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
