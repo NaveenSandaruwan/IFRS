@@ -1,50 +1,113 @@
 import { useEffect, useState } from "react"
-import type { CreateUserInput, User } from "@/types/user"
-import { getUsers, createUser, updateUser, deleteUser } from "@/api/users.api"
+import type { CreateUserInput, User, UpdateUserInput } from "@/types/user"
+import { getUsers, createUser, updateUser, deleteUser, getUserById } from "@/api/users.api"
+
 
 export function useUsers() {
     const [data, setData] = useState<User[]>([])
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState<unknown>(null)
+    
+    const [fetchListLoading, setFetchListLoading] = useState(false)
+    const [fetchUserLoading, setFetchUserLoading] = useState(false)
+    const [mutationLoading, setMutationLoading] = useState(false)
+    
+    const [fetchListError, setFetchListError] = useState<unknown>(null)
+    const [fetchUserError, setFetchUserError] = useState<unknown>(null)
+    const [mutationError, setMutationError] = useState<unknown>(null)
 
     async function refresh() {
-        setLoading(true)
-        setError(null)
+        setFetchListLoading(true)
+        resetErrors()
+        setFetchListError(null)
         try {
             const users = await getUsers()
             setData(users)
         } catch (err) {
-            setError(err)
+            setFetchListError(err)
+            throw err
         } finally {
-            setLoading(false)
+            setFetchListLoading(false)
+        }
+    }
+
+    async function fetchUser(id: number) {
+        setFetchUserLoading(true)
+        resetErrors()
+        try {
+            return await getUserById(id)
+        } catch (err) {
+            setFetchUserError(err)
+            throw err
+        } finally {
+            setFetchUserLoading(false)
         }
     }
 
     async function addUser(payload: CreateUserInput) {
-        const created = await createUser(payload)
-        setData((prev) => [...prev, created])
-        return created
+        setMutationLoading(true)
+        resetErrors()
+        try {
+            const created = await createUser(payload)
+            setData((prev) => [...prev, created])
+            return created
+        } catch (err) {
+            setMutationError(err)
+            throw err
+        } finally {
+            setMutationLoading(false)
+        }
     }
 
-    async function editUser(id: number, payload: CreateUserInput) {
-        const update_payload = {
-            fullName: payload.fullName,
-            email: payload.email,
-            role: payload.role
+    async function editUser(id: number, payload: UpdateUserInput) {
+        setMutationLoading(true)
+        resetErrors()
+        try {
+            const updated = await updateUser(id, payload)
+            setData((prev) => prev.map((u) => (u.userId === id ? updated : u)))
+            return updated
+        } catch (err) {
+            setMutationError(err)
+            throw err
+        } finally {
+            setMutationLoading(false)
         }
-        const updated = await updateUser(id, update_payload)
-        setData((prev) => prev.map((u) => (u.userId === id ? updated : u)))
-        return updated
     }
 
     async function removeUser(id: number) {
-        await deleteUser(id)
-        setData((prev) => prev.filter((u) => u.userId !== id))
+        setMutationLoading(true)
+        resetErrors()
+        try {
+            await deleteUser(id)
+            setData((prev) => prev.filter((u) => u.userId !== id))
+        } catch (err) {
+            setMutationError(err)
+            throw err
+        } finally {
+            setMutationLoading(false)
+        }
+    }
+
+    function resetErrors() {
+        setMutationError(null)
+        setFetchUserError(null)
     }
 
     useEffect(() => {
         refresh()
     }, [])
 
-    return {  data, loading, error, refresh, addUser, editUser, removeUser }
+    return {  
+        data, 
+        fetchListLoading,
+        fetchUserLoading, 
+        mutationLoading, 
+        fetchListError, 
+        fetchUserError,
+        mutationError, 
+        refresh,
+        fetchUser,
+        addUser, 
+        editUser, 
+        removeUser,
+        resetErrors
+    }
 }

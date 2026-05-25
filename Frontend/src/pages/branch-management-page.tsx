@@ -1,26 +1,27 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react"
-import {
-    Search,
-    Plus,
-    Info,
-    ChartNoAxesColumn,
-    Building2,
-} from "lucide-react"
+import { useEffect, useState } from "react"
+import { Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
 import { PageHeader } from "@/components/ui/page-header"
-import { type BranchLease, type BranchStatus } from "@/types/branch"
-// import { branchData } from "@/data/branches"
-import { cn } from "@/lib/utils"
+import { BranchList } from "@/components/branch-management/branch-list"
+import { BranchDetails } from "@/components/branch-management/branch-details"
+import { BranchEdit } from "@/components/branch-management/branch-edit"
+import type { BranchStatus, Branch } from "@/types/branch"
+import type { CreateBranchInput } from "@/types/branch"
 import { useBranches } from "@/hooks/useBranches"
+import { useToast } from "@/hooks/useToast"
 
+
+const emptyForm : CreateBranchInput = {
+    oracleCode: "",
+    branchName: "",
+    lessee: "",
+    status: "Active" as BranchStatus,
+}
 
 export function BranchManagementPage() {
     const [activeTab, setActiveTab] = useState<"list" | "details" | "editor">("list")
-    const [detailsTab, setDetailsTab] = useState<"active" | "historical">("active")
-    const [searchQuery, setSearchQuery] = useState("")
-    const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all")
     const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null)
 
     const { data: branchData, refresh: refreshBranches, addBranch, editBranch } = useBranches()
@@ -35,24 +36,41 @@ export function BranchManagementPage() {
         status: "Active" as BranchStatus,
     }
     const [formValues, setFormValues] = useState(emptyForm)
-    const isEditing = Boolean(selectedBranchId && selectedBranch)
 
+    const { fetchListLoading, fetchBranchLoading, mutationLoading, fetchError, fetchBranchError, data: branchData, fetchBranch, addBranch, editBranch, resetErrors, refresh } = useBranches()
+    const { addToast } = useToast()
+
+    const isEditing = activeTab === "editor" && selectedBranchId !== null
 
     useEffect(() => {
-        refreshBranches()
-    }, [])
+        if (fetchError) {
+            const message = fetchError instanceof Error ? fetchError.message : "Failed to fetch branch data."
+            addToast({
+                title: "Unable to Load Branch Data",
+                description: message,
+                type: "error"
+            })
+        }
+    }, [fetchError, addToast])
 
-    const filteredBranches = useMemo(() => {
-        const normalizedQuery = searchQuery.trim().toLowerCase()
-
-        return branchData.filter((branch) => {
-            const matchesStatus =
-                filterStatus === "all" ||
-                branch.status.toLowerCase() === filterStatus
-
-            if (!normalizedQuery) {
-                return matchesStatus
+    useEffect(() => {
+        resetErrors()
+        if (activeTab === "list") {
+            setSelectedBranchId(null)
+            setSelectedBranch(null)
+            setFormValues(emptyForm)
+        } else if (activeTab === "editor" && selectedBranchId) {
+            const branch = branchData.find((b) => b.branchId === selectedBranchId)
+            if (branch) {
+                setFormValues({
+                    oracleCode: branch.oracleCode,
+                    branchName: branch.branchName,
+                    lessee: branch.lessee,
+                    status: branch.status,
+                })
             }
+        }
+    }, [activeTab])
 
             const matchesQuery =
                 branch.branchName.toLowerCase().includes(normalizedQuery) ||
@@ -64,20 +82,51 @@ export function BranchManagementPage() {
         })
     }, [filterStatus, searchQuery, branchData])
 
-    const filterCounts = useMemo(() => {
-        const activeCount = branchData.filter(
-            (branch) => branch.status === "Active"
-        ).length
-        const inactiveCount = branchData.filter(
-            (branch) => branch.status === "Inactive"
-        ).length
-
-        return {
-            all: branchData.length,
-            active: activeCount,
-            inactive: inactiveCount,
+        const loadBranch = async () => {
+            try {
+                const result = await fetchBranch(selectedBranchId)
+                setSelectedBranch(result)
+                resetErrors()
+            } catch (error) {
+                setSelectedBranch(null)
+                addToast({
+                    title: "Unable to Load Branch Details",
+                    description: error instanceof Error ? error.message : "Failed to fetch branch details.",
+                    type: "error"
+                })
+            }
         }
-    }, [branchData])
+
+        loadBranch()
+    }, [selectedBranchId])
+
+    const handleSubmit = async (payload: CreateBranchInput) => {
+        try {
+            if (isEditing && selectedBranchId) {
+                await editBranch(selectedBranchId, { branchId: selectedBranchId, ...payload })
+                addToast({
+                    title: "Branch Updated",
+                    description: `Branch "${payload.branchName}" has been updated successfully.`,
+                    type: "success"
+                })
+            } else {
+                await addBranch(payload)
+                addToast({
+                    title: "Branch Created",
+                    description: `Branch "${payload.branchName}" has been created successfully.`,
+                    type: "success"
+                })
+            }
+            setFormValues(emptyForm)
+            setSelectedBranchId(null)
+        } catch (error) {
+            addToast({
+                title: "Error",
+                description: error instanceof Error ? error.message : "An error occurred while saving the branch.",
+                type: "error"
+            })
+        }
+    }
 
     return (
         <section className="mx-auto w-full max-w-6xl space-y-6">
@@ -88,10 +137,10 @@ export function BranchManagementPage() {
                     <Button
                         size="lg"
                         className="px-4 cursor-pointer"
-                        onClick={() => { 
-                            setSelectedBranchId(null) 
-                            setFormValues(emptyForm) 
-                            setActiveTab("editor") 
+                        onClick={() => {
+                            setSelectedBranchId(null)
+                            setFormValues(emptyForm)
+                            setActiveTab("editor")
                         }}
                     >
                         <Plus className="size-4" />
@@ -449,63 +498,5 @@ export function BranchManagementPage() {
                 </div>
             )}
         </section>
-    )
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex items-center justify-between gap-4">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="font-medium text-foreground">{value}</span>
-        </div>
-    )
-}
-
-function FormField({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <label className="text-sm font-medium text-foreground">
-            {label}
-            {children}
-        </label>
-    )
-}
-
-function LeaseTable({ leases }: { leases: BranchLease[] }) {
-    return (
-        <div className="overflow-hidden rounded-xl border">
-            <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                    <thead className="border-b bg-muted/90 text-xs uppercase text-muted-foreground">
-                        <tr>
-                            <th className="px-4 py-3 text-left">Lease No</th>
-                            <th className="px-4 py-3 text-left">Lessor</th>
-                            <th className="px-4 py-3 text-left">Start Date</th>
-                            <th className="px-4 py-3 text-left">End Date</th>
-                            <th className="px-4 py-3 text-left">Monthly Rent</th>
-                            <th className="px-4 py-3 text-left">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                        {leases.map((lease) => (
-                            <tr
-                                key={lease.leaseNo}
-                                className="transition-colors hover:bg-muted/50"
-                            >
-                                <td className="px-4 py-3 font-medium">{lease.leaseNo}</td>
-                                <td className="px-4 py-3">{lease.lessor}</td>
-                                <td className="px-4 py-3">{lease.startDate}</td>
-                                <td className="px-4 py-3">{lease.endDate}</td>
-                                <td className="px-4 py-3">{lease.monthlyRent}</td>
-                                <td className="px-4 py-3">
-                                    <span className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                                        {lease.status}
-                                    </span>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
     )
 }
