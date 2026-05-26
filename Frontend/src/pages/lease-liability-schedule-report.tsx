@@ -327,8 +327,8 @@ export function LeaseLiabilityScheduleReport() {
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
           <table className="min-w-[900px] text-sm">
-            <thead className="text-xs uppercase text-black">
-              <tr className="bg-fuchsia-300">
+            <thead className="text-xs uppercase text-white/90">
+              <tr className="bg-black/50">
                 <th className="border px-3 py-3 text-left">Branch Code</th>
                 <th className="border px-3 py-3 text-left">Branch Name</th>
                 <th className="border px-3 py-3 text-left">Month</th>

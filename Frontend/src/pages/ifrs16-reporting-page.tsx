@@ -544,9 +544,9 @@ export function Ifrs16ReportingPage() {
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
           <table className="min-w-[2700px] text-sm">
-            <thead className="bg-muted/80 text-xs uppercase text-muted-foreground">
+            <thead className="bg-black/80 text-xs uppercase text-muted-foreground text-white/90">
               <tr>
-                <th rowSpan={2} className="sticky left-0 z-10 border-b bg-muted/90 px-3 py-3 text-left">
+                <th rowSpan={2} className="sticky left-0 z-10 border-b  px-3 py-3 text-left">
                   Oracle Code
                 </th>
                 <th rowSpan={2} className="border-b px-3 py-3 text-left">Branch Code</th>
