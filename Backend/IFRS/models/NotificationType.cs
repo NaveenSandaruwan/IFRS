@@ -8,5 +8,7 @@ public enum NotificationType
     LeaseExpiryAlert = 1,
     PaymentDueReminder = 2,
     ContractRenewalReminder = 3,
-    MissingDocumentAlert = 4
+    MissingDocumentAlert = 4,
+    LeaseTerminatedAlert = 5,
+    UserActivityAlert = 6
 }

@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
+using IFRS.Notifications.DTOs;
+using IFRS.Notifications.Interfaces;
+using IFRS.Notifications.Helpers;
 
 namespace IFRS.controllers;
 
@@ -11,10 +14,12 @@ namespace IFRS.controllers;
 public class BranchesController : ControllerBase
 {
     private readonly IFRSDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public BranchesController(IFRSDbContext context)
+    public BranchesController(IFRSDbContext context, INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     // Helper method to map Branch to BranchDetailDto
@@ -96,6 +101,37 @@ public class BranchesController : ControllerBase
 
         _context.Branches.Add(branch);
         await _context.SaveChangesAsync();
+
+        // Send notifications: notify creator + admins, or only admins if creator is admin
+        var currentUserId = User.GetUserId();
+        var adminIds = await _context.Users.Where(u => u.Role == UserRole.admin).Select(u => u.UserId).ToListAsync();
+
+        var recipients = new List<int>();
+        if (currentUserId.HasValue)
+        {
+            var current = await _context.Users.FindAsync(currentUserId.Value);
+            if (current != null && current.Role == UserRole.admin)
+            {
+                recipients = adminIds; // only admins
+            }
+            else
+            {
+                // creator + admins (avoid duplicates)
+                recipients = adminIds.Contains(currentUserId.Value) ? adminIds : adminIds.Append(currentUserId.Value).ToList();
+            }
+        }
+
+        if (recipients.Count > 0)
+        {
+            await _notificationService.CreateNotificationsForUsersAsync(recipients, new CreateNotificationDto
+            {
+                Title = "New branch created",
+                Message = $"Branch '{branch.BranchName}' was created.",
+                Type = IFRS.models.NotificationType.UserActivityAlert,
+                ReferenceId = branch.BranchId.ToString(),
+                ReferenceType = nameof(Branch)
+            });
+        }
 
         return CreatedAtAction(nameof(GetBranch), new { id = branch.BranchId }, new BranchDetailDto
         {

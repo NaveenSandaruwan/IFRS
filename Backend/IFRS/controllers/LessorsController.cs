@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
+using IFRS.Notifications.DTOs;
+using IFRS.Notifications.Interfaces;
+using IFRS.Notifications.Helpers;
 
 namespace IFRS.controllers;
 
@@ -11,10 +14,12 @@ namespace IFRS.controllers;
 public class LessorsController : ControllerBase
 {
     private readonly IFRSDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public LessorsController(IFRSDbContext context)
+    public LessorsController(IFRSDbContext context, INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     // GET: api/lessors
@@ -56,6 +61,36 @@ public class LessorsController : ControllerBase
 
         _context.Lessors.Add(lessor);
         await _context.SaveChangesAsync();
+
+        // Notify creator + admins, or only admins if creator is admin
+        var currentUserId = User.GetUserId();
+        var adminIds = await _context.Users.Where(u => u.Role == UserRole.admin).Select(u => u.UserId).ToListAsync();
+
+        var recipients = new List<int>();
+        if (currentUserId.HasValue)
+        {
+            var current = await _context.Users.FindAsync(currentUserId.Value);
+            if (current != null && current.Role == UserRole.admin)
+            {
+                recipients = adminIds; // only admins
+            }
+            else
+            {
+                recipients = adminIds.Contains(currentUserId.Value) ? adminIds : adminIds.Append(currentUserId.Value).ToList();
+            }
+        }
+
+        if (recipients.Count > 0)
+        {
+            await _notificationService.CreateNotificationsForUsersAsync(recipients, new CreateNotificationDto
+            {
+                Title = "New lessor added",
+                Message = $"Lessor '{lessor.FullName}' was added.",
+                Type = IFRS.models.NotificationType.UserActivityAlert,
+                ReferenceId = lessor.LessorId.ToString(),
+                ReferenceType = nameof(Lessor)
+            });
+        }
 
         var createdLessor = await _context.Lessors
             .Include(l => l.Leases)

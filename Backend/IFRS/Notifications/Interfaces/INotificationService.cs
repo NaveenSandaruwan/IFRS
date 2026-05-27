@@ -14,6 +14,11 @@ public interface INotificationService
         CreateNotificationDto request,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<NotificationDto>> CreateForUserAndAdminsAsync(
+        int userId,
+        CreateNotificationDto request,
+        CancellationToken cancellationToken = default);
+
     Task<PagedResult<NotificationDto>> GetUserNotificationsAsync(
         int userId,
         NotificationQueryParameters query,

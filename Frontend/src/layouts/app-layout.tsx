@@ -1,10 +1,27 @@
-import { ChevronDown, Menu, Moon, Sun, User, X } from "lucide-react"
+import { ChevronDown, Menu, Moon, Sun, User, X, Bell } from "lucide-react"
 import { useState } from "react"
-import { useLocation, Outlet } from "react-router-dom"
+import { useLocation, Outlet, useNavigate } from "react-router-dom"
 
 import { AppSidebar } from "@/components/navigation/app-sidebar"
+import { useNotifications } from "@/hooks/useNotifications"
 import { useTheme } from "@/contexts/theme/theme-provider"
 import { Button } from "@/components/ui/button"
+
+function HeaderNotificationButton() {
+  const { unreadCount } = useNotifications()
+  const navigate = useNavigate()
+
+  return (
+    <Button variant="ghost" size="icon-sm" onClick={() => navigate('/notifications')} aria-label="Notifications">
+      <div className="relative">
+        <Bell className="size-4" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-xs font-medium text-white">{unreadCount}</span>
+        )}
+      </div>
+    </Button>
+  )
+}
 
 export function AppLayout() {
   const location = useLocation()
@@ -61,6 +78,8 @@ export function AppLayout() {
             <Menu className="size-4" />
           </Button>
           <div className="ml-auto flex items-center gap-2">
+            {/* notification button in header */}
+            <HeaderNotificationButton />
             <Button
               variant="ghost"
               size="icon-sm"

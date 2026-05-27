@@ -55,6 +55,24 @@ public sealed class NotificationService : INotificationService
         return results;
     }
 
+    public async Task<IReadOnlyList<NotificationDto>> CreateForUserAndAdminsAsync(int userId, CreateNotificationDto request, CancellationToken cancellationToken = default)
+    {
+        var subjectUser = await _dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(user => user.UserId == userId, cancellationToken);
+
+        if (subjectUser == null)
+            throw new ArgumentException("User not found.", nameof(userId));
+
+        var adminIds = await GetAdminUserIdsAsync(cancellationToken);
+        var recipients = new HashSet<int>(adminIds);
+
+        if (subjectUser.Role != UserRole.admin)
+            recipients.Add(subjectUser.UserId);
+
+        return await CreateNotificationsForUsersAsync(recipients, request, cancellationToken);
+    }
+
     public async Task<PagedResult<NotificationDto>> GetUserNotificationsAsync(int userId, NotificationQueryParameters query, CancellationToken cancellationToken = default)
     {
         var pageNumber = Math.Max(query.PageNumber, 1);
@@ -159,5 +177,14 @@ public sealed class NotificationService : INotificationService
         var dto = notification.ToDto();
         await SendRealTimeNotificationAsync(dto, cancellationToken);
         return dto;
+    }
+
+    private async Task<IReadOnlyList<int>> GetAdminUserIdsAsync(CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Users
+            .AsNoTracking()
+            .Where(user => user.Role == UserRole.admin)
+            .Select(user => user.UserId)
+            .ToListAsync(cancellationToken);
     }
 }

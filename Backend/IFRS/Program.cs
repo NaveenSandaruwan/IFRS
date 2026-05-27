@@ -122,21 +122,6 @@ using (var scope = app.Services.CreateScope())
         "notifications-lease-expiry",
         job => job.ExecuteAsync(),
         Cron.Daily);
-
-    recurringJobManager.AddOrUpdate<PaymentReminderJob>(
-        "notifications-payment-reminder",
-        job => job.ExecuteAsync(),
-        Cron.Daily);
-
-    recurringJobManager.AddOrUpdate<ContractRenewalNotificationJob>(
-        "notifications-contract-renewal",
-        job => job.ExecuteAsync(),
-        Cron.Daily);
-
-    recurringJobManager.AddOrUpdate<MissingDocumentJob>(
-        "notifications-missing-document",
-        job => job.ExecuteAsync(),
-        Cron.Daily);
 }
 
 if (app.Environment.IsDevelopment())

@@ -1,5 +1,7 @@
 using IFRS.Data;
 using IFRS.models;
+using IFRS.Notifications.DTOs;
+using IFRS.Notifications.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace IFRS.services;
@@ -8,11 +10,13 @@ public class AuthService
 {
     private readonly IFRSDbContext _db;
     private readonly JwtService _jwtService;
+    private readonly INotificationService _notificationService;
 
-    public AuthService(IFRSDbContext db, JwtService jwtService)
+    public AuthService(IFRSDbContext db, JwtService jwtService, INotificationService notificationService)
     {
         _db = db;
         _jwtService = jwtService;
+        _notificationService = notificationService;
     }
 
     public async Task<bool> IsUserTableEmptyAsync()
@@ -35,6 +39,8 @@ public class AuthService
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
+        await SendUserActivityNotificationAsync(user.UserId, "created", cancellationToken: default);
+
         return await BuildAuthResultAsync(user);
     }
 
@@ -43,6 +49,8 @@ public class AuthService
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
         if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             return null;
+
+        await SendUserActivityNotificationAsync(user.UserId, "logged in", cancellationToken: default);
 
         return await BuildAuthResultAsync(user);
     }
@@ -101,6 +109,8 @@ public class AuthService
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
+
+        await SendUserActivityNotificationAsync(user.UserId, "created", cancellationToken: default);
 
         return (new UserResponse
         {
@@ -190,5 +200,23 @@ public class AuthService
         await _db.SaveChangesAsync();
 
         return (new AuthResponse(accessToken, user.UserId, user.Role.ToString(), user.FullName!), rawRefreshToken);
+    }
+
+    private async Task SendUserActivityNotificationAsync(int userId, string action, CancellationToken cancellationToken)
+    {
+        var subject = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
+        if (subject == null)
+            return;
+
+        var request = new CreateNotificationDto
+        {
+            Title = $"User {action}",
+            Message = $"User {subject.FullName ?? subject.Email ?? subject.UserId.ToString()} {action}.",
+            Type = NotificationType.UserActivityAlert,
+            ReferenceId = subject.UserId.ToString(),
+            ReferenceType = nameof(User)
+        };
+
+        await _notificationService.CreateForUserAndAdminsAsync(subject.UserId, request, cancellationToken);
     }
 }
