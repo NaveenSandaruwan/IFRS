@@ -3,6 +3,7 @@ import { Download, Filter, Search } from "lucide-react"
 
 import { getBranches } from "@/api/branches.api"
 import { getLeases, getLeasePaymentCashflows } from "@/api/leases.api"
+import { trimCashflowsToLeasePeriod } from "@/pages/lease-liability-schedule-report"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/useToast"
 import type { Branch } from "@/types/branch"
@@ -107,8 +108,15 @@ export function MonthlyRentPayScheduleReport() {
               try {
                 const cashflowResponse = await getLeasePaymentCashflows(lease.leaseId)
                 const cashflows = cashflowResponse.cashflows ?? []
+                const trimmed = trimCashflowsToLeasePeriod(
+                  cashflows,
+                  lease.startDate,
+                  lease.endDate,
+                )
 
-                return cashflows.map((cashflow) => {
+                if (!trimmed.length) return []
+
+                return trimmed.map((cashflow) => {
                   const netRentPayment = Number(cashflow.netCashFlow ?? 0)
                   const utilityBillPayment = Number(lease.utilityBill ?? 0)
                   const grossRentPayable = round2(netRentPayment + utilityBillPayment)
