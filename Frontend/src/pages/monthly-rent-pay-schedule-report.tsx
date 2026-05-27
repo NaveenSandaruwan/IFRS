@@ -129,6 +129,7 @@ export function MonthlyRentPayScheduleReport() {
                     lessorName: lease.lessor?.fullName ?? null,
                     bankAccountNumber: lease.lessor?.accountNumber ?? null,
                     bankCode: lease.lessor?.bankCode ?? null,
+                    dueDate: cashflow.dueDate,
                     month: formatMonthLabel(cashflow.dueDate),
                     netRentPayment,
                     utilityBillPayment,
@@ -155,7 +156,7 @@ export function MonthlyRentPayScheduleReport() {
             return lessorComparison
           }
 
-          return left.month.localeCompare(right.month)
+          return left.dueDate.localeCompare(right.dueDate)
         })
 
         if (isActive) {
@@ -275,7 +276,7 @@ export function MonthlyRentPayScheduleReport() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-[96rem] space-y-6">
+    <section className="mx-auto w-full max-w-384 space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -421,7 +422,7 @@ export function MonthlyRentPayScheduleReport() {
 
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
-          <table className="min-w-[1600px] text-sm">
+          <table className="min-w-400 text-sm">
             <thead className="text-xs uppercase text-black">
               <tr className="bg-fuchsia-300">
                 <th className="border px-3 py-3 text-left">Branch Name</th>
