@@ -16,6 +16,7 @@ import {
 } from "@/api/leases.api";
 import { Button } from "@/components/ui/button";
 import { useLeases } from "@/hooks/useLeases";
+import { buildAmortizationRows } from "@/lib/reporting-calculations";
 import { cn } from "@/lib/utils";
 import type { CashflowResponse, CashflowSummary } from "@/types/cashflow";
 import type { Lease } from "@/types/lease";
@@ -268,37 +269,12 @@ export function PaymentSchedulePage() {
   }, [leaseSummary]);
 
   const amortizationRows = useMemo(() => {
-    if (!leaseSummary) {
-      return [];
-    }
-
-    const source = fullCashflow ?? selectedYearCashflow;
-    if (!source) return [];
-
-    const monthlyRate = leaseSummary.annualRate / 100 / 12;
-    let openingLiability = leaseSummary.totals.totalPresentValue;
-
-    return source.cashflows.map((row) => {
-      const payment = row.netCashFlow;
-      const interestExpense = roundMoney(openingLiability * monthlyRate);
-      const principal = roundMoney(payment - interestExpense);
-      const closingLiability = roundMoney(
-        Math.max(openingLiability - principal, 0),
-      );
-
-      const amortizationRow = {
-        periodLabel: `${row.monthName} ${row.year}`,
-        openingLiability: roundMoney(openingLiability),
-        leasePayment: roundMoney(payment),
-        interestExpense,
-        principal,
-        closingLiability,
-      };
-
-      openingLiability = closingLiability;
-      return amortizationRow;
-    });
-  }, [leaseSummary, selectedYearCashflow, fullCashflow]);
+    return buildAmortizationRows(
+      leaseSummary,
+      selectedLease,
+      fullCashflow?.cashflows ?? selectedYearCashflow?.cashflows,
+    );
+  }, [leaseSummary, selectedLease, selectedYearCashflow, fullCashflow]);
 
   return (
     <section className="mx-auto w-full max-w-7xl space-y-6">
@@ -669,10 +645,6 @@ function TabButton({
       {label}
     </Button>
   );
-}
-
-function roundMoney(value: number) {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
