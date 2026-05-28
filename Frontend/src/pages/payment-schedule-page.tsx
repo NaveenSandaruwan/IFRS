@@ -357,6 +357,10 @@ export function PaymentSchedulePage() {
                   <InfoItem label="Annual Rate" value={`${formatCurrency(cashflow.assumptions.interestRate * 100)}%`} />
                   <InfoItem label="Rent Advance" value={formatCurrency(cashflow.lease.rentAdvance)} />
                   <InfoItem label="Rent Advance Period" value={String(cashflow.lease.rentAdvancePeriod ?? "--")} />
+                  <InfoItem
+                    label="Payment Timing"
+                    value={cashflow.lease.isPaymentAtBeginning ? "Beginning of Month" : "End of Month"}
+                  />
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

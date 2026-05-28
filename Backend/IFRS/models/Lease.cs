@@ -74,6 +74,9 @@ public class Lease
     [StringLength(50)]
     public string? LeaseStatus { get; set; }
 
+    [Column("is_paid_at_beginning")]
+    public bool IsPaymentAtBeginning { get; set; } = false;
+
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

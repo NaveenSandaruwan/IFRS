@@ -104,6 +104,10 @@ namespace IFRS.Migrations
                         .HasColumnType("text")
                         .HasColumnName("extensions");
 
+                    b.Property<bool>("IsPaymentAtBeginning")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_paid_at_beginning");
+
                     b.Property<string>("LeaseNo")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -229,14 +233,14 @@ namespace IFRS.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("account_number");
 
+                    b.Property<string>("Address")
+                        .HasColumnType("text")
+                        .HasColumnName("address");
+
                     b.Property<string>("BankCode")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("bank_code");
-
-                    b.Property<string>("Address")
-                        .HasColumnType("text")
-                        .HasColumnName("address");
 
                     b.Property<string>("BankName")
                         .HasMaxLength(255)
