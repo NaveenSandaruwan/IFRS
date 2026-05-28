@@ -276,11 +276,16 @@ export function PaymentSchedulePage() {
     if (!source) return [];
 
     const monthlyRate = leaseSummary.annualRate / 100 / 12;
+    const isBeginningPaymentLease =
+      selectedLease?.isPaymentAtBeginning ?? false;
     let openingLiability = leaseSummary.totals.totalPresentValue;
 
     return source.cashflows.map((row) => {
       const payment = row.netCashFlow;
-      const interestExpense = roundMoney(openingLiability * monthlyRate);
+      const interestExpense =
+        isBeginningPaymentLease && row.monthNumber === 1
+          ? 0
+          : roundMoney(openingLiability * monthlyRate);
       const principal = roundMoney(payment - interestExpense);
       const closingLiability = roundMoney(
         Math.max(openingLiability - principal, 0),
@@ -298,7 +303,7 @@ export function PaymentSchedulePage() {
       openingLiability = closingLiability;
       return amortizationRow;
     });
-  }, [leaseSummary, selectedYearCashflow, fullCashflow]);
+  }, [leaseSummary, selectedLease, selectedYearCashflow, fullCashflow]);
 
   return (
     <section className="mx-auto w-full max-w-7xl space-y-6">

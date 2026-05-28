@@ -33,6 +33,7 @@ export function buildLeaseLiabilityScheduleRows(
 
   const annualRate = Number(lease.annualRate ?? 0)
   const monthlyRate = annualRate / 12 / 100
+  const isBeginningPaymentLease = lease.isPaymentAtBeginning
   const totalPresentValue = trimmedCashflows.reduce(
     (sum, row) => sum + Number(row.presentValue),
     0,
@@ -61,7 +62,10 @@ export function buildLeaseLiabilityScheduleRows(
       }
     }
 
-    const interest = round2(openingBalance * monthlyRate)
+    const interest =
+      isBeginningPaymentLease && row.monthNumber === 1
+        ? 0
+        : round2(openingBalance * monthlyRate)
     const payment = round2(Number(row.netCashFlow))
     const closingBalance = round2(openingBalance + interest - payment)
 
