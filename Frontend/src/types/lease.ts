@@ -50,6 +50,7 @@ export type Lease = {
     whtRate: number | null
     vatRate: number | null
     leaseStatus: LeaseStatus | string | null
+    isPaymentAtBeginning: boolean
     outstandingReceivableFromLessor: number | null
     createdAt: string
     updatedAt: string
@@ -79,6 +80,7 @@ export type CreateLeaseInput = {
     whtRate: number
     vatRate: number
     leaseStatus: LeaseStatus
+    isPaymentAtBeginning: boolean
     paymentSchedules: LeasePaymentScheduleInput[]
 }
 

@@ -47,6 +47,7 @@ public class LeasesController : ControllerBase
             WhtRate = lease.WhtRate,
             VatRate = lease.VatRate,
             LeaseStatus = lease.LeaseStatus,
+            IsPaymentAtBeginning = lease.IsPaymentAtBeginning,
             OutstandingReceivableFromLessor = _cashflowService.CalculateOutstandingReceivable(lease),
             CreatedAt = lease.CreatedAt,
             UpdatedAt = lease.UpdatedAt,
@@ -523,6 +524,7 @@ public class LeasesController : ControllerBase
         existingLease.Remarks = lease.Remarks;
         existingLease.AgreementValue = lease.AgreementValue;
         existingLease.LeaseStatus = lease.LeaseStatus;
+        existingLease.IsPaymentAtBeginning = lease.IsPaymentAtBeginning;
         existingLease.UpdatedAt = DateTime.UtcNow;
 
         _context.Leases.Update(existingLease);

@@ -21,6 +21,7 @@ public class LeaseDto
     public decimal? AgreementValue { get; set; }
     public decimal? AnnualRate { get; set; }
     public string? LeaseStatus { get; set; }
+    public bool IsPaymentAtBeginning { get; set; }
     public decimal? UtilityBill { get; set; }
     public decimal? WhtRate { get; set; }
     public decimal? VatRate { get; set; }
@@ -165,6 +166,7 @@ public class LeaseSimpleDto
     public decimal? AgreementValue { get; set; }
     public decimal? AnnualRate { get; set; }
     public string? LeaseStatus { get; set; }
+    public bool IsPaymentAtBeginning { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

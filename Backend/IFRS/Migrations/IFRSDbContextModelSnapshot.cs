@@ -104,6 +104,10 @@ namespace IFRS.Migrations
                         .HasColumnType("text")
                         .HasColumnName("extensions");
 
+                    b.Property<bool>("IsPaymentAtBeginning")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_paid_at_beginning");
+
                     b.Property<string>("LeaseNo")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")

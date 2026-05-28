@@ -84,6 +84,7 @@ const emptyForm: LeaseCreateFormValues = {
   whtRate: "",
   vatRate: "",
   leaseStatus: "Active",
+  isPaymentAtBeginning: false,
 };
 
 const statusOptions: LeaseStatus[] = ["Active", "Terminate"];
@@ -453,6 +454,7 @@ export function LeaseManagementPage() {
           whtRate: Number(formValues.whtRate),
           vatRate: Number(formValues.vatRate),
           leaseStatus: formValues.leaseStatus,
+          isPaymentAtBeginning: formValues.isPaymentAtBeginning,
           paymentSchedules: paymentScheduleValues,
         });
         setSelectedLease(created);
@@ -819,6 +821,10 @@ export function LeaseManagementPage() {
                   <InfoRow
                     label="Notice Period Months"
                     value={formatDisplayValue(detailsSource.noticePeriodMonths)}
+                  />
+                  <InfoRow
+                    label="Payment Timing"
+                    value={detailsSource.isPaymentAtBeginning ? "Beginning of Month" : "End of Month"}
                   />
                   <InfoRow
                     label="Extensions"
@@ -1220,6 +1226,39 @@ export function LeaseManagementPage() {
                     placeholder="0.00"
                   />
                 </FormField>
+                <div className="sm:col-span-2">
+                  <p className="text-sm font-medium text-foreground">Payment Timing</p>
+                  <div className="mt-2 flex gap-6">
+                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentTiming"
+                        checked={!formValues.isPaymentAtBeginning}
+                        onChange={() =>
+                          setFormValues((current) => ({
+                            ...current,
+                            isPaymentAtBeginning: false,
+                          }))
+                        }
+                      />
+                      End of Month
+                    </label>
+                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentTiming"
+                        checked={formValues.isPaymentAtBeginning}
+                        onChange={() =>
+                          setFormValues((current) => ({
+                            ...current,
+                            isPaymentAtBeginning: true,
+                          }))
+                        }
+                      />
+                      Beginning of Month
+                    </label>
+                  </div>
+                </div>
                 <FormField label="Extensions">
                   <textarea
                     value={formValues.extensions}

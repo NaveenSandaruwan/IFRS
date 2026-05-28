@@ -8,6 +8,7 @@ public class CashflowLeaseInfoDto
     public DateOnly? EndDate { get; set; }
     public decimal? RentAdvance { get; set; }
     public int? RentAdvancePeriod { get; set; }
+    public bool IsPaymentAtBeginning { get; set; }
 }
 
 public class CashflowAssumptionsDto

@@ -5,6 +5,7 @@ export type CashflowLeaseInfo = {
     endDate: string | null
     rentAdvance: number | null
     rentAdvancePeriod: number | null
+    isPaymentAtBeginning: boolean
 }
 
 export type CashflowAssumptions = {
