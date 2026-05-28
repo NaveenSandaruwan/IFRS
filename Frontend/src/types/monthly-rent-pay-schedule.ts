@@ -5,6 +5,7 @@ export type MonthlyRentPayScheduleRow = {
   lessorName: string | null
   bankAccountNumber: string | null
   bankCode: string | null
+  dueDate: string
   month: string
   netRentPayment: number
   utilityBillPayment: number

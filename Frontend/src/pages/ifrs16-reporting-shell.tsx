@@ -2,9 +2,9 @@ import { useState } from "react"
 import { FileSpreadsheet, CalendarDays, TrendingDown } from "lucide-react"
 
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
-import { Ifrs16ReportingPage as LeaseIndentureSummaryReport } from "@/pages/ifrs16-reporting-page"
-import { MonthlyRentPayScheduleReport } from "@/pages/monthly-rent-pay-schedule-report"
-import { LeaseLiabilityScheduleReport } from "@/pages/lease-liability-schedule-report"
+import { Ifrs16ReportingPage as LeaseIndentureSummaryReport } from "@/components/ifrs16-reporting/ifrs16-reporting-page"
+import { MonthlyRentPayScheduleReport } from "@/components/ifrs16-reporting/monthly-rent-pay-schedule-report"
+import { LeaseLiabilityScheduleReport } from "@/components/ifrs16-reporting/lease-liability-schedule-report"
 
 type ReportView = "summary-of-lease-indentures" | "monthly-rent-pay-schedule" | "lease-liability-schedule"
 

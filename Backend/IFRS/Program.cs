@@ -78,6 +78,27 @@ builder.Services.AddAntiforgery();
 
 var app = builder.Build();
 
+var applyMigrationsOnStartup = app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+if (applyMigrationsOnStartup && !app.Environment.IsEnvironment("IntegrationTesting"))
+{
+    using var scope = app.Services.CreateScope();
+    var logger = scope.ServiceProvider
+        .GetRequiredService<ILoggerFactory>()
+        .CreateLogger("DatabaseStartup");
+
+    try
+    {
+        var dbContext = scope.ServiceProvider.GetRequiredService<IFRSDbContext>();
+        dbContext.Database.Migrate();
+        logger.LogInformation("Applied pending EF Core migrations on startup.");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Failed to apply EF Core migrations on startup.");
+        throw;
+    }
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

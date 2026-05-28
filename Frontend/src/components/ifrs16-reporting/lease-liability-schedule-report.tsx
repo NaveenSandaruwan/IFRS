@@ -6,6 +6,8 @@ import { getLeases, getLeasePaymentCashflows } from "@/api/leases.api"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/useToast"
 import type { Branch } from "@/types/branch"
+import type { CashflowResponse } from "@/types/cashflow"
+import type { Lease } from "@/types/lease"
 
 type FilterState = {
   branchId: string
@@ -95,7 +97,11 @@ export function LeaseLiabilityScheduleReport() {
           filtered.map(async (lease) => {
             try {
               const cf = await getLeasePaymentCashflows(lease.leaseId)
-              const cashflows = cf.cashflows ?? []
+              const cashflows = trimCashflowsToLeasePeriod(
+                cf.cashflows ?? [],
+                lease.startDate,
+                lease.endDate,
+              )
               if (!cashflows.length) return
 
               const annualRate = Number(lease.annualRate ?? 0)
@@ -327,8 +333,8 @@ export function LeaseLiabilityScheduleReport() {
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
           <table className="min-w-[900px] text-sm">
-            <thead className="text-xs uppercase text-black">
-              <tr className="bg-fuchsia-300">
+            <thead className="text-xs uppercase text-white/90">
+              <tr className="bg-black/50">
                 <th className="border px-3 py-3 text-left">Branch Code</th>
                 <th className="border px-3 py-3 text-left">Branch Name</th>
                 <th className="border px-3 py-3 text-left">Month</th>
@@ -413,6 +419,33 @@ function formatCurrency(value: number) {
 
 function round2(value: number) {
   return Math.round(value * 100) / 100
+}
+
+export function trimCashflowsToLeasePeriod(
+  cashflows: CashflowResponse["cashflows"],
+  startDate: Lease["startDate"],
+  endDate: Lease["endDate"],
+) {
+  if (!endDate) {
+    return cashflows
+  }
+
+  const leaseStart = normalizeDateKey(startDate)
+  const leaseEnd = normalizeDateKey(endDate)
+
+  return cashflows.filter((row) => {
+    const dueDate = normalizeDateKey(row.dueDate)
+
+    if (leaseStart && dueDate < leaseStart) {
+      return false
+    }
+
+    return dueDate <= leaseEnd
+  })
+}
+
+function normalizeDateKey(value: string | null | undefined) {
+  return value?.slice(0, 10) ?? ""
 }
 
 function toCsvCell(value: unknown) {
