@@ -123,6 +123,41 @@ public class CashflowServiceTests
     }
 
     [Fact]
+    public void CalculateCashflowSchedule_UsesLeaseTermYears_WhenLeaseStartsMidMonth()
+    {
+        var service = new CashflowService();
+
+        var lease = new Lease
+        {
+            LeaseId = 1,
+            LeaseNo = "L-200",
+            StartDate = new DateOnly(2026, 1, 15),
+            EndDate = new DateOnly(2031, 1, 14),
+            AnnualRate = 12m,
+            RentAdvance = 0m,
+            RentAdvancePeriod = 0,
+            NumberOfYears = 5
+        };
+
+        var schedules = new List<LeasePaymentSchedule>
+        {
+            new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 100000m },
+            new LeasePaymentSchedule { LeaseYear = 2, GrossAmount = 100000m },
+            new LeasePaymentSchedule { LeaseYear = 3, GrossAmount = 100000m },
+            new LeasePaymentSchedule { LeaseYear = 4, GrossAmount = 100000m },
+            new LeasePaymentSchedule { LeaseYear = 5, GrossAmount = 100000m }
+        };
+
+        var result = service.CalculateCashflowSchedule(lease, schedules);
+
+        Assert.Equal(60, result.Cashflows.Count);
+        Assert.Equal(1, result.Cashflows[0].MonthNumber);
+        Assert.Equal(60, result.Cashflows[^1].MonthNumber);
+        Assert.Equal(2030, result.Cashflows[^1].Year);
+        Assert.Equal("December", result.Cashflows[^1].MonthName);
+    }
+
+    [Fact]
     public void CalculateCashflowSchedule_EndOfMonth_FirstMonthDiscountFactorIsLessThanOne()
     {
         var service = new CashflowService();

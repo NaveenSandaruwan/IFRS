@@ -354,6 +354,43 @@ public class LeasesController : ControllerBase
         return Ok(result);
     }
 
+    // GET: api/leases/{id}/payment-cashflow-summary
+    [HttpGet("{id}/payment-cashflow-summary")]
+    public async Task<ActionResult<CashflowSummaryDto>> GetPaymentCashflowSummary(int id)
+    {
+        var lease = await _context.Leases
+            .Include(l => l.PaymentSchedules)
+            .FirstOrDefaultAsync(l => l.LeaseId == id);
+
+        if (lease == null)
+        {
+            return NotFound(new { message = "Lease not found" });
+        }
+
+        if (lease.StartDate == null || lease.EndDate == null)
+        {
+            return BadRequest(new { message = "Lease start date and end date are required" });
+        }
+
+        if (lease.AnnualRate == null)
+        {
+            return BadRequest(new { message = "Lease annual rate is required" });
+        }
+
+        var result = _cashflowService.CalculateCashflowSchedule(lease, lease.PaymentSchedules.ToList());
+
+        return Ok(new CashflowSummaryDto
+        {
+            AnnualRate = lease.AnnualRate.Value,
+            Period = lease.NumberOfYears,
+            Advance = lease.RentAdvance,
+            AdvancePeriod = lease.RentAdvancePeriod,
+            PaymentTiming = lease.IsPaymentAtBeginning ? "Beginning of Month" : "End of Month",
+            Address = lease.LeasePropertyAddress,
+            Totals = result.Totals
+        });
+    }
+
     // GET: api/leases/{id}/cashflow-year/{year}
     [HttpGet("{id}/cashflow-year/{year}")]
     public async Task<ActionResult<CashflowResponseDto>> GetPaymentCashflowsByYear(int id, int year)

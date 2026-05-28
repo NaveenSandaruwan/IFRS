@@ -120,6 +120,99 @@ public class LeaseCashflowIntegrationTests : IClassFixture<WebApplicationFactory
     }
 
     [Fact]
+    public async Task GetPaymentCashflowSummary_ReturnsPrimaryDetailsAndTotals_WithoutScheduleRows()
+    {
+        var clientFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("IntegrationTesting");
+            builder.ConfigureServices(services =>
+            {
+                var descriptors = services.Where(d => d.ServiceType == typeof(DbContextOptions<IFRSDbContext>) || d.ServiceType == typeof(IFRSDbContext)).ToList();
+                foreach (var descriptor in descriptors)
+                {
+                    services.Remove(descriptor);
+                }
+
+                var databaseName = $"cashflow-summary-{Guid.NewGuid()}";
+                services.AddDbContext<IFRSDbContext>(options => options.UseInMemoryDatabase(databaseName, DatabaseRoot));
+            });
+        });
+
+        var client = clientFactory.CreateClient();
+
+        int leaseId;
+        using (var scope = clientFactory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IFRSDbContext>();
+
+            var branch = new Branch
+            {
+                BranchName = "Summary Branch",
+                OracleCode = "SM001",
+                Lessee = "Summary Lessee",
+                Status = "active"
+            };
+
+            var lessor = new Lessor
+            {
+                FullName = "Summary Lessor",
+                Nic = "888888888V",
+                Address = "Summary Address",
+                BankName = "Test Bank",
+                AccountNumber = "888888"
+            };
+
+            db.Branches.Add(branch);
+            db.Lessors.Add(lessor);
+            await db.SaveChangesAsync();
+
+            var lease = new Lease
+            {
+                BranchId = branch.BranchId,
+                LessorId = lessor.LessorId,
+                LeaseNo = "SM-100",
+                LeasePropertyAddress = "123 Summary Street",
+                StartDate = new DateOnly(2026, 1, 1),
+                EndDate = new DateOnly(2030, 12, 31),
+                NumberOfYears = 5,
+                RentAdvance = 1200000m,
+                RentAdvancePeriod = 36,
+                RefundableDeposit = 400000m,
+                AnnualRate = 12m,
+                LeaseStatus = "active",
+                PaymentSchedules = new List<LeasePaymentSchedule>
+                {
+                    new LeasePaymentSchedule { LeaseYear = 1, GrossAmount = 100000m },
+                    new LeasePaymentSchedule { LeaseYear = 2, GrossAmount = 100000m },
+                    new LeasePaymentSchedule { LeaseYear = 3, GrossAmount = 120000m },
+                    new LeasePaymentSchedule { LeaseYear = 4, GrossAmount = 120000m },
+                    new LeasePaymentSchedule { LeaseYear = 5, GrossAmount = 150000m }
+                }
+            };
+
+            db.Leases.Add(lease);
+            await db.SaveChangesAsync();
+            leaseId = lease.LeaseId;
+        }
+
+        var response = await client.GetAsync($"/api/leases/{leaseId}/payment-cashflow-summary");
+        await EnsureSuccess(response, HttpStatusCode.OK);
+
+        var summary = await response.Content.ReadFromJsonAsync<CashflowSummaryDto>();
+        Assert.NotNull(summary);
+        Assert.Equal(12m, summary!.AnnualRate);
+        Assert.Equal(5, summary.Period);
+        Assert.Equal(1200000m, summary.Advance);
+        Assert.Equal(36, summary.AdvancePeriod);
+        Assert.Equal("End of Month", summary.PaymentTiming);
+        Assert.Equal("123 Summary Street", summary.Address);
+        Assert.Equal(7080000m, summary.Totals.TotalGrossRent);
+        Assert.Equal(1199999.88m, summary.Totals.TotalRentAdvanceDeduction);
+        Assert.Equal(5880000.12m, summary.Totals.TotalNetCashFlow);
+        Assert.Equal(4175585.61m, summary.Totals.TotalPresentValue);
+    }
+
+    [Fact]
     public async Task GetPaymentCashflows_ReturnsIsPaymentAtBeginning_True_WhenLeaseIsBeginningOfMonth()
     {
         var dbName = $"cashflow-begin-{Guid.NewGuid()}";
