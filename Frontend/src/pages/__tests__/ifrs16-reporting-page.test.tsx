@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import { Ifrs16ReportingPage } from "@/pages/ifrs16-reporting-page"
+import { Ifrs16ReportingPage } from "@/components/ifrs16-reporting/ifrs16-reporting-page"
 
 const addToast = vi.fn()
 

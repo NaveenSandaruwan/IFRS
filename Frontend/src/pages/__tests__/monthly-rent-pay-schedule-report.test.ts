@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { trimCashflowsToLeasePeriod } from "@/pages/lease-liability-schedule-report"
+import { trimCashflowsToLeasePeriod } from "@/components/ifrs16-reporting/lease-liability-schedule-report"
 
 describe("monthly report trimming", () => {
   it("does not include terminal month if lease ends before that month's end", () => {

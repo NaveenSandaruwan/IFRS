@@ -3,7 +3,7 @@ import { Download, Filter, Search } from "lucide-react"
 
 import { getBranches } from "@/api/branches.api"
 import { getLeases, getLeasePaymentCashflows } from "@/api/leases.api"
-import { trimCashflowsToLeasePeriod } from "@/pages/lease-liability-schedule-report"
+import { trimCashflowsToLeasePeriod } from "@/components/ifrs16-reporting/lease-liability-schedule-report"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/useToast"
 import type { Branch } from "@/types/branch"
