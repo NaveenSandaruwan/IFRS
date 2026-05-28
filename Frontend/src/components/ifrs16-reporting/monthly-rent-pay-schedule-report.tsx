@@ -3,7 +3,7 @@ import { Download, Filter, Search } from "lucide-react"
 
 import { getBranches } from "@/api/branches.api"
 import { getLeases, getLeasePaymentCashflows } from "@/api/leases.api"
-import { trimCashflowsToLeasePeriod } from "@/components/ifrs16-reporting/lease-liability-schedule-report"
+import { buildMonthlyRentPayScheduleRows } from "@/lib/reporting-calculations"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/useToast"
 import type { Branch } from "@/types/branch"
@@ -29,21 +29,6 @@ const emptyFilters: FilterState = {
   endDateFrom: "",
   endDateTo: "",
 }
-
-const monthLabels = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-]
 
 export function MonthlyRentPayScheduleReport() {
   const { addToast } = useToast()
@@ -107,47 +92,7 @@ export function MonthlyRentPayScheduleReport() {
             filteredLeases.map(async (lease) => {
               try {
                 const cashflowResponse = await getLeasePaymentCashflows(lease.leaseId)
-                const cashflows = cashflowResponse.cashflows ?? []
-                const trimmed = trimCashflowsToLeasePeriod(
-                  cashflows,
-                  lease.startDate,
-                  lease.endDate,
-                )
-
-                if (!trimmed.length) return []
-
-                return trimmed.map((cashflow) => {
-                  const netRentPayment = Number(cashflow.netCashFlow ?? 0)
-                  const utilityBillPayment = Number(lease.utilityBill ?? 0)
-                  const grossRentPayable = round2(netRentPayment + utilityBillPayment)
-                  const whtRate = Number(lease.whtRate ?? 0)
-                  const vatRate = Number(lease.vatRate ?? 0)
-                  const whtAmount =
-                    grossRentPayable > 100000
-                      ? round2((grossRentPayable * whtRate) / 100)
-                      : 0
-                  const netRentPay = round2(grossRentPayable - whtAmount)
-                  const vatAmount = round2((netRentPay * vatRate) / 100)
-                  const netRentPlusVat = round2(netRentPay + vatAmount)
-
-                  return {
-                    leaseId: lease.leaseId,
-                    branchName: lease.branch?.branchName ?? null,
-                    branchCode: lease.branch?.branchCode ?? null,
-                    lessorName: lease.lessor?.fullName ?? null,
-                    bankAccountNumber: lease.lessor?.accountNumber ?? null,
-                    bankCode: lease.lessor?.bankCode ?? null,
-                    dueDate: cashflow.dueDate,
-                    month: formatMonthLabel(cashflow.dueDate),
-                    netRentPayment,
-                    utilityBillPayment,
-                    grossRentPayable,
-                    whtAmount,
-                    netRentPay,
-                    vatAmount,
-                    netRentPlusVat,
-                  }
-                })
+                return buildMonthlyRentPayScheduleRows(lease, cashflowResponse.cashflows ?? [])
               } catch {
                 return []
               }
@@ -552,13 +497,6 @@ function matchesFilters(lease: Lease, filters: FilterState) {
   return true
 }
 
-function formatMonthLabel(dueDate: string) {
-  const [year, month] = dueDate.split("-")
-  const monthIndex = Number(month) - 1
-  const monthLabel = monthLabels[monthIndex] ?? month
-  return `${year.slice(-2)}-${monthLabel}`
-}
-
 function displayValue(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === "") {
     return emptyValue
@@ -576,10 +514,6 @@ function formatCurrency(value: number | null | undefined) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value)
-}
-
-function round2(value: number) {
-  return Math.round(value * 100) / 100
 }
 
 function toCsvCell(value: unknown) {

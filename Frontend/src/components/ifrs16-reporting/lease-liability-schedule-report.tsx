@@ -3,29 +3,19 @@ import { Download, Filter, Search } from "lucide-react"
 
 import { getBranches } from "@/api/branches.api"
 import { getLeases, getLeasePaymentCashflows } from "@/api/leases.api"
+import {
+  buildLeaseLiabilityScheduleRows,
+  type LeaseLiabilityScheduleRow,
+} from "@/lib/reporting-calculations"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/useToast"
 import type { Branch } from "@/types/branch"
-import type { CashflowResponse } from "@/types/cashflow"
-import type { Lease } from "@/types/lease"
 
 type FilterState = {
   branchId: string
   leaseStatus: string
   monthFrom: string
   monthTo: string
-}
-
-type LiabilityRow = {
-  leaseId: number
-  branchCode: string | null
-  branchName: string | null
-  dueDate: string
-  monthLabel: string
-  openingBalance: number
-  interestAccrued: number
-  monthlyRentalPayment: number
-  closingBalance: number
 }
 
 const emptyFilters: FilterState = {
@@ -40,7 +30,7 @@ export function LeaseLiabilityScheduleReport() {
 
   const [filters, setFilters] = useState<FilterState>(emptyFilters)
   const [appliedFilters, setAppliedFilters] = useState<FilterState>(emptyFilters)
-  const [rows, setRows] = useState<LiabilityRow[]>([])
+  const [rows, setRows] = useState<LeaseLiabilityScheduleRow[]>([])
   const [branches, setBranches] = useState<Branch[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -91,64 +81,20 @@ export function LeaseLiabilityScheduleReport() {
           return true
         })
 
-        const built: LiabilityRow[] = []
+        const built: LeaseLiabilityScheduleRow[] = []
 
         await Promise.all(
           filtered.map(async (lease) => {
             try {
               const cf = await getLeasePaymentCashflows(lease.leaseId)
-              const cashflows = trimCashflowsToLeasePeriod(
-                cf.cashflows ?? [],
-                lease.startDate,
-                lease.endDate,
+              built.push(
+                ...buildLeaseLiabilityScheduleRows(
+                  lease,
+                  cf.cashflows ?? [],
+                  appliedFilters.monthFrom,
+                  appliedFilters.monthTo,
+                ),
               )
-              if (!cashflows.length) return
-
-              const annualRate = Number(lease.annualRate ?? 0)
-              const monthlyRate = annualRate / 12 / 100
-
-              // Opening balance for month 1 = sum of all present values
-              const totalPV = cashflows.reduce((sum, r) => sum + Number(r.presentValue), 0)
-
-              let openingBalance = round2(totalPV)
-
-              for (const row of cashflows) {
-                const dueDate = row.dueDate
-
-                // Apply month range filter
-                if (appliedFilters.monthFrom && dueDate < appliedFilters.monthFrom + "-01") continue
-                if (appliedFilters.monthTo) {
-                  // monthTo is "YYYY-MM", compare against last day by checking dueDate <= monthTo-31
-                  const [toYear, toMonth] = appliedFilters.monthTo.split("-").map(Number)
-                  const toDateLimit = new Date(toYear, toMonth, 0) // last day of that month
-                  const rowDate = new Date(dueDate)
-                  if (rowDate > toDateLimit) {
-                    // still need to advance opening balance even if filtered out
-                    const interest = round2(openingBalance * monthlyRate)
-                    const payment = round2(Number(row.netCashFlow))
-                    openingBalance = round2(openingBalance + interest - payment)
-                    continue
-                  }
-                }
-
-                const interest = round2(openingBalance * monthlyRate)
-                const payment = round2(Number(row.netCashFlow))
-                const closingBalance = round2(openingBalance + interest - payment)
-
-                built.push({
-                  leaseId: lease.leaseId,
-                  branchCode: lease.branch?.branchCode ?? null,
-                  branchName: lease.branch?.branchName ?? null,
-                  dueDate,
-                  monthLabel: `${row.monthName} ${row.year}`,
-                  openingBalance,
-                  interestAccrued: interest,
-                  monthlyRentalPayment: payment,
-                  closingBalance,
-                })
-
-                openingBalance = closingBalance
-              }
             } catch {
               // skip failed leases
             }
@@ -415,37 +361,6 @@ function formatCurrency(value: number) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value)
-}
-
-function round2(value: number) {
-  return Math.round(value * 100) / 100
-}
-
-export function trimCashflowsToLeasePeriod(
-  cashflows: CashflowResponse["cashflows"],
-  startDate: Lease["startDate"],
-  endDate: Lease["endDate"],
-) {
-  if (!endDate) {
-    return cashflows
-  }
-
-  const leaseStart = normalizeDateKey(startDate)
-  const leaseEnd = normalizeDateKey(endDate)
-
-  return cashflows.filter((row) => {
-    const dueDate = normalizeDateKey(row.dueDate)
-
-    if (leaseStart && dueDate < leaseStart) {
-      return false
-    }
-
-    return dueDate <= leaseEnd
-  })
-}
-
-function normalizeDateKey(value: string | null | undefined) {
-  return value?.slice(0, 10) ?? ""
 }
 
 function toCsvCell(value: unknown) {
