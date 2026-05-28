@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CalendarClock,
   ChevronLeft,
@@ -7,161 +7,222 @@ import {
   LineChart,
   Search,
   Table2,
-} from "lucide-react"
+} from "lucide-react";
 
-import { getLeasePaymentCashflows, getLeasePaymentCashflowsByYear } from "@/api/leases.api"
-import { Button } from "@/components/ui/button"
-import { useLeases } from "@/hooks/useLeases"
-import { cn } from "@/lib/utils"
-import type { CashflowResponse, AmortizationRow } from "@/types/cashflow"
-import type { Lease } from "@/types/lease"
-
-type DetailTab = "payment" | "amortization"
+import {
+  getLeasePaymentCashflowSummary,
+  getLeasePaymentCashflowsByYear,
+  getLeasePaymentCashflows,
+} from "@/api/leases.api";
+import { Button } from "@/components/ui/button";
+import { useLeases } from "@/hooks/useLeases";
+import { cn } from "@/lib/utils";
+import type { CashflowResponse, CashflowSummary } from "@/types/cashflow";
+import type { Lease } from "@/types/lease";
 
 const currencyFormatter = new Intl.NumberFormat("en-LK", {
   maximumFractionDigits: 2,
-})
+});
 
 export function PaymentSchedulePage() {
-  const { data: leases, loading, error, refresh } = useLeases()
-  const [searchQuery, setSearchQuery] = useState("")
-  const [selectedLeaseId, setSelectedLeaseId] = useState<number | null>(null)
-  const [selectedLease, setSelectedLease] = useState<Lease | null>(null)
-  const [cashflow, setCashflow] = useState<CashflowResponse | null>(null)
-  const [loadingDetails, setLoadingDetails] = useState(false)
-  const [detailsError, setDetailsError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<DetailTab>("payment")
-  const [selectedYear, setSelectedYear] = useState(1)
-  const [totalYears, setTotalYears] = useState(0)
+  const { data: leases, loading, error, refresh } = useLeases();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedLeaseId, setSelectedLeaseId] = useState<number | null>(null);
+  const [selectedLease, setSelectedLease] = useState<Lease | null>(null);
+  const [leaseSummary, setLeaseSummary] = useState<CashflowSummary | null>(
+    null,
+  );
+  const [selectedYearCashflow, setSelectedYearCashflow] =
+    useState<CashflowResponse | null>(null);
+  const [fullCashflow, setFullCashflow] = useState<CashflowResponse | null>(
+    null,
+  );
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"payment" | "amortization">(
+    "payment",
+  );
+  const [selectedYear, setSelectedYear] = useState(1);
+  const [totalYears, setTotalYears] = useState(0);
+  const skipNextYearFetchRef = useRef(false);
 
   useEffect(() => {
     if (!selectedLeaseId) {
-      setSelectedLease(null)
-      setCashflow(null)
-      setDetailsError(null)
-      setSelectedYear(1)
-      setTotalYears(0)
-      return
+      setSelectedLease(null);
+      setLeaseSummary(null);
+      setSelectedYearCashflow(null);
+      setFullCashflow(null);
+      setDetailsError(null);
+      setActiveTab("payment");
+      setSelectedYear(1);
+      setTotalYears(0);
+      return;
     }
 
-    const leaseId = selectedLeaseId
-    setSelectedYear(1)
+    const leaseId = selectedLeaseId;
+    setSelectedYear(1);
+    setSelectedLease(leases.find((item) => item.leaseId === leaseId) ?? null);
+    setLeaseSummary(null);
+    setSelectedYearCashflow(null);
+    setDetailsError(null);
+    setActiveTab("payment");
+    setLoadingDetails(true);
+    skipNextYearFetchRef.current = true;
 
-    let isActive = true
+    let isActive = true;
 
     async function loadLeaseDetail() {
-      setLoadingDetails(true)
-      setDetailsError(null)
-
       try {
-        const lease = leases.find((item) => item.leaseId === leaseId) ?? null
-        const metadataYears = getLeaseYearCountFromLease(lease)
+        const lease = leases.find((item) => item.leaseId === leaseId) ?? null;
+        const summaryResponse = await getLeasePaymentCashflowSummary(leaseId);
+        const initialYearResponse = await getLeasePaymentCashflowsByYear(
+          leaseId,
+          1,
+        );
 
-        if (metadataYears > 0) {
-          setTotalYears(metadataYears)
-        }
-        
-        // Fetch full schedule first to determine total years
-        const fullResponse = await getLeasePaymentCashflows(leaseId)
-        
         if (!isActive) {
-          return
+          return;
         }
 
-        // Prefer configured lease years for pagination because yearly endpoint validates against it.
-        const computedYears = getLeaseYearCountFromCashflows(fullResponse.cashflows)
-        const resolvedYears = metadataYears || computedYears
-        setTotalYears(resolvedYears > 0 ? resolvedYears : 1)
-
-        // Now fetch the first year's data
-        const yearResponse = await getLeasePaymentCashflowsByYear(leaseId, 1)
-        
-        if (!isActive) {
-          return
-        }
-
-        setSelectedLease(lease)
-        setCashflow(yearResponse)
+        setSelectedLease(lease);
+        setLeaseSummary(summaryResponse);
+        setSelectedYearCashflow(initialYearResponse);
+        setFullCashflow(null);
+        setTotalYears(getLeaseYearCountFromLease(lease) || 1);
       } catch (err) {
         if (!isActive) {
-          return
+          return;
         }
 
-        setSelectedLease(null)
-        setCashflow(null)
-        setDetailsError(err instanceof Error ? err.message : "Failed to load payment schedule.")
+        setSelectedLease(null);
+        setLeaseSummary(null);
+        setSelectedYearCashflow(null);
+        setDetailsError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load payment schedule.",
+        );
       } finally {
         if (isActive) {
-          setLoadingDetails(false)
+          setLoadingDetails(false);
+          skipNextYearFetchRef.current = false;
         }
       }
     }
 
-    loadLeaseDetail()
+    loadLeaseDetail();
 
     return () => {
-      isActive = false
+      isActive = false;
+    };
+  }, [leases, selectedLeaseId]);
+
+  // Fetch full schedule only when amortization tab is opened
+  useEffect(() => {
+    if (activeTab !== "amortization" || !selectedLeaseId) {
+      return;
     }
-  }, [leases, selectedLeaseId])
+
+    // If we already have the full cashflow for this lease, skip fetch
+    if (fullCashflow) {
+      return;
+    }
+
+    let isActive = true;
+    setLoadingDetails(true);
+    setDetailsError(null);
+
+    async function loadFullCashflow() {
+      try {
+        const response = await getLeasePaymentCashflows(
+          selectedLeaseId as number,
+        );
+        if (!isActive) return;
+        setFullCashflow(response);
+      } catch (err) {
+        if (!isActive) return;
+        setDetailsError(
+          err instanceof Error ? err.message : "Failed to load full cashflow.",
+        );
+      } finally {
+        if (isActive) setLoadingDetails(false);
+      }
+    }
+
+    loadFullCashflow();
+
+    return () => {
+      isActive = false;
+    };
+  }, [activeTab, selectedLeaseId, fullCashflow]);
 
   // Fetch data when year changes
   useEffect(() => {
     if (!selectedLeaseId || selectedYear <= 0) {
-      return
+      return;
     }
 
-    let isActive = true
+    if (skipNextYearFetchRef.current && selectedYear === 1) {
+      return;
+    }
+
+    let isActive = true;
 
     async function loadYearData() {
-      setLoadingDetails(true)
-      setDetailsError(null)
+      setLoadingDetails(true);
+      setDetailsError(null);
 
       try {
-        const response = await getLeasePaymentCashflowsByYear(selectedLeaseId as number, selectedYear)
+        const response = await getLeasePaymentCashflowsByYear(
+          selectedLeaseId as number,
+          selectedYear,
+        );
 
         if (!isActive) {
-          return
+          return;
         }
 
-        setCashflow(response)
+        setSelectedYearCashflow(response);
       } catch (err) {
         if (!isActive) {
-          return
+          return;
         }
 
-        setCashflow(null)
-        setDetailsError(err instanceof Error ? err.message : "Failed to load year data.")
+        setSelectedYearCashflow(null);
+        setDetailsError(
+          err instanceof Error ? err.message : "Failed to load year data.",
+        );
       } finally {
         if (isActive) {
-          setLoadingDetails(false)
+          setLoadingDetails(false);
         }
       }
     }
 
-    loadYearData()
+    loadYearData();
 
     return () => {
-      isActive = false
-    }
-  }, [selectedLeaseId, selectedYear])
+      isActive = false;
+    };
+  }, [selectedLeaseId, selectedYear]);
 
   const handlePreviousYear = () => {
     if (selectedYear > 1) {
-      setSelectedYear(selectedYear - 1)
+      setSelectedYear(selectedYear - 1);
     }
-  }
+  };
 
   const handleNextYear = () => {
     if (selectedYear < totalYears) {
-      setSelectedYear(selectedYear + 1)
+      setSelectedYear(selectedYear + 1);
     }
-  }
+  };
 
   const filteredLeases = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
+    const query = searchQuery.trim().toLowerCase();
 
     if (!query) {
-      return leases
+      return leases;
     }
 
     return leases.filter((lease) => {
@@ -175,53 +236,69 @@ export function PaymentSchedulePage() {
       ]
         .filter(Boolean)
         .join(" ")
-        .toLowerCase()
+        .toLowerCase();
 
-      return haystack.includes(query)
-    })
-  }, [leases, searchQuery])
+      return haystack.includes(query);
+    });
+  }, [leases, searchQuery]);
 
-  const amortizationRows = useMemo(() => {
-    if (!cashflow) {
-      return []
+  const summaryCards = useMemo(() => {
+    if (!leaseSummary) {
+      return [];
     }
 
-    const monthlyRate = cashflow.assumptions.interestRate / 12
-    let openingLiability = cashflow.totals.totalPresentValue
+    return [
+      {
+        label: "Total Gross Rent",
+        value: formatCurrency(leaseSummary.totals.totalGrossRent),
+      },
+      {
+        label: "Rent Advance Deduction",
+        value: formatCurrency(leaseSummary.totals.totalRentAdvanceDeduction),
+      },
+      {
+        label: "Total Net Cash Flow",
+        value: formatCurrency(leaseSummary.totals.totalNetCashFlow),
+      },
+      {
+        label: "Initial Liability",
+        value: formatCurrency(leaseSummary.totals.totalPresentValue),
+      },
+    ];
+  }, [leaseSummary]);
 
-    return cashflow.cashflows.map((row) => {
-      const payment = row.netCashFlow
-      const interestExpense = roundMoney(openingLiability * monthlyRate)
-      const principal = roundMoney(payment - interestExpense)
-      const closingLiability = roundMoney(Math.max(openingLiability - principal, 0))
+  const amortizationRows = useMemo(() => {
+    if (!leaseSummary) {
+      return [];
+    }
 
-      const amortizationRow: AmortizationRow = {
-        periodNumber: row.monthNumber,
+    const source = fullCashflow ?? selectedYearCashflow;
+    if (!source) return [];
+
+    const monthlyRate = leaseSummary.annualRate / 100 / 12;
+    let openingLiability = leaseSummary.totals.totalPresentValue;
+
+    return source.cashflows.map((row) => {
+      const payment = row.netCashFlow;
+      const interestExpense = roundMoney(openingLiability * monthlyRate);
+      const principal = roundMoney(payment - interestExpense);
+      const closingLiability = roundMoney(
+        Math.max(openingLiability - principal, 0),
+      );
+
+      const amortizationRow = {
         periodLabel: `${row.monthName} ${row.year}`,
         openingLiability: roundMoney(openingLiability),
         leasePayment: roundMoney(payment),
         interestExpense,
         principal,
         closingLiability,
-      }
+      };
 
-      openingLiability = closingLiability
-      return amortizationRow
-    })
-  }, [cashflow])
-
-  const summaryCards = useMemo(() => {
-    if (!cashflow) {
-      return []
-    }
-
-    return [
-      { label: "Total Gross Rent", value: formatCurrency(cashflow.totals.totalGrossRent) },
-      { label: "Rent Advance Deduction", value: formatCurrency(cashflow.totals.totalRentAdvanceDeduction) },
-      { label: "Total Net Cash Flow", value: formatCurrency(cashflow.totals.totalNetCashFlow) },
-      { label: "Initial Liability", value: formatCurrency(cashflow.totals.totalPresentValue) },
-    ]
-  }, [cashflow])
+      openingLiability = closingLiability;
+      return amortizationRow;
+    });
+  }, [leaseSummary, selectedYearCashflow, fullCashflow]);
 
   return (
     <section className="mx-auto w-full max-w-7xl space-y-6">
@@ -234,10 +311,15 @@ export function PaymentSchedulePage() {
             Payment Schedule
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Search leases, open a lease, and switch between the monthly payment schedule and the amortization view.
+            Search leases, open a lease, and switch between the monthly payment
+            schedule and the amortization view.
           </p>
         </div>
-        <Button variant="outline" className="gap-2 self-start" onClick={refresh}>
+        <Button
+          variant="outline"
+          className="gap-2 self-start"
+          onClick={refresh}
+        >
           <Table2 className="size-4" />
           Refresh Leases
         </Button>
@@ -277,12 +359,12 @@ export function PaymentSchedulePage() {
                   key={lease.leaseId}
                   type="button"
                   onClick={() => {
-                    setSelectedLeaseId(lease.leaseId)
-                    setActiveTab("payment")
+                    setSelectedLeaseId(lease.leaseId);
                   }}
                   className={cn(
                     "w-full rounded-xl border p-3 text-left transition-colors hover:bg-muted/40",
-                    selectedLeaseId === lease.leaseId && "border-primary bg-primary/5",
+                    selectedLeaseId === lease.leaseId &&
+                      "border-primary bg-primary/5",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -291,7 +373,9 @@ export function PaymentSchedulePage() {
                         {lease.leaseNo ?? `Lease #${lease.leaseId}`}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {lease.branch?.branchName ?? lease.branch?.oracleCode ?? "Unknown branch"}
+                        {lease.branch?.branchName ??
+                          lease.branch?.oracleCode ??
+                          "Unknown branch"}
                       </p>
                     </div>
                     <span className="rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -328,7 +412,7 @@ export function PaymentSchedulePage() {
             <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
               {detailsError}
             </div>
-          ) : cashflow ? (
+          ) : leaseSummary && selectedYearCashflow ? (
             <>
               <section className="rounded-2xl border bg-card p-5 shadow-sm">
                 <div className="space-y-4">
@@ -337,11 +421,13 @@ export function PaymentSchedulePage() {
                       <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
                         Selected lease
                       </p>
-                      <h2 className="mt-2 break-words text-2xl font-semibold tracking-tight">
-                        {selectedLease?.leaseNo ?? cashflow.lease.leaseNo ?? `Lease #${selectedLeaseId}`}
+                      <h2 className="mt-2 wrap-break-word text-2xl font-semibold tracking-tight">
+                        {selectedLease?.leaseNo ?? `Lease #${selectedLeaseId}`}
                       </h2>
-                      <p className="mt-2 break-words text-sm text-muted-foreground">
-                        {selectedLease?.leasePropertyAddress ?? "No property address provided"}
+                      <p className="mt-2 wrap-break-word text-sm text-muted-foreground">
+                        {leaseSummary.address ??
+                          selectedLease?.leasePropertyAddress ??
+                          "No property address provided"}
                       </p>
                     </div>
                     <div className="shrink-0 rounded-xl border bg-muted/20 px-4 py-3 text-left sm:text-right">
@@ -349,23 +435,45 @@ export function PaymentSchedulePage() {
                         Lease Period
                       </p>
                       <p className="mt-2 text-sm font-medium">
-                        {cashflow.lease.startDate ?? "--"} to {cashflow.lease.endDate ?? "--"}
+                        {selectedLease?.startDate ?? "--"} to{" "}
+                        {selectedLease?.endDate ?? "--"}
                       </p>
                     </div>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-sm">
-                  <InfoItem label="Annual Rate" value={`${formatCurrency(cashflow.assumptions.interestRate * 100)}%`} />
-                  <InfoItem label="Rent Advance" value={formatCurrency(cashflow.lease.rentAdvance)} />
-                  <InfoItem label="Rent Advance Period" value={String(cashflow.lease.rentAdvancePeriod ?? "--")} />
-                  <InfoItem
-                    label="Payment Timing"
-                    value={cashflow.lease.isPaymentAtBeginning ? "Beginning of Month" : "End of Month"}
-                  />
+                  <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                    <InfoItem
+                      label="Annual Rate"
+                      value={`${formatCurrency(leaseSummary.annualRate)}%`}
+                    />
+                    <InfoItem
+                      label="Period"
+                      value={String(leaseSummary.period ?? "--")}
+                    />
+                    <InfoItem
+                      label="Advance"
+                      value={formatCurrency(leaseSummary.advance)}
+                    />
+                    <InfoItem
+                      label="Advance Period"
+                      value={String(leaseSummary.advancePeriod ?? "--")}
+                    />
+                    <InfoItem
+                      label="Payment Timing"
+                      value={leaseSummary.paymentTiming}
+                    />
+                    <InfoItem
+                      label="Selected Year"
+                      value={`${selectedYear} of ${totalYears}`}
+                    />
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {summaryCards.map((card) => (
-                      <SummaryCard key={card.label} label={card.label} value={card.value} />
+                      <SummaryCard
+                        key={card.label}
+                        label={card.label}
+                        value={card.value}
+                      />
                     ))}
                   </div>
                 </div>
@@ -382,7 +490,7 @@ export function PaymentSchedulePage() {
                     >
                       <ChevronLeft className="size-4" />
                     </Button>
-                    <div className="min-w-[120px] text-center">
+                    <div className="min-w-30 text-center">
                       <p className="text-xs uppercase tracking-wide text-muted-foreground">
                         Lease Year
                       </p>
@@ -412,7 +520,7 @@ export function PaymentSchedulePage() {
                     active={activeTab === "amortization"}
                     onClick={() => setActiveTab("amortization")}
                     icon={<LineChart className="size-4" />}
-                    label="Full Amortization Schedule"
+                    label="Amortization Schedule"
                   />
                 </div>
 
@@ -427,7 +535,7 @@ export function PaymentSchedulePage() {
                       "Net Cash Flow",
                       "Present Value",
                     ]}
-                    rows={cashflow.cashflows.map((row) => [
+                    rows={selectedYearCashflow.cashflows.map((row) => [
                       `${row.monthName} ${row.year}`,
                       String(row.leaseYear),
                       row.dueDate,
@@ -471,32 +579,16 @@ export function PaymentSchedulePage() {
         </main>
       </div>
     </section>
-  )
+  );
 }
 
 function getLeaseYearCountFromLease(lease: Lease | null) {
-  const value = lease?.numberOfYears
+  const value = lease?.numberOfYears;
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    return 0
+    return 0;
   }
 
-  return Math.max(Math.floor(value), 0)
-}
-
-function getLeaseYearCountFromCashflows(cashflows: CashflowResponse["cashflows"]) {
-  if (cashflows.length === 0) {
-    return 0
-  }
-
-  let maxYear = 0
-
-  for (const row of cashflows) {
-    if (Number.isFinite(row.leaseYear) && row.leaseYear > maxYear) {
-      maxYear = row.leaseYear
-    }
-  }
-
-  return maxYear
+  return Math.max(Math.floor(value), 0);
 }
 
 function ScheduleTable({
@@ -504,9 +596,9 @@ function ScheduleTable({
   rows,
   emptyText,
 }: {
-  columns: string[]
-  rows: string[][]
-  emptyText: string
+  columns: string[];
+  rows: string[][];
+  emptyText: string;
 }) {
   return (
     <div className="overflow-hidden rounded-xl border">
@@ -524,7 +616,10 @@ function ScheduleTable({
           <tbody className="divide-y">
             {rows.length > 0 ? (
               rows.map((row, rowIndex) => (
-                <tr key={rowIndex} className="transition-colors hover:bg-muted/30">
+                <tr
+                  key={rowIndex}
+                  className="transition-colors hover:bg-muted/30"
+                >
                   {row.map((cell, cellIndex) => (
                     <td key={cellIndex} className="px-4 py-3 whitespace-nowrap">
                       {cell}
@@ -534,7 +629,10 @@ function ScheduleTable({
               ))
             ) : (
               <tr>
-                <td className="px-4 py-8 text-center text-muted-foreground" colSpan={columns.length}>
+                <td
+                  className="px-4 py-8 text-center text-muted-foreground"
+                  colSpan={columns.length}
+                >
                   {emptyText}
                 </td>
               </tr>
@@ -543,7 +641,7 @@ function ScheduleTable({
         </table>
       </div>
     </div>
-  )
+  );
 }
 
 function TabButton({
@@ -552,10 +650,10 @@ function TabButton({
   icon,
   label,
 }: {
-  active: boolean
-  onClick: () => void
-  icon: ReactNode
-  label: string
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  label: string;
 }) {
   return (
     <Button
@@ -570,25 +668,33 @@ function TabButton({
       {icon}
       {label}
     </Button>
-  )
+  );
+}
+
+function roundMoney(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-xl border bg-muted/20 px-4 py-3">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-2 break-words text-lg font-semibold">{value}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-2 wrap-break-word text-lg font-semibold">{value}</p>
     </div>
-  )
+  );
 }
 
 function InfoItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border bg-muted/20 px-4 py-3">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
       <p className="mt-2 text-sm font-medium">{value}</p>
     </div>
-  )
+  );
 }
 
 function EmptyState({
@@ -596,38 +702,36 @@ function EmptyState({
   title,
   description,
 }: {
-  icon: ReactNode
-  title: string
-  description: string
+  icon: ReactNode;
+  title: string;
+  description: string;
 }) {
   return (
-    <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed bg-muted/20 px-6 py-10 text-center">
+    <div className="flex min-h-90 flex-col items-center justify-center rounded-2xl border border-dashed bg-muted/20 px-6 py-10 text-center">
       <div className="flex size-12 items-center justify-center rounded-full border bg-background text-muted-foreground">
         {icon}
       </div>
       <h2 className="mt-4 text-xl font-semibold">{title}</h2>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">{description}</p>
+      <p className="mt-2 max-w-md text-sm text-muted-foreground">
+        {description}
+      </p>
     </div>
-  )
+  );
 }
 
 function normalizeStatus(status: Lease["leaseStatus"]) {
-  return status === "Terminate" ? "Terminate" : "Active"
+  return status === "Terminate" ? "Terminate" : "Active";
 }
 
 function formatCurrency(value: number | string | null | undefined) {
   if (value === null || value === undefined || value === "") {
-    return "--"
+    return "--";
   }
 
-  const numericValue = typeof value === "number" ? value : Number(value)
+  const numericValue = typeof value === "number" ? value : Number(value);
   if (Number.isNaN(numericValue)) {
-    return String(value)
+    return String(value);
   }
 
-  return currencyFormatter.format(numericValue)
-}
-
-function roundMoney(value: number) {
-  return Math.round((value + Number.EPSILON) * 100) / 100
+  return currencyFormatter.format(numericValue);
 }

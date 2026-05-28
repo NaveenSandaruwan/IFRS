@@ -38,6 +38,17 @@ public class CashflowTotalsDto
     public decimal TotalPresentValue { get; set; }
 }
 
+public class CashflowSummaryDto
+{
+    public decimal AnnualRate { get; set; }
+    public int? Period { get; set; }
+    public decimal? Advance { get; set; }
+    public int? AdvancePeriod { get; set; }
+    public string PaymentTiming { get; set; } = string.Empty;
+    public string? Address { get; set; }
+    public CashflowTotalsDto Totals { get; set; } = new();
+}
+
 public class CashflowResponseDto
 {
     public CashflowLeaseInfoDto Lease { get; set; } = new();

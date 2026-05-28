@@ -32,6 +32,16 @@ export type CashflowTotals = {
     totalPresentValue: number
 }
 
+export type CashflowSummary = {
+    annualRate: number
+    period: number | null
+    advance: number | null
+    advancePeriod: number | null
+    paymentTiming: string
+    address: string | null
+    totals: CashflowTotals
+}
+
 export type CashflowResponse = {
     lease: CashflowLeaseInfo
     assumptions: CashflowAssumptions
