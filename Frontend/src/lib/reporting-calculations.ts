@@ -1,4 +1,4 @@
-import type { CashflowResponse, CashflowRow } from "@/types/cashflow"
+import type { AmortizationRow, CashflowResponse, CashflowRow } from "@/types/cashflow"
 import type { Ifrs16LeaseIndentureSummaryRow } from "@/types/ifrs16-report"
 import type { Lease } from "@/types/lease"
 import type { MonthlyRentPayScheduleRow } from "@/types/monthly-rent-pay-schedule"
@@ -85,6 +85,43 @@ export function buildLeaseLiabilityScheduleRows(
   }
 
   return builtRows
+}
+
+export function buildAmortizationRows(
+  leaseSummary: { annualRate: number; totals: { totalPresentValue: number } } | null,
+  lease: Lease | null,
+  cashflows: CashflowResponse["cashflows"] | null | undefined,
+): AmortizationRow[] {
+  if (!leaseSummary || !cashflows?.length) {
+    return []
+  }
+
+  const monthlyRate = leaseSummary.annualRate / 100 / 12
+  const isBeginningPaymentLease = lease?.isPaymentAtBeginning ?? false
+  let openingLiability = leaseSummary.totals.totalPresentValue
+
+  return cashflows.map((row, index) => {
+    const payment = row.netCashFlow
+    const interestExpense =
+      isBeginningPaymentLease && row.monthNumber === 1
+        ? 0
+        : round2(openingLiability * monthlyRate)
+    const principal = round2(payment - interestExpense)
+    const closingLiability = round2(Math.max(openingLiability - principal, 0))
+
+    const amortizationRow: AmortizationRow = {
+      periodNumber: index + 1,
+      periodLabel: `${row.monthName} ${row.year}`,
+      openingLiability: round2(openingLiability),
+      leasePayment: round2(payment),
+      interestExpense,
+      principal,
+      closingLiability,
+    }
+
+    openingLiability = closingLiability
+    return amortizationRow
+  })
 }
 
 export function buildMonthlyRentPayScheduleRows(
