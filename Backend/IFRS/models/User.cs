@@ -6,7 +6,8 @@ namespace IFRS.models;
 public enum UserRole
 {
     admin,
-    user
+    data_entry,
+    auditor
 }
 
 [Table("user")]
@@ -29,7 +30,7 @@ public class User
     public string? Email { get; set; }
 
     [Column("role")]
-    public UserRole Role { get; set; } = UserRole.user;
+    public UserRole Role { get; set; } = UserRole.data_entry;
 
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

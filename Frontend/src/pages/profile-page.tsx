@@ -18,7 +18,7 @@ type Profile = {
 const sampleProfile: Profile = {
 	fullName: "System User",
 	email: "user@softlogic.com",
-	role: "user",
+	role: "data_entry" as UserRole,
 	registeredAt: "2026-05-10T08:15:00.000Z",
 }
 

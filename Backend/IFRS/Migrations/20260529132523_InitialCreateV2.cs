@@ -8,13 +8,13 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace IFRS.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class InitialCreateV2 : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AlterDatabase()
-                .Annotation("Npgsql:Enum:public.user_role", "admin,user");
+                .Annotation("Npgsql:Enum:public.user_role", "admin,data_entry,auditor");
 
             migrationBuilder.CreateTable(
                 name: "branch",
@@ -23,11 +23,12 @@ namespace IFRS.Migrations
                     pk_branch_id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     oracle_code = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    branch_code = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     branch_name = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     lessee = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    created_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -45,8 +46,9 @@ namespace IFRS.Migrations
                     address = table.Column<string>(type: "text", nullable: true),
                     bank_name = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     account_number = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    bank_code = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    created_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -63,8 +65,8 @@ namespace IFRS.Migrations
                     full_name = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     email = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     role = table.Column<UserRole>(type: "user_role", nullable: false),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    created_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -93,9 +95,13 @@ namespace IFRS.Migrations
                     remarks = table.Column<string>(type: "text", nullable: true),
                     agreement_value = table.Column<decimal>(type: "numeric", nullable: true),
                     annual_rate = table.Column<decimal>(type: "numeric", nullable: true),
+                    utility_bill = table.Column<decimal>(type: "numeric", nullable: true),
+                    wht_rate = table.Column<decimal>(type: "numeric", nullable: true),
+                    vat_rate = table.Column<decimal>(type: "numeric", nullable: true),
                     lease_status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    is_paid_at_beginning = table.Column<bool>(type: "boolean", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -122,8 +128,8 @@ namespace IFRS.Migrations
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     fk_user_id = table.Column<int>(type: "integer", nullable: false),
                     token = table.Column<string>(type: "text", nullable: false),
-                    expires_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    expires_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -145,9 +151,8 @@ namespace IFRS.Migrations
                     fk_lease_id = table.Column<int>(type: "integer", nullable: true),
                     lease_year = table.Column<int>(type: "integer", nullable: true),
                     gross_amount = table.Column<decimal>(type: "numeric", nullable: true),
-                    paid_amount = table.Column<decimal>(type: "numeric", nullable: true),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                    created_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
                 },
                 constraints: table =>
                 {

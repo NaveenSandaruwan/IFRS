@@ -1,5 +1,22 @@
-export const USER_ROLES = ["admin", "user"] as const
-export type UserRole = typeof USER_ROLES[number]
+export const USER_ROLE_OPTIONS = [
+    {
+        displayName: "Admin",
+        value: "admin",
+    },
+    {
+        displayName: "Data Entry Officer",
+        value: "data_entry",
+    },
+    {
+        displayName: "Auditor",
+        value: "auditor",
+    }
+] as const
+
+export type UserRole = typeof USER_ROLE_OPTIONS[number]["value"]
+
+export const getUserRoleDisplayName = (role: UserRole) =>
+    USER_ROLE_OPTIONS.find((option) => option.value === role)?.displayName ?? role
 
 export type User = {
     userId: number

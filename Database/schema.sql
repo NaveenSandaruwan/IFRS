@@ -62,14 +62,14 @@ CREATE TABLE LEASE_PAYMENT_SCHEDULE (
       REFERENCES LEASE(PK_lease_id)
 );
 
-CREATE TYPE user_role AS ENUM ('admin', 'user');
+CREATE TYPE user_role AS ENUM ('admin', 'data_entry', 'auditor');
 
 CREATE TABLE "USER" (
   PK_user_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   password_hash VARCHAR(255),
   full_name VARCHAR(255),
   email VARCHAR(255) UNIQUE,
-  role user_role NOT NULL DEFAULT 'user',
+  role user_role NOT NULL DEFAULT 'data_entry',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
