@@ -19,7 +19,8 @@ import { Link } from "react-router-dom"
 
 import { cn } from "@/lib/utils"
 import { RoleGate } from "@/components/auth/role-gate"
-import { type UserRole, USER_ROLE_OPTIONS as roleOptions } from "@/types/user"
+import { type UserRole, USER_ROLES as userRoles } from "@/types/user"
+
 
 type SidebarItem = {
   label: string
@@ -32,8 +33,6 @@ type SidebarGroup = {
   label: string
   items: SidebarItem[]
 }
-
-const userRoles = roleOptions.map((option) => option.value as UserRole)
 
 const sidebarGroups: SidebarGroup[] = [
   {
