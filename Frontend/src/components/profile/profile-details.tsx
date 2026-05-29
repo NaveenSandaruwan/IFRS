@@ -1,7 +1,7 @@
 import { CalendarClock, Mail, Pencil, ShieldCheck, UserCircle2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { type UserRole } from "@/types/user"
+import { type UserRole, getUserRoleDisplayName } from "@/types/user"
 
 type ProfileDetailsProps = {
     profile: {
@@ -25,7 +25,7 @@ export function ProfileDetails({ profile, onEditProfile }: ProfileDetailsProps) 
                         <h2 className="mt-4 text-lg font-semibold text-foreground">{profile.fullName}</h2>
                         <p className="mt-1 text-sm text-muted-foreground">{profile.email}</p>
                         <p className="mt-3 rounded-full border px-3 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                            {profile.role}
+                            {getUserRoleDisplayName(profile.role)}
                         </p>
                         <p className="mt-4 text-xs text-muted-foreground">
                             Profile photo uploads are not supported yet.
@@ -71,7 +71,7 @@ export function ProfileDetails({ profile, onEditProfile }: ProfileDetailsProps) 
                                 <ShieldCheck className="size-3.5" />
                                 Role
                             </dt>
-                            <dd className="mt-2 text-sm font-medium capitalize text-foreground">{profile.role}</dd>
+                            <dd className="mt-2 text-sm font-medium text-foreground">{getUserRoleDisplayName(profile.role)}</dd>
                         </div>
 
                         <div className="rounded-xl border bg-muted/30 p-4">

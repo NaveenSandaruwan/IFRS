@@ -1,7 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from "react"
 import { Eye, EyeOff, UserCog, UserPlus } from "lucide-react"
 
-import { type CreateUserInput, type UserRole, USER_ROLES as roleOptions } from "@/types/user"
+import { type CreateUserInput, type UserRole, USER_ROLE_OPTIONS as roleOptions } from "@/types/user"
 import { Button } from "@/components/ui/button"
 
 
@@ -97,8 +97,8 @@ export function UserEdit({ isLoading, isEditing, initialFormValues, onSubmit, on
                             className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
                         >
                             {roleOptions.map((role) => (
-                                <option key={role} value={role} className="capitalize">
-                                    {role}
+                                <option key={role.value} value={role.value}>
+                                    {role.displayName}
                                 </option>
                             ))}
                         </select>
