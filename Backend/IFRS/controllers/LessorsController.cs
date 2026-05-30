@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
+using IFRS.services;
 
 namespace IFRS.controllers;
 
@@ -11,10 +13,12 @@ namespace IFRS.controllers;
 public class LessorsController : ControllerBase
 {
     private readonly IFRSDbContext _context;
+    private readonly EntityChangeRequestService _workflowService;
 
-    public LessorsController(IFRSDbContext context)
+    public LessorsController(IFRSDbContext context, EntityChangeRequestService workflowService)
     {
         _context = context;
+        _workflowService = workflowService;
     }
 
     // GET: api/lessors
@@ -66,35 +70,22 @@ public class LessorsController : ControllerBase
 
     // PUT: api/lessors/{id}
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateLessor(int id, Lessor lessor)
+    [Authorize]
+    public async Task<IActionResult> UpdateLessor(int id, LessorUpdateRequestDto request)
     {
-        if (id != lessor.LessorId)
+        if (id != request.LessorId)
         {
             return BadRequest(new { message = "ID mismatch" });
         }
 
-        var existingLessor = await _context.Lessors.FindAsync(id);
-        if (existingLessor == null)
+        var currentUserId = User.GetCurrentUserId();
+        if (!currentUserId.HasValue)
         {
-            return NotFound(new { message = "Lessor not found" });
+            return Unauthorized(new { message = "Invalid token." });
         }
 
-        existingLessor.FullName = lessor.FullName;
-        existingLessor.Nic = lessor.Nic;
-        existingLessor.Address = lessor.Address;
-        existingLessor.BankName = lessor.BankName;
-        existingLessor.AccountNumber = lessor.AccountNumber;
-        existingLessor.BankCode = lessor.BankCode;
-        existingLessor.UpdatedAt = DateTime.UtcNow;
-
-        _context.Lessors.Update(existingLessor);
-        await _context.SaveChangesAsync();
-
-        var updatedLessor = await _context.Lessors
-            .Include(l => l.Leases)
-            .FirstOrDefaultAsync(l => l.LessorId == id);
-
-        return Ok(new { message = "Lessor updated successfully", data = MapToLessorDetailDto(updatedLessor!) });
+        var result = await _workflowService.SubmitLessorUpdateAsync(currentUserId.Value, request);
+        return StatusCode(result.StatusCode, new { message = result.Message, data = result.Data });
     }
 
     // DELETE: api/lessors/{id}
