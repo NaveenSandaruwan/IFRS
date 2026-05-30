@@ -42,17 +42,17 @@ public class EntityChangeRequestDto
 {
     public int EntityChangeRequestId { get; set; }
     public int EntityId { get; set; }
-    public ApprovalEntityType EntityType { get; set; }
-    public ApprovalOperation Operation { get; set; }
+    public string? EntityType { get; set; }
+    public string? Operation { get; set; }
     public JsonElement? OldValueSnapshot { get; set; }
     public JsonElement NewValueSnapshot { get; set; }
-    public ApprovalRequestStatus Status { get; set; }
+    public string? Status { get; set; }
     public int RequestedBy { get; set; }
     public DateTime RequestedAt { get; set; }
+    public string? RequestComments { get; set; }
     public int? ReviewedBy { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewComments { get; set; }
-    public string? RequestComments { get; set; }
     public DateTime? EntityUpdatedAtSnapshot { get; set; }
 }
 
