@@ -14,6 +14,7 @@ import { ProtectedRoute } from "@/components/auth/protected-route";
 import { LogoutPage } from "@/pages/logout-page";
 import { ProfilePage } from "@/pages/profile-page";
 import { Ifrs16ReportingShell } from "@/pages/ifrs16-reporting-shell";
+import { ChangeRequestsPage } from "@/pages/change-requests-page";
 
 
 function App() {
@@ -39,6 +40,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["admin"] as UserRole[]}>
                 <UserManagementPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="approval-center"
+            element={
+              <ProtectedRoute allowedRoles={["admin"] as UserRole[]}>
+                <ChangeRequestsPage />
               </ProtectedRoute>
             }
           />

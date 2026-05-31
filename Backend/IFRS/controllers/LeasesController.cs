@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
@@ -13,11 +14,13 @@ public class LeasesController : ControllerBase
 {
     private readonly IFRSDbContext _context;
     private readonly CashflowService _cashflowService;
+    private readonly EntityChangeRequestService _workflowService;
 
-    public LeasesController(IFRSDbContext context, CashflowService cashflowService)
+    public LeasesController(IFRSDbContext context, CashflowService cashflowService, EntityChangeRequestService workflowService)
     {
         _context = context;
         _cashflowService = cashflowService;
+        _workflowService = workflowService;
     }
 
     // Helper method to map Lease to LeaseDto
@@ -514,67 +517,22 @@ public class LeasesController : ControllerBase
 
     // PUT: api/leases/{id}
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateLease(int id, Lease lease)
+    [Authorize]
+    public async Task<IActionResult> UpdateLease(int id, LeaseUpdateRequestDto request)
     {
-        if (id != lease.LeaseId)
+        if (id != request.LeaseId)
         {
             return BadRequest(new { message = "ID mismatch" });
         }
 
-        var existingLease = await _context.Leases.FindAsync(id);
-        if (existingLease == null)
+        var currentUserId = User.GetCurrentUserId();
+        if (!currentUserId.HasValue)
         {
-            return NotFound(new { message = "Lease not found" });
+            return Unauthorized(new { message = "Invalid token." });
         }
 
-        if (lease.BranchId != null && !await _context.Branches.AnyAsync(b => b.BranchId == lease.BranchId))
-        {
-            return BadRequest(new { message = "Invalid BranchId" });
-        }
-
-        if (lease.LessorId != null && !await _context.Lessors.AnyAsync(les => les.LessorId == lease.LessorId))
-        {
-            return BadRequest(new { message = "Invalid LessorId" });
-        }
-
-        if (
-            string.Equals(existingLease.LeaseStatus, "Terminate", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(lease.LeaseStatus, "Active", StringComparison.OrdinalIgnoreCase)
-        )
-        {
-            return BadRequest(new { message = "Terminated leases cannot be changed back to Active" });
-        }
-
-        existingLease.BranchId = lease.BranchId;
-        existingLease.LessorId = lease.LessorId;
-        existingLease.LeaseNo = lease.LeaseNo;
-        existingLease.LeasePropertyAddress = lease.LeasePropertyAddress;
-        existingLease.Sqft = lease.Sqft;
-        existingLease.StartDate = lease.StartDate;
-        existingLease.EndDate = lease.EndDate;
-        existingLease.Extensions = lease.Extensions;
-        existingLease.NumberOfYears = lease.NumberOfYears;
-        existingLease.RentAdvance = lease.RentAdvance;
-        existingLease.RentAdvancePeriod = lease.RentAdvancePeriod;
-        existingLease.RefundableDeposit = lease.RefundableDeposit;
-        existingLease.NoticePeriodMonths = lease.NoticePeriodMonths;
-        existingLease.Remarks = lease.Remarks;
-        existingLease.AgreementValue = lease.AgreementValue;
-        existingLease.LeaseStatus = lease.LeaseStatus;
-        existingLease.IsPaymentAtBeginning = lease.IsPaymentAtBeginning;
-        existingLease.UpdatedAt = DateTime.UtcNow;
-
-        _context.Leases.Update(existingLease);
-        await _context.SaveChangesAsync();
-
-        // Reload with related data
-        var updatedLease = await _context.Leases
-            .Include(l => l.Branch)
-            .Include(l => l.Lessor)
-            .Include(l => l.PaymentSchedules)
-            .FirstOrDefaultAsync(l => l.LeaseId == id);
-
-        return Ok(new { message = "Lease updated successfully", data = MapToDto(updatedLease!) });
+        var result = await _workflowService.SubmitLeaseUpdateAsync(currentUserId.Value, request);
+        return StatusCode(result.StatusCode, new { message = result.Message, data = result.Data });
     }
 
     // DELETE: api/leases/{id}

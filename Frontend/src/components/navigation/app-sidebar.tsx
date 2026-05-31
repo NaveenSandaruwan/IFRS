@@ -13,13 +13,15 @@ import {
   ShieldCogCorner,
   BellDot,
   LogOut,
-  UserCircle2
+  UserCircle2,
+  ClipboardCheck
 } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { cn } from "@/lib/utils"
 import { RoleGate } from "@/components/auth/role-gate"
-import { type UserRole, USER_ROLE_OPTIONS as roleOptions } from "@/types/user"
+import { type UserRole, USER_ROLES as userRoles } from "@/types/user"
+
 
 type SidebarItem = {
   label: string
@@ -32,8 +34,6 @@ type SidebarGroup = {
   label: string
   items: SidebarItem[]
 }
-
-const userRoles = roleOptions.map((option) => option.value as UserRole)
 
 const sidebarGroups: SidebarGroup[] = [
   {
@@ -58,6 +58,7 @@ const sidebarGroups: SidebarGroup[] = [
     items: [
       { label: "My Profile", to: "/profile", icon: UserCircle2, allowedRoles: userRoles },
       { label: "Notifications", to: "/notifications", icon: BellDot, allowedRoles: userRoles },
+      { label: "Approval Center", to: "/approval-center", icon: ClipboardCheck, allowedRoles: ["admin"] },
       { label: "Audit & History", to: "/audit-history", icon: ShieldCogCorner, allowedRoles: ["admin"] },
       { label: "User Management", to: "/user-management", icon: Users, allowedRoles: ["admin"] as UserRole[] },
       { label: "Settings", to: "/settings", icon: Settings, allowedRoles: userRoles },

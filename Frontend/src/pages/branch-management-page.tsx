@@ -10,9 +10,10 @@ import { BranchEdit } from "@/components/branch-management/branch-edit"
 import type { Branch, BranchStatus, CreateBranchInput } from "@/types/branch"
 import { useBranches } from "@/hooks/useBranches"
 import { useToast } from "@/hooks/useToast"
+import { RoleGate } from "@/components/auth/role-gate"
 
 
-const emptyForm : CreateBranchInput = {
+const emptyForm: CreateBranchInput = {
     oracleCode: "",
     branchCode: "",
     branchName: "",
@@ -120,18 +121,20 @@ export function BranchManagementPage() {
                 title="Branch Management"
                 description="All registered branches and their lease status."
                 actions={
-                    <Button
-                        size="lg"
-                        className="px-4 cursor-pointer"
-                        onClick={() => {
-                            setSelectedBranchId(null)
-                            setFormValues(emptyForm)
-                            setActiveTab("editor")
-                        }}
-                    >
-                        <Plus className="size-4" />
-                        <span>Add Branch</span>
-                    </Button>
+                    <RoleGate allowedRoles={["admin", "data_entry"]}>
+                        <Button
+                            size="lg"
+                            className="px-4 cursor-pointer"
+                            onClick={() => {
+                                setSelectedBranchId(null)
+                                setFormValues(emptyForm)
+                                setActiveTab("editor")
+                            }}
+                        >
+                            <Plus className="size-4" />
+                            <span>Add Branch</span>
+                        </Button>
+                    </RoleGate>
                 }
             />
 
@@ -139,7 +142,7 @@ export function BranchManagementPage() {
                 tabs={[
                     { value: "list", label: "Branch List" },
                     { value: "details", label: "Branch Details" },
-                    { value: "editor", label: "Branch Editor" },
+                    { value: "editor", label: "Branch Editor", allowedRoles: ["admin", "data_entry"] },
                 ]}
                 value={activeTab}
                 onChange={(value) => setActiveTab(value as "list" | "details" | "editor")}
@@ -177,17 +180,19 @@ export function BranchManagementPage() {
                     isLoading={fetchBranchLoading}
                 />
             ) : (
-                <BranchEdit
-                    isLoading={mutationLoading}
-                    isEditing={isEditing}
-                    initialFormValues={formValues}
-                    onCancel={() => {
-                        setFormValues(emptyForm)
-                        setActiveTab("list")
-                        setSelectedBranchId(null)
-                    }}
-                    onSubmit={handleSubmit}
-                />
+                <RoleGate allowedRoles={["admin", "data_entry"]}>
+                    <BranchEdit
+                        isLoading={mutationLoading}
+                        isEditing={isEditing}
+                        initialFormValues={formValues}
+                        onCancel={() => {
+                            setFormValues(emptyForm)
+                            setActiveTab("list")
+                            setSelectedBranchId(null)
+                        }}
+                        onSubmit={handleSubmit}
+                    />
+                </RoleGate>
             )}
         </section>
     )
