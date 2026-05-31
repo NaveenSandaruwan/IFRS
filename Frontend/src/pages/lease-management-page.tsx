@@ -422,6 +422,7 @@ export function LeaseManagementPage() {
           whtRate: selectedLease.whtRate ?? 0,
           vatRate: selectedLease.vatRate ?? 0,
           leaseStatus: editLeaseStatus,
+          isPaymentAtBeginning: selectedLease.isPaymentAtBeginning,
         });
 
         setSelectedLease(updated);

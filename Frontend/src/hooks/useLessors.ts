@@ -39,9 +39,40 @@ export function useLessors() {
     }, [])
 
     const editLessor = useCallback(async (id: number, payload: UpdateLessorInput) => {
-        const updated = await updateLessor(id, payload)
-        setData((current) => current.map((lessor) => (lessor.lessorId === id ? updated : lessor)))
-        return updated
+        await updateLessor(id, payload)
+
+        let updatedLessor: Lessor | null = null
+        setData((current) =>
+            current.map((lessor) => {
+                if (lessor.lessorId !== id) {
+                    return lessor
+                }
+
+                updatedLessor = {
+                    ...lessor,
+                    fullName: payload.fullName,
+                    nic: payload.nic,
+                    address: payload.address,
+                    bankName: payload.bankName,
+                    accountNumber: payload.accountNumber,
+                    bankCode: payload.bankCode,
+                }
+
+                return updatedLessor
+            })
+        )
+
+        return updatedLessor ?? {
+            lessorId: id,
+            fullName: payload.fullName,
+            nic: payload.nic,
+            address: payload.address,
+            bankName: payload.bankName,
+            accountNumber: payload.accountNumber,
+            bankCode: payload.bankCode,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        }
     }, [])
 
     const removeLessor = useCallback(async (id: number) => {

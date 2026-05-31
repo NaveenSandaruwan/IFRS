@@ -33,9 +33,75 @@ export function useLeases() {
     }, [])
 
     const editLease = useCallback(async (id: number, payload: UpdateLeaseInput) => {
-        const updated = await updateLease(id, payload)
-        setData((current) => current.map((lease) => (lease.leaseId === id ? updated : lease)))
-        return updated
+        await updateLease(id, payload)
+
+        let updatedLease: Lease | null = null
+        setData((current) =>
+            current.map((lease) => {
+                if (lease.leaseId !== id) {
+                    return lease
+                }
+
+                updatedLease = {
+                    ...lease,
+                    branchId: payload.branchId,
+                    lessorId: payload.lessorId,
+                    leaseNo: payload.leaseNo,
+                    leasePropertyAddress: payload.leasePropertyAddress,
+                    sqft: payload.sqft,
+                    startDate: payload.startDate,
+                    endDate: payload.endDate,
+                    extensions: payload.extensions,
+                    numberOfYears: payload.numberOfYears,
+                    rentAdvance: payload.rentAdvance,
+                    rentAdvancePeriod: payload.rentAdvancePeriod,
+                    refundableDeposit: payload.refundableDeposit,
+                    noticePeriodMonths: payload.noticePeriodMonths,
+                    remarks: payload.remarks,
+                    agreementValue: payload.agreementValue,
+                    annualRate: payload.annualRate,
+                    utilityBill: payload.utilityBill,
+                    whtRate: payload.whtRate,
+                    vatRate: payload.vatRate,
+                    leaseStatus: payload.leaseStatus,
+                    isPaymentAtBeginning: payload.isPaymentAtBeginning,
+                }
+
+                return updatedLease
+            })
+        )
+
+        return updatedLease ?? {
+            leaseId: id,
+            branchId: payload.branchId,
+            lessorId: payload.lessorId,
+            leaseNo: payload.leaseNo,
+            leasePropertyAddress: payload.leasePropertyAddress,
+            sqft: payload.sqft,
+            startDate: payload.startDate,
+            endDate: payload.endDate,
+            extensions: payload.extensions,
+            numberOfYears: payload.numberOfYears,
+            remainingPeriod: null,
+            rentAdvance: payload.rentAdvance,
+            rentAdvancePeriod: payload.rentAdvancePeriod,
+            refundableDeposit: payload.refundableDeposit,
+            noticePeriodMonths: payload.noticePeriodMonths,
+            remarks: payload.remarks,
+            agreementValue: payload.agreementValue,
+            annualRate: payload.annualRate,
+            utilityBill: payload.utilityBill,
+            whtRate: payload.whtRate,
+            vatRate: payload.vatRate,
+            leaseStatus: payload.leaseStatus,
+            isPaymentAtBeginning: payload.isPaymentAtBeginning,
+            outstandingReceivableFromLessor: null,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            branch: null,
+            lessor: null,
+            paymentSchedules: [],
+        }
     }, [])
 
     const removeLease = useCallback(async (id: number) => {

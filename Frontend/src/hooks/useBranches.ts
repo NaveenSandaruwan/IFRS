@@ -61,8 +61,36 @@ export function useBranches() {
         setMutationLoading(true)
         resetErrors()
         try {
-            const updated = await updateBranch(id, payload)
-            return updated
+            await updateBranch(id, payload)
+
+            let updatedBranch: Branch | null = null
+            setData((prev) =>
+                prev.map((branch) => {
+                    if (branch.branchId !== id) {
+                        return branch
+                    }
+
+                    updatedBranch = {
+                        ...branch,
+                        branchName: payload.branchName,
+                        branchCode: payload.branchCode,
+                        oracleCode: payload.oracleCode,
+                        lessee: payload.lessee,
+                        status: payload.status,
+                    }
+
+                    return updatedBranch
+                })
+            )
+
+            return updatedBranch ?? {
+                branchId: id,
+                branchName: payload.branchName,
+                branchCode: payload.branchCode,
+                oracleCode: payload.oracleCode,
+                lessee: payload.lessee,
+                status: payload.status,
+            }
         } catch (err) {
             setMutationError(err)
             throw err

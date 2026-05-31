@@ -90,7 +90,10 @@ export function BranchManagementPage() {
     const handleSubmit = async (payload: CreateBranchInput) => {
         try {
             if (isEditing && selectedBranchId) {
-                await editBranch(selectedBranchId, { branchId: selectedBranchId, ...payload })
+                const updated = await editBranch(selectedBranchId, { branchId: selectedBranchId, ...payload })
+                setSelectedBranch(updated)
+                setSelectedBranchId(updated.branchId)
+                setActiveTab("details")
                 addToast({
                     title: "Branch Updated",
                     description: `Branch "${payload.branchName}" has been updated successfully.`,
@@ -105,7 +108,6 @@ export function BranchManagementPage() {
                 })
             }
             setFormValues(emptyForm)
-            setSelectedBranchId(null)
         } catch (error) {
             addToast({
                 title: "Unable to Save Branch",
