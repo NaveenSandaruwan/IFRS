@@ -13,7 +13,8 @@ import {
   ShieldCogCorner,
   BellDot,
   LogOut,
-  UserCircle2
+  UserCircle2,
+  ClipboardCheck
 } from "lucide-react"
 import { Link } from "react-router-dom"
 
@@ -57,6 +58,7 @@ const sidebarGroups: SidebarGroup[] = [
     items: [
       { label: "My Profile", to: "/profile", icon: UserCircle2, allowedRoles: userRoles },
       { label: "Notifications", to: "/notifications", icon: BellDot, allowedRoles: userRoles },
+      { label: "Approval Center", to: "/approval-center", icon: ClipboardCheck, allowedRoles: ["admin"] },
       { label: "Audit & History", to: "/audit-history", icon: ShieldCogCorner, allowedRoles: ["admin"] },
       { label: "User Management", to: "/user-management", icon: Users, allowedRoles: ["admin"] as UserRole[] },
       { label: "Settings", to: "/settings", icon: Settings, allowedRoles: userRoles },

@@ -1,4 +1,5 @@
 import type { LeaseStatus } from "@/types/lease"
+import type { ChangeRequest } from "@/types/change-request"
 
 export type BranchStatus = "Active" | "Inactive"
 
@@ -34,11 +35,12 @@ export type CreateBranchInput = {
 
 export type UpdateBranchInput = CreateBranchInput & {
     branchId: number
+    requestComments?: string
 }
 
 export type UpdateBranchResult = {
     message: string
-    data: Branch
+    data: ChangeRequest
 }
 
 export type DeleteBranchResult = {

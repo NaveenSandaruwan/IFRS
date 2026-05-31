@@ -62,7 +62,6 @@ export function useBranches() {
         resetErrors()
         try {
             const updated = await updateBranch(id, payload)
-            setData((prev) => prev.map((u) => (u.branchId === id ? updated : u)))
             return updated
         } catch (err) {
             setMutationError(err)
