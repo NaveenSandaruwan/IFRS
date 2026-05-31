@@ -23,7 +23,7 @@ public class BranchesController : ControllerBase
     }
 
     // Helper method to map Branch to BranchDetailDto
-    private BranchDetailDto MapToDto(Branch branch)
+    private BranchDetailDto MapToBranchDetailDto(Branch branch)
     {
         return new BranchDetailDto
         {
@@ -78,7 +78,7 @@ public class BranchesController : ControllerBase
     {
         var branch = await _context.Branches
             .Include(b => b.Leases)
-                .ThenInclude(l => l.Lessor)
+            .ThenInclude(l => l.Lessor)
             .FirstOrDefaultAsync(b => b.BranchId == id);
 
         if (branch == null)
@@ -86,7 +86,7 @@ public class BranchesController : ControllerBase
             return NotFound(new { message = "Branch not found" });
         }
 
-        return Ok(MapToDto(branch));
+        return Ok(MapToBranchDetailDto(branch));
     }
 
     // POST: api/branches
@@ -150,6 +150,7 @@ public class BranchesController : ControllerBase
 
     // DELETE: api/branches/{id}
     [HttpDelete("{id}")]
+    [Authorize(Roles = "admin")]
     public async Task<IActionResult> DeleteBranch(int id)
     {
         var branch = await _context.Branches.FindAsync(id);

@@ -43,41 +43,35 @@ public class EntityChangeRequestDto
     public int EntityChangeRequestId { get; set; }
     public int EntityId { get; set; }
     public string? EntityType { get; set; }
+    public EntitySummaryDto? EntitySummary { get; set; }
     public string? Operation { get; set; }
     public JsonElement? OldValueSnapshot { get; set; }
     public JsonElement NewValueSnapshot { get; set; }
     public string? Status { get; set; }
     public int RequestedBy { get; set; }
+    public UserSummaryDto? RequestedByUser { get; set; }
     public DateTime RequestedAt { get; set; }
     public string? RequestComments { get; set; }
     public int? ReviewedBy { get; set; }
+    public UserSummaryDto? ReviewedByUser { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewComments { get; set; }
     public DateTime? EntityUpdatedAtSnapshot { get; set; }
 }
 
-public class BranchUpdateRequestDto
+public class UserSummaryDto
 {
-    [Required]
-    public int BranchId { get; set; }
+    public int UserId { get; set; }
+    public string? FullName { get; set; }
+    public string? Email { get; set; }
+}
 
-    [StringLength(100)]
-    public string? OracleCode { get; set; }
-
-    [StringLength(100)]
-    public string? BranchCode { get; set; }
-
-    [StringLength(255)]
-    public string? BranchName { get; set; }
-
-    [StringLength(255)]
-    public string? Lessee { get; set; }
-
-    [StringLength(50)]
-    public string? Status { get; set; }
-
-    [StringLength(1000)]
-    public string? RequestComments { get; set; }
+public class EntitySummaryDto
+{
+    public int EntityId { get; set; }
+    public string? EntityType { get; set; }
+    public string? Name { get; set; }
+    public string? Reference { get; set; }
 }
 
 public class LessorUpdateRequestDto

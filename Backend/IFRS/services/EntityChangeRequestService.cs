@@ -10,6 +10,8 @@ public record WorkflowResult(int StatusCode, string Message, EntityChangeRequest
 
 public class EntityChangeRequestService
 {
+    private sealed record UserSummary(int UserId, string? FullName, string? Email);
+    private sealed record EntitySummary(int EntityId, string? EntityType, string? Name, string? Reference);
     private static readonly JsonSerializerOptions SnapshotJsonOptions = new(JsonSerializerDefaults.Web)
     {
         PropertyNameCaseInsensitive = true
@@ -42,7 +44,17 @@ public class EntityChangeRequestService
             .OrderByDescending(request => request.RequestedAt)
             .ToListAsync();
 
-        return requests.Select(MapToDto).ToList();
+        var userLookup = await BuildUserLookupAsync(requests);
+        var entityLookup = await BuildEntityLookupAsync(requests);
+
+        return requests
+            .Select(request => MapToDto(
+                request,
+                userLookup.GetValueOrDefault(request.RequestedBy),
+                request.ReviewedBy.HasValue ? userLookup.GetValueOrDefault(request.ReviewedBy.Value) : null,
+                entityLookup.GetValueOrDefault((request.EntityType, request.EntityId))
+            ))
+            .ToList();
     }
 
     public async Task<EntityChangeRequestDto?> GetRequestAsync(int requestId)
@@ -50,7 +62,18 @@ public class EntityChangeRequestService
         var request = await _context.EntityChangeRequests
             .FirstOrDefaultAsync(change => change.EntityChangeRequestId == requestId);
 
-        return request == null ? null : MapToDto(request);
+        if (request == null)
+        {
+            return null;
+        }
+
+        var requestedBy = await GetUserSummaryAsync(request.RequestedBy);
+        var reviewedBy = request.ReviewedBy.HasValue
+            ? await GetUserSummaryAsync(request.ReviewedBy.Value)
+            : null;
+        var entitySummary = await GetEntitySummaryAsync(request.EntityType, request.EntityId);
+
+        return MapToDto(request, requestedBy, reviewedBy, entitySummary);
     }
 
     public async Task<WorkflowResult> SubmitBranchUpdateAsync(int requestedBy, BranchUpdateRequestDto dto)
@@ -80,16 +103,20 @@ public class EntityChangeRequestService
             Status = ApprovalRequestStatus.Pending,
             RequestedBy = requestedBy,
             RequestedAt = DateTime.UtcNow,
-            OldValueSnapshot = ToJsonElement(ToBranchUpdateDto(existingBranch)),
-            NewValueSnapshot = ToJsonElement(dto),
             RequestComments = dto.RequestComments,
+            OldValueSnapshot = ToJsonElement(ToBranchUpdateValueSnapshotDto(existingBranch)),
+            NewValueSnapshot = ToJsonElement(ToBranchUpdateValueSnapshotDto(dto)),
             EntityUpdatedAtSnapshot = existingBranch.UpdatedAt
         };
 
         _context.EntityChangeRequests.Add(request);
         await _context.SaveChangesAsync();
 
-        return new WorkflowResult(StatusCodes.Status202Accepted, "Branch update submitted for approval.", MapToDto(request));
+        var requestedBySummary = await GetUserSummaryAsync(requestedBy);
+        var entitySummary = BuildBranchSummary(existingBranch);
+        var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
+
+        return new WorkflowResult(StatusCodes.Status202Accepted, "Branch update submitted for approval.", responseDto);
     }
 
     public async Task<WorkflowResult> SubmitLessorUpdateAsync(int requestedBy, LessorUpdateRequestDto dto)
@@ -128,7 +155,11 @@ public class EntityChangeRequestService
         _context.EntityChangeRequests.Add(request);
         await _context.SaveChangesAsync();
 
-        return new WorkflowResult(StatusCodes.Status202Accepted, "Lessor update submitted for approval.", MapToDto(request));
+        var requestedBySummary = await GetUserSummaryAsync(requestedBy);
+        var entitySummary = BuildLessorSummary(existingLessor);
+        var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
+
+        return new WorkflowResult(StatusCodes.Status202Accepted, "Lessor update submitted for approval.", responseDto);
     }
 
     public async Task<WorkflowResult> SubmitLeaseUpdateAsync(int requestedBy, LeaseUpdateRequestDto dto)
@@ -181,7 +212,11 @@ public class EntityChangeRequestService
         _context.EntityChangeRequests.Add(request);
         await _context.SaveChangesAsync();
 
-        return new WorkflowResult(StatusCodes.Status202Accepted, "Lease update submitted for approval.", MapToDto(request));
+        var requestedBySummary = await GetUserSummaryAsync(requestedBy);
+        var entitySummary = BuildLeaseSummary(existingLease);
+        var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
+
+        return new WorkflowResult(StatusCodes.Status202Accepted, "Lease update submitted for approval.", responseDto);
     }
 
     public async Task<WorkflowResult> ReviewRequestAsync(int requestId, int reviewedBy, ApprovalRequestStatus status, string? reviewComments)
@@ -210,7 +245,12 @@ public class EntityChangeRequestService
             request.ReviewComments = reviewComments;
 
             await _context.SaveChangesAsync();
-            return new WorkflowResult(StatusCodes.Status200OK, "Request rejected.", MapToDto(request));
+            var requestedBySummary = await GetUserSummaryAsync(request.RequestedBy);
+            var reviewedBySummary = await GetUserSummaryAsync(reviewedBy);
+            var entitySummary = await GetEntitySummaryAsync(request.EntityType, request.EntityId);
+            var rejectedDto = MapToDto(request, requestedBySummary, reviewedBySummary, entitySummary);
+
+            return new WorkflowResult(StatusCodes.Status200OK, "Request rejected.", rejectedDto);
         }
 
         await using var transaction = await _context.Database.BeginTransactionAsync();
@@ -230,7 +270,12 @@ public class EntityChangeRequestService
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        return new WorkflowResult(StatusCodes.Status200OK, "Request approved and applied.", MapToDto(request));
+        var requestedByApproved = await GetUserSummaryAsync(request.RequestedBy);
+        var reviewedByApproved = await GetUserSummaryAsync(reviewedBy);
+        var approvedEntitySummary = await GetEntitySummaryAsync(request.EntityType, request.EntityId);
+        var responseDto = MapToDto(request, requestedByApproved, reviewedByApproved, approvedEntitySummary);
+
+        return new WorkflowResult(StatusCodes.Status200OK, "Request approved and applied.", responseDto);
     }
 
     private async Task<WorkflowResult> ApplyApprovedRequestAsync(EntityChangeRequest request)
@@ -393,30 +438,231 @@ public class EntityChangeRequestService
         return JsonSerializer.Deserialize<T>(snapshot.GetRawText(), SnapshotJsonOptions);
     }
 
-    private static EntityChangeRequestDto MapToDto(EntityChangeRequest request)
+    private static EntityChangeRequestDto MapToDto(
+        EntityChangeRequest request,
+        UserSummary? requestedBy,
+        UserSummary? reviewedBy,
+        EntitySummary? entitySummary)
     {
         return new EntityChangeRequestDto
         {
             EntityChangeRequestId = request.EntityChangeRequestId,
             EntityId = request.EntityId,
             EntityType = request.EntityType.ToString(),
+            EntitySummary = entitySummary == null
+                ? null
+                : new EntitySummaryDto
+                {
+                    EntityId = entitySummary.EntityId,
+                    EntityType = entitySummary.EntityType,
+                    Name = entitySummary.Name,
+                    Reference = entitySummary.Reference,
+                },
             Operation = request.Operation.ToString(),
             OldValueSnapshot = request.OldValueSnapshot,
             NewValueSnapshot = request.NewValueSnapshot,
             Status = request.Status.ToString(),
             RequestedBy = request.RequestedBy,
+            RequestedByUser = requestedBy == null
+                ? null
+                : new UserSummaryDto
+                {
+                    UserId = requestedBy.UserId,
+                    FullName = requestedBy.FullName,
+                    Email = requestedBy.Email,
+                },
             RequestedAt = request.RequestedAt,
             RequestComments = request.RequestComments,
             ReviewedBy = request.ReviewedBy,
+            ReviewedByUser = reviewedBy == null
+                ? null
+                : new UserSummaryDto
+                {
+                    UserId = reviewedBy.UserId,
+                    FullName = reviewedBy.FullName,
+                    Email = reviewedBy.Email,
+                },
             ReviewedAt = request.ReviewedAt,
             ReviewComments = request.ReviewComments,
             EntityUpdatedAtSnapshot = request.EntityUpdatedAtSnapshot
         };
     }
 
-    private static BranchUpdateRequestDto ToBranchUpdateDto(Branch branch)
+    private async Task<Dictionary<int, UserSummary>> BuildUserLookupAsync(IEnumerable<EntityChangeRequest> requests)
     {
-        return new BranchUpdateRequestDto
+        var userIds = requests
+            .SelectMany(request => request.ReviewedBy.HasValue
+                ? new[] { request.RequestedBy, request.ReviewedBy.Value }
+                : new[] { request.RequestedBy })
+            .Distinct()
+            .ToList();
+
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<int, UserSummary>();
+        }
+
+        return await _context.Users
+            .Where(user => userIds.Contains(user.UserId))
+            .Select(user => new UserSummary(user.UserId, user.FullName, user.Email))
+            .ToDictionaryAsync(user => user.UserId, user => user);
+    }
+
+    private async Task<UserSummary?> GetUserSummaryAsync(int userId)
+    {
+        return await _context.Users
+            .Where(item => item.UserId == userId)
+            .Select(item => new UserSummary(item.UserId, item.FullName, item.Email))
+            .FirstOrDefaultAsync();
+    }
+
+    private async Task<Dictionary<(ApprovalEntityType, int), EntitySummary>> BuildEntityLookupAsync(
+        IEnumerable<EntityChangeRequest> requests)
+    {
+        var branchIds = requests
+            .Where(request => request.EntityType == ApprovalEntityType.Branch)
+            .Select(request => request.EntityId)
+            .Distinct()
+            .ToList();
+
+        var lessorIds = requests
+            .Where(request => request.EntityType == ApprovalEntityType.Lessor)
+            .Select(request => request.EntityId)
+            .Distinct()
+            .ToList();
+
+        var leaseIds = requests
+            .Where(request => request.EntityType == ApprovalEntityType.Lease)
+            .Select(request => request.EntityId)
+            .Distinct()
+            .ToList();
+
+        var result = new Dictionary<(ApprovalEntityType, int), EntitySummary>();
+
+        if (branchIds.Count > 0)
+        {
+            var branches = await _context.Branches
+                .Where(branch => branchIds.Contains(branch.BranchId))
+                .Select(branch => new { branch.BranchId, branch.BranchName, branch.BranchCode, branch.OracleCode })
+                .ToListAsync();
+
+            foreach (var branch in branches)
+            {
+                result[(ApprovalEntityType.Branch, branch.BranchId)] = new EntitySummary(
+                    branch.BranchId,
+                    ApprovalEntityType.Branch.ToString(),
+                    branch.BranchName,
+                    branch.BranchCode ?? branch.OracleCode
+                );
+            }
+        }
+
+        if (lessorIds.Count > 0)
+        {
+            var lessors = await _context.Lessors
+                .Where(lessor => lessorIds.Contains(lessor.LessorId))
+                .Select(lessor => new { lessor.LessorId, lessor.FullName, lessor.Nic })
+                .ToListAsync();
+
+            foreach (var lessor in lessors)
+            {
+                result[(ApprovalEntityType.Lessor, lessor.LessorId)] = new EntitySummary(
+                    lessor.LessorId,
+                    ApprovalEntityType.Lessor.ToString(),
+                    lessor.FullName,
+                    lessor.Nic
+                );
+            }
+        }
+
+        if (leaseIds.Count > 0)
+        {
+            var leases = await _context.Leases
+                .Where(lease => leaseIds.Contains(lease.LeaseId))
+                .Select(lease => new { lease.LeaseId, lease.LeaseNo, lease.LeasePropertyAddress })
+                .ToListAsync();
+
+            foreach (var lease in leases)
+            {
+                result[(ApprovalEntityType.Lease, lease.LeaseId)] = new EntitySummary(
+                    lease.LeaseId,
+                    ApprovalEntityType.Lease.ToString(),
+                    lease.LeaseNo,
+                    lease.LeasePropertyAddress
+                );
+            }
+        }
+
+        return result;
+    }
+
+    private async Task<EntitySummary?> GetEntitySummaryAsync(ApprovalEntityType entityType, int entityId)
+    {
+        return entityType switch
+        {
+            ApprovalEntityType.Branch => await _context.Branches
+                .Where(branch => branch.BranchId == entityId)
+                .Select(branch => BuildBranchSummary(branch))
+                .FirstOrDefaultAsync(),
+            ApprovalEntityType.Lessor => await _context.Lessors
+                .Where(lessor => lessor.LessorId == entityId)
+                .Select(lessor => BuildLessorSummary(lessor))
+                .FirstOrDefaultAsync(),
+            ApprovalEntityType.Lease => await _context.Leases
+                .Where(lease => lease.LeaseId == entityId)
+                .Select(lease => BuildLeaseSummary(lease))
+                .FirstOrDefaultAsync(),
+            _ => null,
+        };
+    }
+
+    private static EntitySummary BuildBranchSummary(Branch branch)
+    {
+        return new EntitySummary(
+            branch.BranchId,
+            ApprovalEntityType.Branch.ToString(),
+            branch.BranchName,
+            branch.BranchCode ?? branch.OracleCode
+        );
+    }
+
+    private static EntitySummary BuildLessorSummary(Lessor lessor)
+    {
+        return new EntitySummary(
+            lessor.LessorId,
+            ApprovalEntityType.Lessor.ToString(),
+            lessor.FullName,
+            lessor.Nic
+        );
+    }
+
+    private static EntitySummary BuildLeaseSummary(Lease lease)
+    {
+        return new EntitySummary(
+            lease.LeaseId,
+            ApprovalEntityType.Lease.ToString(),
+            lease.LeaseNo,
+            lease.LeasePropertyAddress
+        );
+    }
+
+    private static BranchUpdateValueSnapshotDto ToBranchUpdateValueSnapshotDto(Branch branch)
+    {
+        return new BranchUpdateValueSnapshotDto
+        {
+            BranchId = branch.BranchId,
+            OracleCode = branch.OracleCode,
+            BranchCode = branch.BranchCode,
+            BranchName = branch.BranchName,
+            Lessee = branch.Lessee,
+            Status = branch.Status
+        };
+    }
+
+    // Method overload of above method for dto
+    private static BranchUpdateValueSnapshotDto ToBranchUpdateValueSnapshotDto(BranchUpdateRequestDto branch)
+    {
+        return new BranchUpdateValueSnapshotDto
         {
             BranchId = branch.BranchId,
             OracleCode = branch.OracleCode,

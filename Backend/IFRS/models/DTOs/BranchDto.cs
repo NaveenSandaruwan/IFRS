@@ -37,3 +37,24 @@ public class BranchDetailDto
     // Include Leases collection without nested Branch reference
     public ICollection<BranchLeaseDto> Leases { get; set; } = new List<BranchLeaseDto>();
 }
+
+public class BranchUpdateRequestDto
+{
+    public int BranchId { get; set; }
+    public string? OracleCode { get; set; }
+    public string? BranchCode { get; set; }
+    public string? BranchName { get; set; }
+    public string? Lessee { get; set; }
+    public string? Status { get; set; }
+    public string? RequestComments { get; set; }
+}
+
+public class BranchUpdateValueSnapshotDto
+{
+    public int BranchId { get; set; }
+    public string? OracleCode { get; set; }
+    public string? BranchCode { get; set; }
+    public string? BranchName { get; set; }
+    public string? Lessee { get; set; }
+    public string? Status { get; set; }
+}
