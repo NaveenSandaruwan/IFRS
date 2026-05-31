@@ -825,7 +825,11 @@ export function LeaseManagementPage() {
                   />
                   <InfoRow
                     label="Payment Timing"
-                    value={detailsSource.isPaymentAtBeginning ? "Beginning of Month" : "End of Month"}
+                    value={
+                      detailsSource.isPaymentAtBeginning
+                        ? "Beginning of Month"
+                        : "End of Month"
+                    }
                   />
                   <InfoRow
                     label="Extensions"
@@ -1228,7 +1232,9 @@ export function LeaseManagementPage() {
                   />
                 </FormField>
                 <div className="sm:col-span-2">
-                  <p className="text-sm font-medium text-foreground">Payment Timing</p>
+                  <p className="text-sm font-medium text-foreground">
+                    Payment Timing
+                  </p>
                   <div className="mt-2 flex gap-6">
                     <label className="flex items-center gap-2 text-sm cursor-pointer">
                       <input
