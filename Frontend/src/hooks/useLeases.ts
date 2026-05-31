@@ -3,6 +3,10 @@ import { useCallback, useEffect, useState } from "react"
 import { createLease, deleteLease, getLeaseById, getLeases, updateLease } from "@/api/leases.api"
 import type { CreateLeaseInput, Lease, UpdateLeaseInput } from "@/types/lease"
 
+type EditLeaseOptions = {
+    updateLocalState?: boolean
+}
+
 export function useLeases() {
     const [data, setData] = useState<Lease[]>([])
     const [loading, setLoading] = useState(false)
@@ -32,46 +36,51 @@ export function useLeases() {
         return created
     }, [])
 
-    const editLease = useCallback(async (id: number, payload: UpdateLeaseInput) => {
-        await updateLease(id, payload)
+    const editLease = useCallback(async (id: number, payload: UpdateLeaseInput, options: EditLeaseOptions = {}) => {
+        const request = await updateLease(id, payload)
+
+        const shouldUpdateLocalState = options.updateLocalState ?? true
 
         let updatedLease: Lease | null = null
-        setData((current) =>
-            current.map((lease) => {
-                if (lease.leaseId !== id) {
-                    return lease
-                }
+        if (shouldUpdateLocalState) {
+            setData((current) =>
+                current.map((lease) => {
+                    if (lease.leaseId !== id) {
+                        return lease
+                    }
 
-                updatedLease = {
-                    ...lease,
-                    branchId: payload.branchId,
-                    lessorId: payload.lessorId,
-                    leaseNo: payload.leaseNo,
-                    leasePropertyAddress: payload.leasePropertyAddress,
-                    sqft: payload.sqft,
-                    startDate: payload.startDate,
-                    endDate: payload.endDate,
-                    extensions: payload.extensions,
-                    numberOfYears: payload.numberOfYears,
-                    rentAdvance: payload.rentAdvance,
-                    rentAdvancePeriod: payload.rentAdvancePeriod,
-                    refundableDeposit: payload.refundableDeposit,
-                    noticePeriodMonths: payload.noticePeriodMonths,
-                    remarks: payload.remarks,
-                    agreementValue: payload.agreementValue,
-                    annualRate: payload.annualRate,
-                    utilityBill: payload.utilityBill,
-                    whtRate: payload.whtRate,
-                    vatRate: payload.vatRate,
-                    leaseStatus: payload.leaseStatus,
-                    isPaymentAtBeginning: payload.isPaymentAtBeginning,
-                }
+                    updatedLease = {
+                        ...lease,
+                        branchId: payload.branchId,
+                        lessorId: payload.lessorId,
+                        leaseNo: payload.leaseNo,
+                        leasePropertyAddress: payload.leasePropertyAddress,
+                        sqft: payload.sqft,
+                        startDate: payload.startDate,
+                        endDate: payload.endDate,
+                        extensions: payload.extensions,
+                        numberOfYears: payload.numberOfYears,
+                        rentAdvance: payload.rentAdvance,
+                        rentAdvancePeriod: payload.rentAdvancePeriod,
+                        refundableDeposit: payload.refundableDeposit,
+                        noticePeriodMonths: payload.noticePeriodMonths,
+                        remarks: payload.remarks,
+                        agreementValue: payload.agreementValue,
+                        annualRate: payload.annualRate,
+                        utilityBill: payload.utilityBill,
+                        whtRate: payload.whtRate,
+                        vatRate: payload.vatRate,
+                        leaseStatus: payload.leaseStatus,
+                        isPaymentAtBeginning: payload.isPaymentAtBeginning,
+                    }
 
-                return updatedLease
-            })
-        )
+                    return updatedLease
+                })
+            )
+        }
 
-        return updatedLease ?? {
+        return {
+            lease: updatedLease ?? {
             leaseId: id,
             branchId: payload.branchId,
             lessorId: payload.lessorId,
@@ -101,6 +110,8 @@ export function useLeases() {
             branch: null,
             lessor: null,
             paymentSchedules: [],
+            },
+            request,
         }
     }, [])
 

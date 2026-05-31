@@ -23,6 +23,7 @@ import { useToast } from "@/hooks/useToast";
 import { useLessors } from "@/hooks/useLessors";
 import { useLeases } from "@/hooks/useLeases";
 import { getBranches } from "@/api/branches.api";
+import { approveChangeRequest } from "@/api/change-requests.api";
 import { type Branch } from "@/types/branch";
 import type {
   CreateLeaseInput,
@@ -30,6 +31,9 @@ import type {
   LeasePaymentScheduleInput,
   LeaseStatus,
 } from "@/types/lease";
+import RoleGate from "@/components/auth/role-gate";
+
+type SubmitAction = "primary" | "combined";
 
 type LeaseCreateFormValues = Omit<
   CreateLeaseInput,
@@ -344,6 +348,11 @@ export function LeaseManagementPage() {
   async function handleCreateOrUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const submitEvent = event.nativeEvent as SubmitEvent;
+    const submitter = submitEvent.submitter as HTMLButtonElement | null;
+    const action: SubmitAction =
+      submitter?.value === "combined" ? "combined" : "primary";
+
     const annualRateValue = Number(formValues.annualRate);
     const numberOfYearsValue = Number(formValues.numberOfYears);
     const paymentScheduleValues = yearlyGrossRents.map((value, index) => {
@@ -400,37 +409,53 @@ export function LeaseManagementPage() {
 
     try {
       if (isEditing && selectedLeaseId && selectedLease) {
-        const updated = await editLease(selectedLeaseId, {
-          leaseId: selectedLeaseId,
-          branchId: selectedLease.branchId ?? 0,
-          lessorId: selectedLease.lessorId ?? 0,
-          leaseNo: selectedLease.leaseNo ?? "",
-          leasePropertyAddress: selectedLease.leasePropertyAddress ?? "",
-          sqft: selectedLease.sqft ?? 0,
-          startDate: selectedLease.startDate ?? "",
-          endDate: selectedLease.endDate ?? "",
-          extensions: selectedLease.extensions ?? "",
-          numberOfYears: selectedLease.numberOfYears ?? 0,
-          rentAdvance: selectedLease.rentAdvance ?? 0,
-          rentAdvancePeriod: selectedLease.rentAdvancePeriod ?? 0,
-          refundableDeposit: selectedLease.refundableDeposit ?? 0,
-          noticePeriodMonths: selectedLease.noticePeriodMonths ?? 0,
-          remarks: selectedLease.remarks ?? "",
-          agreementValue: selectedLease.agreementValue ?? 0,
-          annualRate: selectedLease.annualRate ?? 0,
-          utilityBill: selectedLease.utilityBill ?? 0,
-          whtRate: selectedLease.whtRate ?? 0,
-          vatRate: selectedLease.vatRate ?? 0,
-          leaseStatus: editLeaseStatus,
-          isPaymentAtBeginning: selectedLease.isPaymentAtBeginning,
-        });
+        const updated = await editLease(
+          selectedLeaseId,
+          {
+            leaseId: selectedLeaseId,
+            branchId: selectedLease.branchId ?? 0,
+            lessorId: selectedLease.lessorId ?? 0,
+            leaseNo: selectedLease.leaseNo ?? "",
+            leasePropertyAddress: selectedLease.leasePropertyAddress ?? "",
+            sqft: selectedLease.sqft ?? 0,
+            startDate: selectedLease.startDate ?? "",
+            endDate: selectedLease.endDate ?? "",
+            extensions: selectedLease.extensions ?? "",
+            numberOfYears: selectedLease.numberOfYears ?? 0,
+            rentAdvance: selectedLease.rentAdvance ?? 0,
+            rentAdvancePeriod: selectedLease.rentAdvancePeriod ?? 0,
+            refundableDeposit: selectedLease.refundableDeposit ?? 0,
+            noticePeriodMonths: selectedLease.noticePeriodMonths ?? 0,
+            remarks: selectedLease.remarks ?? "",
+            agreementValue: selectedLease.agreementValue ?? 0,
+            annualRate: selectedLease.annualRate ?? 0,
+            utilityBill: selectedLease.utilityBill ?? 0,
+            whtRate: selectedLease.whtRate ?? 0,
+            vatRate: selectedLease.vatRate ?? 0,
+            leaseStatus: editLeaseStatus,
+            isPaymentAtBeginning: selectedLease.isPaymentAtBeginning,
+          },
+          {
+            updateLocalState: action !== "combined",
+          },
+        );
 
-        setSelectedLease(updated);
-        setSelectedLeaseId(updated.leaseId);
+        if (action === "combined") {
+          await approveChangeRequest(updated.request.entityChangeRequestId);
+        }
+
+        const latestLease = await fetchLease(updated.lease.leaseId);
+        setSelectedLease(latestLease);
+        setSelectedLeaseId(latestLease.leaseId);
+        await refresh();
         setActiveTab("details");
         addToast({
-          title: "Lease updated",
-          description: `Lease ${updated.leaseNo ?? "record"} updated successfully.`,
+          title:
+            action === "combined" ? "Lease Updated & Saved" : "Lease updated",
+          description:
+            action === "combined"
+              ? `Lease ${latestLease.leaseNo ?? "record"} has been updated and saved successfully.`
+              : `Lease ${latestLease.leaseNo ?? "record"} updated successfully.`,
           type: "success",
         });
       } else {
@@ -1353,13 +1378,26 @@ export function LeaseManagementPage() {
             )}
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button type="submit" className="px-4" disabled={saving}>
-                {saving
-                  ? "Saving..."
-                  : isEditing
-                    ? "Update Lease"
-                    : "Create Lease"}
+              <Button
+                type="submit"
+                value="primary"
+                className="px-4"
+                disabled={saving}
+              >
+                {saving ? "Saving..." : isEditing ? "Update" : "Create Lease"}
               </Button>
+              <RoleGate allowedRoles={["admin"]}>
+                {isEditing ? (
+                  <Button
+                    type="submit"
+                    value="combined"
+                    className="px-4"
+                    disabled={saving}
+                  >
+                    {saving ? "Saving..." : "Update & Save"}
+                  </Button>
+                ) : null}
+              </RoleGate>
               <Button
                 type="button"
                 variant="outline"

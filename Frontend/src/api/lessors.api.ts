@@ -1,10 +1,11 @@
 import { apiRequest } from "./client"
 
 import type { CreateLessorInput, Lessor, UpdateLessorInput } from "@/types/lessor"
+import type { ChangeRequest } from "@/types/change-request"
 
 type UpdateLessorResponse = {
     message: string
-    data: Lessor
+    data: ChangeRequest
 }
 
 export async function getLessors() {

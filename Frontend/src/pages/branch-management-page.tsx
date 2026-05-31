@@ -11,6 +11,7 @@ import type { Branch, BranchStatus, CreateBranchInput } from "@/types/branch";
 import { useBranches } from "@/hooks/useBranches";
 import { useToast } from "@/hooks/useToast";
 import { RoleGate } from "@/components/auth/role-gate";
+import { approveChangeRequest } from "@/api/change-requests.api";
 
 const emptyForm: CreateBranchInput = {
   oracleCode: "",
@@ -106,19 +107,41 @@ export function BranchManagementPage() {
     loadBranch();
   }, [selectedBranchId]);
 
-  const handleSubmit = async (payload: CreateBranchInput) => {
+  const handleSubmit = async (
+    payload: CreateBranchInput,
+    action: "primary" | "combined",
+  ) => {
     try {
       if (isEditing && selectedBranchId) {
-        const updated = await editBranch(selectedBranchId, {
-          branchId: selectedBranchId,
-          ...payload,
-        });
-        setSelectedBranch(updated);
-        setSelectedBranchId(updated.branchId);
+        const result = await editBranch(
+          selectedBranchId,
+          {
+            branchId: selectedBranchId,
+            ...payload,
+          },
+          {
+            updateLocalState: false,
+          },
+        );
+
+        if (action === "combined") {
+          await approveChangeRequest(result.request.entityChangeRequestId);
+        }
+
+        await refresh();
+
+        const latestBranch = await fetchBranch(selectedBranchId);
+        setSelectedBranch(latestBranch);
+        setSelectedBranchId(latestBranch.branchId);
         setActiveTab("details");
+
         addToast({
-          title: "Branch Updated",
-          description: `Branch "${payload.branchName}" has been updated successfully.`,
+          title:
+            action === "combined" ? "Branch Updated & Saved" : "Branch Updated",
+          description:
+            action === "combined"
+              ? `Branch "${payload.branchName}" has been updated and approved successfully.`
+              : `Branch "${payload.branchName}" has been updated successfully.`,
           type: "success",
         });
       } else {

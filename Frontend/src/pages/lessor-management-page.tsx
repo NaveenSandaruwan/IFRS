@@ -20,6 +20,10 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/useToast";
 import { useLessors } from "@/hooks/useLessors";
 import type { CreateLessorInput, Lessor } from "@/types/lessor";
+import { approveChangeRequest } from "@/api/change-requests.api";
+import { RoleGate } from "@/components/auth/role-gate";
+
+type SubmitAction = "primary" | "combined";
 
 type LessorFormValues = CreateLessorInput;
 
@@ -130,6 +134,11 @@ export function LessorManagementPage() {
   async function handleCreateOrUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const submitEvent = event.nativeEvent as SubmitEvent;
+    const submitter = submitEvent.submitter as HTMLButtonElement | null;
+    const action: SubmitAction =
+      submitter?.value === "combined" ? "combined" : "primary";
+
     if (
       !formValues.fullName.trim() ||
       !formValues.nic.trim() ||
@@ -149,17 +158,33 @@ export function LessorManagementPage() {
 
     try {
       if (isEditing && selectedLessorId) {
-        const updated = await editLessor(selectedLessorId, {
-          lessorId: selectedLessorId,
-          ...formValues,
-        });
+        const updated = await editLessor(
+          selectedLessorId,
+          {
+            lessorId: selectedLessorId,
+            ...formValues,
+          },
+          {
+            updateLocalState: action !== "combined",
+          },
+        );
 
-        setSelectedLessor(updated);
-        setSelectedLessorId(updated.lessorId);
+        if (action === "combined") {
+          await approveChangeRequest(updated.request.entityChangeRequestId);
+        }
+
+        const latestLessor = await fetchLessor(updated.lessor.lessorId);
+        setSelectedLessor(latestLessor);
+        setSelectedLessorId(latestLessor.lessorId);
+        await refresh();
         setActiveTab("details");
         addToast({
-          title: "Lessor updated",
-          description: `${updated.fullName ?? "Lessor"} has been updated successfully.`,
+          title:
+            action === "combined" ? "Lessor Updated & Saved" : "Lessor updated",
+          description:
+            action === "combined"
+              ? `${latestLessor.fullName ?? "Lessor"} has been updated and saved successfully.`
+              : `${latestLessor.fullName ?? "Lessor"} has been updated successfully.`,
           type: "success",
         });
       } else {
@@ -410,7 +435,10 @@ export function LessorManagementPage() {
                     <InfoRow label="NIC" value={detailsSource.nic} />
                     <InfoRow label="Address" value={detailsSource.address} />
                     <InfoRow label="Bank Name" value={detailsSource.bankName} />
-                    <InfoRow label="Account Number" value={detailsSource.accountNumber} />
+                    <InfoRow
+                      label="Account Number"
+                      value={detailsSource.accountNumber}
+                    />
                     <InfoRow label="Bank Code" value={detailsSource.bankCode} />
                   </div>
                 </div>
@@ -610,13 +638,26 @@ export function LessorManagementPage() {
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button type="submit" className="px-4" disabled={saving}>
-                {saving
-                  ? "Saving..."
-                  : isEditing
-                    ? "Update Lessor"
-                    : "Create Lessor"}
+              <Button
+                type="submit"
+                value="primary"
+                className="px-4"
+                disabled={saving}
+              >
+                {saving ? "Saving..." : isEditing ? "Update" : "Create Lessor"}
               </Button>
+              <RoleGate allowedRoles={["admin"]}>
+                {isEditing ? (
+                  <Button
+                    type="submit"
+                    value="combined"
+                    className="px-4"
+                    disabled={saving}
+                  >
+                    {saving ? "Saving..." : "Update & Save"}
+                  </Button>
+                ) : null}
+              </RoleGate>
               <Button
                 type="button"
                 variant="outline"
