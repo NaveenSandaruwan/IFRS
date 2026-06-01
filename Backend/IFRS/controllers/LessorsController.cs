@@ -10,6 +10,7 @@ namespace IFRS.controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class LessorsController : ControllerBase
 {
     private readonly IFRSDbContext _context;

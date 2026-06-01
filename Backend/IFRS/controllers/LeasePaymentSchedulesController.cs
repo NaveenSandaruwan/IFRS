@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
@@ -8,6 +9,7 @@ namespace IFRS.controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class LeasePaymentSchedulesController : ControllerBase
 {
     private readonly IFRSDbContext _context;
