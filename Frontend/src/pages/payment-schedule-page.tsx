@@ -3,6 +3,7 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
+  Download,
   FileText,
   LineChart,
   Search,
@@ -18,6 +19,10 @@ import { Button } from "@/components/ui/button";
 import { useLeases } from "@/hooks/useLeases";
 import { buildAmortizationRows } from "@/lib/reporting-calculations";
 import { cn } from "@/lib/utils";
+import {
+  calculateDaysInMonth,
+  calculateTotalnumberOfDays,
+} from "@/lib/monthdays";
 import type { CashflowResponse, CashflowSummary } from "@/types/cashflow";
 import type { Lease } from "@/types/lease";
 
@@ -33,6 +38,10 @@ export function PaymentSchedulePage() {
   const [leaseSummary, setLeaseSummary] = useState<CashflowSummary | null>(
     null,
   );
+  const [perdayAmortisation, setPerDayAmortisation] = useState<number | null>(
+    null,
+  );
+  const [totalDays, setTotalDays] = useState<number>(0);
   const [selectedYearCashflow, setSelectedYearCashflow] =
     useState<CashflowResponse | null>(null);
   const [fullCashflow, setFullCashflow] = useState<CashflowResponse | null>(
@@ -87,6 +96,16 @@ export function PaymentSchedulePage() {
 
         setSelectedLease(lease);
         setLeaseSummary(summaryResponse);
+        const leaseTotalDays = calculateTotalnumberOfDays(
+          lease?.startDate,
+          lease?.endDate,
+        );
+        const totalLiability =
+          summaryResponse.totals.totalPresentValue +
+          summaryResponse.totals.totalRentAdvanceDeduction;
+
+        setTotalDays(leaseTotalDays);
+        setPerDayAmortisation(totalLiability / (leaseTotalDays || 1));
         setSelectedYearCashflow(initialYearResponse);
         setFullCashflow(null);
         setTotalYears(getLeaseYearCountFromLease(lease) || 1);
@@ -265,16 +284,72 @@ export function PaymentSchedulePage() {
         label: "Initial Liability",
         value: formatCurrency(leaseSummary.totals.totalPresentValue),
       },
+      {
+        label: "Per day Amortisation",
+        value: formatCurrency(perdayAmortisation),
+      },
+      {
+        label: "Total Number of Days",
+        value: String(totalDays),
+      },
     ];
-  }, [leaseSummary]);
+  }, [leaseSummary, perdayAmortisation, totalDays]);
 
   const amortizationRows = useMemo(() => {
-    return buildAmortizationRows(
+    const rows = buildAmortizationRows(
       leaseSummary,
       selectedLease,
       fullCashflow?.cashflows ?? selectedYearCashflow?.cashflows,
     );
-  }, [leaseSummary, selectedLease, selectedYearCashflow, fullCashflow]);
+
+    let cumulativeAmortisation = 0;
+    let totaldays = 0;
+
+    return rows.map((row) => {
+      const monthlyAmortisation =
+        (perdayAmortisation ?? 0) * calculateDaysInMonth(row.periodLabel);
+
+      cumulativeAmortisation += monthlyAmortisation;
+      totaldays += calculateDaysInMonth(row.periodLabel);
+
+      return {
+        ...row,
+        monthlyAmortisation,
+        cumulativeAmortisation,
+        totaldays,
+      };
+    });
+  }, [
+    leaseSummary,
+    selectedLease,
+    selectedYearCashflow,
+    fullCashflow,
+    perdayAmortisation,
+  ]);
+
+  const amortizationColumns = [
+    "Period",
+    "Per Month Amortisation",
+    "Cumulative Amortisation",
+  ];
+
+  const handleExportAmortizationSchedule = () => {
+    if (!amortizationRows.length) {
+      return;
+    }
+
+    const fileName = buildAmortizationExportFileName(selectedLease);
+    const csv = buildCsvContent(
+      amortizationColumns,
+      amortizationRows.map((row) => [
+        row.periodLabel,
+        formatCurrency(row.monthlyAmortisation),
+        formatCurrency(row.cumulativeAmortisation),
+      ]),
+    );
+
+    downloadCsvFile(csv, fileName);
+  };
 
   return (
     <section className="mx-auto w-full max-w-7xl space-y-6">
@@ -437,10 +512,6 @@ export function PaymentSchedulePage() {
                       label="Payment Timing"
                       value={leaseSummary.paymentTiming}
                     />
-                    <InfoItem
-                      label="Selected Year"
-                      value={`${selectedYear} of ${totalYears}`}
-                    />
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -498,6 +569,19 @@ export function PaymentSchedulePage() {
                     icon={<LineChart className="size-4" />}
                     label="Amortization Schedule"
                   />
+                  {activeTab === "amortization" ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="ml-auto gap-2"
+                      onClick={handleExportAmortizationSchedule}
+                      disabled={!amortizationRows.length}
+                    >
+                      <Download className="size-4" />
+                      Export CSV
+                    </Button>
+                  ) : null}
                 </div>
 
                 {activeTab === "payment" ? (
@@ -524,21 +608,11 @@ export function PaymentSchedulePage() {
                   />
                 ) : (
                   <ScheduleTable
-                    columns={[
-                      "Period",
-                      "Opening Liability",
-                      "Lease Payment",
-                      "Interest Expense",
-                      "Principal",
-                      "Closing Liability",
-                    ]}
+                    columns={amortizationColumns}
                     rows={amortizationRows.map((row) => [
                       row.periodLabel,
-                      formatCurrency(row.openingLiability),
-                      formatCurrency(row.leasePayment),
-                      formatCurrency(row.interestExpense),
-                      formatCurrency(row.principal),
-                      formatCurrency(row.closingLiability),
+                      formatCurrency(row.monthlyAmortisation),
+                      formatCurrency(row.cumulativeAmortisation),
                     ])}
                     emptyText="No amortization schedule rows available."
                   />
@@ -706,4 +780,50 @@ function formatCurrency(value: number | string | null | undefined) {
   }
 
   return currencyFormatter.format(numericValue);
+}
+
+function buildAmortizationExportFileName(lease: Lease | null) {
+  const leaseLabel =
+    lease?.leaseNo?.trim() || `lease-${lease?.leaseId ?? "schedule"}`;
+  return `amortization-schedule-${sanitizeFileNamePart(leaseLabel)}.csv`;
+}
+
+function buildCsvContent(columns: string[], rows: string[][]) {
+  const csvRows = [
+    columns.map((column) => escapeCsvValue(column)).join(","),
+    ...rows.map((row) => row.map((cell) => escapeCsvValue(cell)).join(",")),
+  ];
+
+  return `\ufeff${csvRows.join("\r\n")}`;
+}
+
+function downloadCsvFile(content: string, fileName: string) {
+  const blob = new Blob([content], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.style.display = "none";
+
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function escapeCsvValue(value: string) {
+  const normalized = value.replaceAll('"', '""');
+  return `"${normalized}"`;
+}
+
+function sanitizeFileNamePart(value: string) {
+  return value
+    .replace(/[\\/:*?"<>|]+/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
 }
