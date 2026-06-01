@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace IFRS.Testing;
+namespace IFRS.Tests.Infrastructure;
 
 public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
@@ -18,17 +18,19 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        var user = TestUser.Current;
+
         var claims = new List<Claim>
         {
-            new Claim("sub", "1"),
-            new Claim(ClaimTypes.NameIdentifier, "1"),
-            new Claim(ClaimTypes.Name, "IntegrationTestUser"),
-            new Claim(ClaimTypes.Role, "admin")
+            new Claim("sub", user.UserId),
+            new Claim(ClaimTypes.NameIdentifier, user.UserId),
+            new Claim(ClaimTypes.Name, user.Name),
+            new Claim(ClaimTypes.Role, user.Role)
         };
 
-        var identity = new ClaimsIdentity(claims, "TestScheme");
+        var identity = new ClaimsIdentity(claims, TestAuthScheme.Scheme);
         var principal = new ClaimsPrincipal(identity);
-        var ticket = new AuthenticationTicket(principal, "TestScheme");
+        var ticket = new AuthenticationTicket(principal, TestAuthScheme.Scheme);
 
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }

@@ -42,37 +42,22 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CashflowService>();
 builder.Services.AddScoped<EntityChangeRequestService>();
 
-if (builder.Environment.IsEnvironment("IntegrationTesting"))
-{
-    // During integration tests, use a simple test authentication scheme that
-    // automatically authenticates requests and provides a test user.
-    builder.Services.AddAuthentication(options =>
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
     {
-        options.DefaultAuthenticateScheme = "TestScheme";
-        options.DefaultChallengeScheme = "TestScheme";
-    })
-    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, IFRS.Testing.TestAuthHandler>(
-        "TestScheme", _ => { });
-}
-else
-{
-    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-        .AddJwtBearer(options =>
+        var jwt = builder.Configuration.GetSection("Jwt");
+        options.TokenValidationParameters = new TokenValidationParameters
         {
-            var jwt = builder.Configuration.GetSection("Jwt");
-            options.TokenValidationParameters = new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidateLifetime = true,
-                ValidateIssuerSigningKey = true,
-                ValidIssuer = jwt["Issuer"],
-                ValidAudience = jwt["Audience"],
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"] ?? string.Empty)),
-                ClockSkew = TimeSpan.Zero
-            };
-        });
-}
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwt["Issuer"],
+            ValidAudience = jwt["Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"] ?? string.Empty)),
+            ClockSkew = TimeSpan.Zero
+        };
+    });
 builder.Services.AddAuthorization();
 
 builder.Services.AddCors(options =>
