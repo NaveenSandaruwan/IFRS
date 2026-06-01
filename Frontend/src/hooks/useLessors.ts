@@ -9,6 +9,10 @@ import {
 } from "@/api/lessors.api"
 import type { CreateLessorInput, Lessor, UpdateLessorInput } from "@/types/lessor"
 
+type EditLessorOptions = {
+    updateLocalState?: boolean
+}
+
 export function useLessors() {
     const [data, setData] = useState<Lessor[]>([])
     const [loading, setLoading] = useState(false)
@@ -38,10 +42,48 @@ export function useLessors() {
         return created
     }, [])
 
-    const editLessor = useCallback(async (id: number, payload: UpdateLessorInput) => {
-        const updated = await updateLessor(id, payload)
-        setData((current) => current.map((lessor) => (lessor.lessorId === id ? updated : lessor)))
-        return updated
+    const editLessor = useCallback(async (id: number, payload: UpdateLessorInput, options: EditLessorOptions = {}) => {
+        const request = await updateLessor(id, payload)
+
+        const shouldUpdateLocalState = options.updateLocalState ?? true
+
+        let updatedLessor: Lessor | null = null
+        if (shouldUpdateLocalState) {
+            setData((current) =>
+                current.map((lessor) => {
+                    if (lessor.lessorId !== id) {
+                        return lessor
+                    }
+
+                    updatedLessor = {
+                        ...lessor,
+                        fullName: payload.fullName,
+                        nic: payload.nic,
+                        address: payload.address,
+                        bankName: payload.bankName,
+                        accountNumber: payload.accountNumber,
+                        bankCode: payload.bankCode,
+                    }
+
+                    return updatedLessor
+                })
+            )
+        }
+
+        return {
+            lessor: updatedLessor ?? {
+            lessorId: id,
+            fullName: payload.fullName,
+            nic: payload.nic,
+            address: payload.address,
+            bankName: payload.bankName,
+            accountNumber: payload.accountNumber,
+            bankCode: payload.bankCode,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            },
+            request,
+        }
     }, [])
 
     const removeLessor = useCallback(async (id: number) => {

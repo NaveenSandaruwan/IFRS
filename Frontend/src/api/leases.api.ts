@@ -2,10 +2,11 @@ import { apiRequest } from "./client"
 
 import type { CreateLeaseInput, Lease, UpdateLeaseInput } from "@/types/lease"
 import type { CashflowResponse, CashflowSummary } from "@/types/cashflow"
+import type { ChangeRequest } from "@/types/change-request"
 
 type UpdateLeaseResponse = {
     message: string
-    data: Lease
+    data: ChangeRequest
 }
 
 export async function getLeases() {
