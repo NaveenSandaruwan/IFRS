@@ -11,6 +11,7 @@ import { Pencil, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { RoleGate } from "@/components/auth/role-gate";
+import { LeaseCreatePreviewDialog } from "./lease-create-preview-dialog";
 import type { Branch } from "@/types/branch";
 import type { Lessor } from "@/types/lessor";
 import type {
@@ -22,6 +23,12 @@ import type {
 } from "@/types/lease";
 
 type SubmitAction = "primary" | "combined";
+
+type LeaseCreatePreviewData = {
+  payload: CreateLeaseInput;
+  branchLabel: string;
+  lessorLabel: string;
+};
 
 type LeaseCreateFormValues = Omit<
   CreateLeaseInput,
@@ -115,15 +122,20 @@ export function LeaseEdit({
     useState<LeaseCreateFormValues>(emptyForm);
   const [yearlyGrossRents, setYearlyGrossRents] = useState<string[]>([]);
   const [editLeaseStatus, setEditLeaseStatus] = useState<LeaseStatus>("Active");
+  const [previewData, setPreviewData] = useState<LeaseCreatePreviewData | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!selectedLease) {
       setFormValues(emptyForm);
       setYearlyGrossRents([]);
       setEditLeaseStatus("Active");
+      setPreviewData(null);
       return;
     }
 
+    setPreviewData(null);
     setEditLeaseStatus(normalizeStatus(selectedLease.leaseStatus));
 
     setFormValues({
@@ -394,33 +406,46 @@ export function LeaseEdit({
       return;
     }
 
-    await onSubmit(
-      {
-        branchId: Number(formValues.branchId),
-        lessorId: Number(formValues.lessorId),
-        leaseNo: formValues.leaseNo,
-        leasePropertyAddress: formValues.leasePropertyAddress,
-        sqft: Number(formValues.sqft),
-        startDate: formValues.startDate,
-        endDate: formValues.endDate,
-        extensions: formValues.extensions,
-        numberOfYears: Number(formValues.numberOfYears),
-        rentAdvance: Number(formValues.rentAdvance),
-        rentAdvancePeriod: Number(formValues.rentAdvancePeriod),
-        refundableDeposit: Number(formValues.refundableDeposit),
-        noticePeriodMonths: Number(formValues.noticePeriodMonths),
-        remarks: formValues.remarks,
-        agreementValue: Number(formValues.agreementValue),
-        annualRate: Number(formValues.annualRate),
-        utilityBill: Number(formValues.utilityBill),
-        whtRate: Number(formValues.whtRate),
-        vatRate: Number(formValues.vatRate),
-        leaseStatus: formValues.leaseStatus,
-        isPaymentAtBeginning: formValues.isPaymentAtBeginning,
-        paymentSchedules: paymentScheduleValues,
-      },
-      action,
-    );
+    const payload = {
+      branchId: Number(formValues.branchId),
+      lessorId: Number(formValues.lessorId),
+      leaseNo: formValues.leaseNo,
+      leasePropertyAddress: formValues.leasePropertyAddress,
+      sqft: Number(formValues.sqft),
+      startDate: formValues.startDate,
+      endDate: formValues.endDate,
+      extensions: formValues.extensions,
+      numberOfYears: Number(formValues.numberOfYears),
+      rentAdvance: Number(formValues.rentAdvance),
+      rentAdvancePeriod: Number(formValues.rentAdvancePeriod),
+      refundableDeposit: Number(formValues.refundableDeposit),
+      noticePeriodMonths: Number(formValues.noticePeriodMonths),
+      remarks: formValues.remarks,
+      agreementValue: Number(formValues.agreementValue),
+      annualRate: Number(formValues.annualRate),
+      utilityBill: Number(formValues.utilityBill),
+      whtRate: Number(formValues.whtRate),
+      vatRate: Number(formValues.vatRate),
+      leaseStatus: formValues.leaseStatus,
+      isPaymentAtBeginning: formValues.isPaymentAtBeginning,
+      paymentSchedules: paymentScheduleValues,
+    } satisfies CreateLeaseInput;
+
+    setPreviewData({
+      payload,
+      branchLabel: getBranchLabel(branches, Number(formValues.branchId)),
+      lessorLabel: getLessorLabel(lessors, Number(formValues.lessorId)),
+    });
+  };
+
+  const handlePreviewConfirm = async () => {
+    if (!previewData) {
+      return;
+    }
+
+    const payload = previewData.payload;
+    setPreviewData(null);
+    await onSubmit(payload, "primary");
   };
 
   return (
@@ -892,7 +917,7 @@ export function LeaseEdit({
             className="px-4"
             disabled={isLoading}
           >
-            {isLoading ? "Saving..." : isEditing ? "Update" : "Create Lease"}
+            {isLoading ? "Saving..." : isEditing ? "Update" : "Submit"}
           </Button>
           <RoleGate allowedRoles={["admin"]}>
             {isEditing ? (
@@ -916,6 +941,14 @@ export function LeaseEdit({
           </Button>
         </div>
       </div>
+
+      <LeaseCreatePreviewDialog
+        open={previewData !== null}
+        isSubmitting={isLoading}
+        previewData={previewData}
+        onCancel={() => setPreviewData(null)}
+        onConfirm={handlePreviewConfirm}
+      />
     </form>
   );
 }
@@ -998,4 +1031,14 @@ function formatCurrency(value: number | string | null | undefined) {
   return new Intl.NumberFormat("en-LK", { maximumFractionDigits: 2 }).format(
     numericValue,
   );
+}
+
+function getBranchLabel(branches: Branch[], branchId: number) {
+  const branch = branches.find((item) => item.branchId === branchId);
+  return branch?.branchName ?? branch?.oracleCode ?? `Branch ${branchId}`;
+}
+
+function getLessorLabel(lessors: Lessor[], lessorId: number) {
+  const lessor = lessors.find((item) => item.lessorId === lessorId);
+  return lessor?.fullName ?? `Lessor ${lessorId}`;
 }
