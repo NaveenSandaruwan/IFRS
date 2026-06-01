@@ -304,7 +304,7 @@ export function PaymentSchedulePage() {
 
     let cumulativeAmortisation = 0;
     let totaldays = 0;
-
+    let carryingValue = perdayAmortisation ? perdayAmortisation * totalDays : 0;
     return rows.map((row) => {
       const monthlyAmortisation =
         (perdayAmortisation ?? 0) * calculateDaysInMonth(row.periodLabel);
@@ -317,6 +317,7 @@ export function PaymentSchedulePage() {
         monthlyAmortisation,
         cumulativeAmortisation,
         totaldays,
+        carryingValue: Math.max(carryingValue - cumulativeAmortisation, 0),
       };
     });
   }, [
@@ -331,6 +332,7 @@ export function PaymentSchedulePage() {
     "Period",
     "Per Month Amortisation",
     "Cumulative Amortisation",
+    "Carrying Value of ROU Asset "
   ];
 
   const handleExportAmortizationSchedule = () => {
@@ -345,6 +347,7 @@ export function PaymentSchedulePage() {
         row.periodLabel,
         formatCurrency(row.monthlyAmortisation),
         formatCurrency(row.cumulativeAmortisation),
+        formatCurrency(row.carryingValue),
       ]),
     );
 
@@ -613,6 +616,7 @@ export function PaymentSchedulePage() {
                       row.periodLabel,
                       formatCurrency(row.monthlyAmortisation),
                       formatCurrency(row.cumulativeAmortisation),
+                      formatCurrency(row.carryingValue),
                     ])}
                     emptyText="No amortization schedule rows available."
                   />
