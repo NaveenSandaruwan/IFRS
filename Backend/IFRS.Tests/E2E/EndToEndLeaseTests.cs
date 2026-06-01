@@ -24,28 +24,18 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
     [Fact]
     public async Task AdminRegister_Login_CreateBranch_CreateLessor_CreateLease_EndToEnd()
     {
+        var databaseName = $"ifrs_integration_db_{Guid.NewGuid():N}";
         var clientFactory = _factory.WithWebHostBuilder(builder =>
         {
-            builder.UseEnvironment("IntegrationTesting");
-            builder.ConfigureAppConfiguration((ctx, cfg) =>
-            {
-                cfg.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Jwt:Key"] = "integration-test-signing-key-xxxxxxxxxxxxxxxxxxxxxxxx",
-                    ["Jwt:Issuer"] = "ifrs-integration",
-                    ["Jwt:Audience"] = "ifrs-integration-aud"
-                });
-            });
-
             builder.ConfigureServices(services =>
             {
-                // Remove any existing IFRSDbContext and DbContextOptions registrations
+                // Replace the real database with an isolated in-memory database for the test run.
                 var descriptors = services.Where(d => d.ServiceType == typeof(DbContextOptions<IFRSDbContext>) || d.ServiceType == typeof(IFRSDbContext)).ToList();
                 foreach (var d in descriptors)
                     services.Remove(d);
 
-                // Add in-memory DB
-                services.AddDbContext<IFRSDbContext>(options => options.UseInMemoryDatabase("ifrs_integration_db"));
+                services.AddControllers().AddNewtonsoftJson();
+                services.AddDbContext<IFRSDbContext>(options => options.UseInMemoryDatabase(databaseName));
             });
         });
 

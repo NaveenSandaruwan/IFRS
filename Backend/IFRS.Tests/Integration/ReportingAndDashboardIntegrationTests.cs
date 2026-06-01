@@ -12,12 +12,12 @@ using Xunit;
 
 namespace IFRS.Tests.Integration;
 
-public class ReportingAndDashboardIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
+public class ReportingAndDashboardIntegrationTests : IClassFixture<IFRS.Tests.Infrastructure.CustomWebApplicationFactory>
 {
     private static readonly InMemoryDatabaseRoot DatabaseRoot = new();
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly IFRS.Tests.Infrastructure.CustomWebApplicationFactory _factory;
 
-    public ReportingAndDashboardIntegrationTests(WebApplicationFactory<Program> factory)
+    public ReportingAndDashboardIntegrationTests(IFRS.Tests.Infrastructure.CustomWebApplicationFactory factory)
     {
         _factory = factory;
     }
