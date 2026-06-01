@@ -613,82 +613,63 @@ public class LeasesController : ControllerBase
     // PUT: api/leases/{id}
     [HttpPut("{id}")]
     [Authorize]
-    public async Task<IActionResult> UpdateLease(int id, LeaseUpdateRequestDto request)
+    public async Task<IActionResult> UpdateLease(int id, LeaseUpdateRequestDto request) 
     {
         if (id != request.LeaseId)
-        {
-            return BadRequest(new { message = "ID mismatch" });
-        }
+    {
+        return BadRequest(new { message = "ID mismatch" });
+    }
 
         var currentUserId = User.GetCurrentUserId();
         if (!currentUserId.HasValue)
-        {
-            return Unauthorized(new { message = "Invalid token." });}
+    {
+        return Unauthorized(new { message = "Invalid token." });
+    }
 
         var existingLease = await _context.Leases.FindAsync(id);
         if (existingLease == null)
-        {
-            return NotFound(new { message = "Lease not found" });
-        }
-
-        var previousLeaseStatus = existingLease.LeaseStatus;
-
-        if (lease.BranchId != null && !await _context.Branches.AnyAsync(b => b.BranchId == lease.BranchId))
-        {
-            return BadRequest(new { message = "Invalid BranchId" });
-        }
-
-        if (lease.LessorId != null && !await _context.Lessors.AnyAsync(les => les.LessorId == lease.LessorId))
-        {
-            return BadRequest(new { message = "Invalid LessorId" });
-        }
-
-        if (
-            IsTerminatedStatus(existingLease.LeaseStatus) &&
-            IsActiveStatus(lease.LeaseStatus)
-        )
-        {
-            return BadRequest(new { message = "Terminated leases cannot be changed back to Active" });
-        }
-
-        var result = await _workflowService.SubmitLeaseUpdateAsync(currentUserId.Value, request);
-        return StatusCode(result.StatusCode, new { message = result.Message, data = result.Data });
-        existingLease.BranchId = lease.BranchId;
-        existingLease.LessorId = lease.LessorId;
-        existingLease.LeaseNo = lease.LeaseNo;
-        existingLease.LeasePropertyAddress = lease.LeasePropertyAddress;
-        existingLease.Sqft = lease.Sqft;
-        existingLease.StartDate = lease.StartDate;
-        existingLease.EndDate = lease.EndDate;
-        existingLease.Extensions = lease.Extensions;
-        existingLease.NumberOfYears = lease.NumberOfYears;
-        existingLease.RentAdvance = lease.RentAdvance;
-        existingLease.RentAdvancePeriod = lease.RentAdvancePeriod;
-        existingLease.RefundableDeposit = lease.RefundableDeposit;
-        existingLease.NoticePeriodMonths = lease.NoticePeriodMonths;
-        existingLease.Remarks = lease.Remarks;
-        existingLease.AgreementValue = lease.AgreementValue;
-        existingLease.LeaseStatus = lease.LeaseStatus;
-        existingLease.UpdatedAt = DateTime.UtcNow;
-
-        _context.Leases.Update(existingLease);
-        await _context.SaveChangesAsync();
-
-        if (IsActiveStatus(previousLeaseStatus) && IsTerminatedStatus(existingLease.LeaseStatus))
-        {
-            await NotifyLeaseTerminatedAsync(existingLease, HttpContext.RequestAborted);
-        }
-
-        // Reload with related data
-        var updatedLease = await _context.Leases
-            .Include(l => l.Branch)
-            .Include(l => l.Lessor)
-            .Include(l => l.PaymentSchedules)
-            .FirstOrDefaultAsync(l => l.LeaseId == id);
-
-        return Ok(new { message = "Lease updated successfully", data = MapToDto(updatedLease!) });
+    {
+        return NotFound(new { message = "Lease not found" });
     }
 
+        // Validate Branch
+        if (request.BranchId != null &&
+        !await _context.Branches.AnyAsync(b => b.BranchId == request.BranchId))
+    {
+        return BadRequest(new { message = "Invalid BranchId" });
+    }
+
+        // Validate Lessor
+        if (request.LessorId != null &&
+        !await _context.Lessors.AnyAsync(l => l.LessorId == request.LessorId))
+    {
+        return BadRequest(new { message = "Invalid LessorId" });
+    }
+
+    // Prevent terminated lease from becoming active again
+        if (
+        IsTerminatedStatus(existingLease.LeaseStatus) &&
+        IsActiveStatus(request.LeaseStatus)
+    )
+    {
+        return BadRequest(new
+        {
+            message = "Terminated leases cannot be changed back to Active"
+        });
+    }
+
+    // Submit update request to approval workflow
+        var result = await _workflowService.SubmitLeaseUpdateAsync(
+            currentUserId.Value,
+            request
+    );
+
+        return StatusCode(result.StatusCode, new
+        {
+        message = result.Message,
+        data = result.Data
+        });
+    }
     // DELETE: api/leases/{id}
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteLease(int id)
