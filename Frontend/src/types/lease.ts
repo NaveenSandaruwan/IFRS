@@ -5,6 +5,7 @@ export type LeaseStatus = "Active" | "Terminate"
 export type LeaseBranch = {
     branchId: number
     oracleCode: string | null
+    branchCode: string | null
     branchName: string | null
     lessee: string | null
     status: string | null
@@ -49,6 +50,7 @@ export type Lease = {
     whtRate: number | null
     vatRate: number | null
     leaseStatus: LeaseStatus | string | null
+    isPaymentAtBeginning: boolean
     outstandingReceivableFromLessor: number | null
     createdAt: string
     updatedAt: string
@@ -78,6 +80,7 @@ export type CreateLeaseInput = {
     whtRate: number
     vatRate: number
     leaseStatus: LeaseStatus
+    isPaymentAtBeginning: boolean
     paymentSchedules: LeasePaymentScheduleInput[]
 }
 

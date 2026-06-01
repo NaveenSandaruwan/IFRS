@@ -42,7 +42,7 @@ public class CreateUserRequest
 
     [Required]
     [JsonConverter(typeof(JsonStringEnumConverter))]
-    public UserRole Role { get; set; } = UserRole.user;
+    public UserRole Role { get; set; } = UserRole.data_entry;
 }
 
 public class UpdateProfileRequest
@@ -70,7 +70,7 @@ public class UpdateUserRequest
 
     [Required]
     [JsonConverter(typeof(JsonStringEnumConverter))]
-    public UserRole Role { get; set; } = UserRole.user;
+    public UserRole Role { get; set; } = UserRole.data_entry;
 }
 
 public class UserResponse

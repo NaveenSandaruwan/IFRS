@@ -21,6 +21,7 @@ public class LeaseDto
     public decimal? AgreementValue { get; set; }
     public decimal? AnnualRate { get; set; }
     public string? LeaseStatus { get; set; }
+    public bool IsPaymentAtBeginning { get; set; }
     public decimal? UtilityBill { get; set; }
     public decimal? WhtRate { get; set; }
     public decimal? VatRate { get; set; }
@@ -29,9 +30,23 @@ public class LeaseDto
     public DateTime UpdatedAt { get; set; }
     
     // Non-circular navigation properties
-    public BranchDto? Branch { get; set; }
+    public LeaseBranchDto? Branch { get; set; }
     public LessorDto? Lessor { get; set; }
     public ICollection<LeasePaymentScheduleDto> PaymentSchedules { get; set; } = new List<LeasePaymentScheduleDto>();
+}
+
+public class LeaseBranchDto
+{
+    public int BranchId { get; set; }
+    public string? OracleCode { get; set; }
+    public string? BranchCode { get; set; }
+    public string? BranchName { get; set; }
+    public string? Lessee { get; set; }
+    public string? Status { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    
+    // Note: Not including Leases collection to avoid circular reference
 }
 
 public class LessorDto
@@ -42,6 +57,7 @@ public class LessorDto
     public string? Address { get; set; }
     public string? BankName { get; set; }
     public string? AccountNumber { get; set; }
+    public string? BankCode { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
@@ -54,6 +70,7 @@ public class LessorDetailDto
     public string? Address { get; set; }
     public string? BankName { get; set; }
     public string? AccountNumber { get; set; }
+    public string? BankCode { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public ICollection<LeaseSimpleDto> Leases { get; set; } = new List<LeaseSimpleDto>();
@@ -82,6 +99,7 @@ public class Ifrs16LeaseIndentureSummaryRowDto
 {
     public int LeaseId { get; set; }
     public string? OracleCode { get; set; }
+    public string? BranchCode { get; set; }
     public string? BranchName { get; set; }
     public string? Lessee { get; set; }
     public string? LessorFullName { get; set; }
@@ -148,6 +166,7 @@ public class LeaseSimpleDto
     public decimal? AgreementValue { get; set; }
     public decimal? AnnualRate { get; set; }
     public string? LeaseStatus { get; set; }
+    public bool IsPaymentAtBeginning { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

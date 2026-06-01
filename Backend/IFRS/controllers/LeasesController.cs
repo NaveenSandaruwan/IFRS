@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
@@ -12,16 +13,19 @@ namespace IFRS.controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class LeasesController : ControllerBase
 {
     private readonly IFRSDbContext _context;
     private readonly CashflowService _cashflowService;
+    private readonly EntityChangeRequestService _workflowService;
     private readonly INotificationService _notificationService;
 
-    public LeasesController(IFRSDbContext context, CashflowService cashflowService, INotificationService notificationService)
+    public LeasesController(IFRSDbContext context, CashflowService cashflowService, EntityChangeRequestService workflowService, INotificationService notificationService)
     {
         _context = context;
         _cashflowService = cashflowService;
+        _workflowService = workflowService;
         _notificationService = notificationService;
     }
 
@@ -138,13 +142,15 @@ public class LeasesController : ControllerBase
             WhtRate = lease.WhtRate,
             VatRate = lease.VatRate,
             LeaseStatus = lease.LeaseStatus,
+            IsPaymentAtBeginning = lease.IsPaymentAtBeginning,
             OutstandingReceivableFromLessor = _cashflowService.CalculateOutstandingReceivable(lease),
             CreatedAt = lease.CreatedAt,
             UpdatedAt = lease.UpdatedAt,
-            Branch = lease.Branch != null ? new BranchDto
+            Branch = lease.Branch != null ? new LeaseBranchDto
             {
                 BranchId = lease.Branch.BranchId,
                 OracleCode = lease.Branch.OracleCode,
+                BranchCode = lease.Branch.BranchCode,
                 BranchName = lease.Branch.BranchName,
                 Lessee = lease.Branch.Lessee,
                 Status = lease.Branch.Status,
@@ -159,6 +165,7 @@ public class LeasesController : ControllerBase
                 Address = lease.Lessor.Address,
                 BankName = lease.Lessor.BankName,
                 AccountNumber = lease.Lessor.AccountNumber,
+                BankCode = lease.Lessor.BankCode,
                 CreatedAt = lease.Lessor.CreatedAt,
                 UpdatedAt = lease.Lessor.UpdatedAt
             } : null,
@@ -327,6 +334,7 @@ public class LeasesController : ControllerBase
             {
                 LeaseId = lease.LeaseId,
                 OracleCode = lease.Branch?.OracleCode,
+                BranchCode = lease.Branch?.BranchCode,
                 BranchName = lease.Branch?.BranchName,
                 Lessee = lease.Branch?.Lessee,
                 LessorFullName = lease.Lessor?.FullName,
@@ -439,6 +447,43 @@ public class LeasesController : ControllerBase
 
         var result = _cashflowService.CalculateCashflowSchedule(lease, lease.PaymentSchedules.ToList());
         return Ok(result);
+    }
+
+    // GET: api/leases/{id}/payment-cashflow-summary
+    [HttpGet("{id}/payment-cashflow-summary")]
+    public async Task<ActionResult<CashflowSummaryDto>> GetPaymentCashflowSummary(int id)
+    {
+        var lease = await _context.Leases
+            .Include(l => l.PaymentSchedules)
+            .FirstOrDefaultAsync(l => l.LeaseId == id);
+
+        if (lease == null)
+        {
+            return NotFound(new { message = "Lease not found" });
+        }
+
+        if (lease.StartDate == null || lease.EndDate == null)
+        {
+            return BadRequest(new { message = "Lease start date and end date are required" });
+        }
+
+        if (lease.AnnualRate == null)
+        {
+            return BadRequest(new { message = "Lease annual rate is required" });
+        }
+
+        var result = _cashflowService.CalculateCashflowSchedule(lease, lease.PaymentSchedules.ToList());
+
+        return Ok(new CashflowSummaryDto
+        {
+            AnnualRate = lease.AnnualRate.Value,
+            Period = lease.NumberOfYears,
+            Advance = lease.RentAdvance,
+            AdvancePeriod = lease.RentAdvancePeriod,
+            PaymentTiming = lease.IsPaymentAtBeginning ? "Beginning of Month" : "End of Month",
+            Address = lease.LeasePropertyAddress,
+            Totals = result.Totals
+        });
     }
 
     // GET: api/leases/{id}/cashflow-year/{year}
@@ -567,12 +612,18 @@ public class LeasesController : ControllerBase
 
     // PUT: api/leases/{id}
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateLease(int id, Lease lease)
+    [Authorize]
+    public async Task<IActionResult> UpdateLease(int id, LeaseUpdateRequestDto request)
     {
-        if (id != lease.LeaseId)
+        if (id != request.LeaseId)
         {
             return BadRequest(new { message = "ID mismatch" });
         }
+
+        var currentUserId = User.GetCurrentUserId();
+        if (!currentUserId.HasValue)
+        {
+            return Unauthorized(new { message = "Invalid token." });}
 
         var existingLease = await _context.Leases.FindAsync(id);
         if (existingLease == null)
@@ -600,6 +651,8 @@ public class LeasesController : ControllerBase
             return BadRequest(new { message = "Terminated leases cannot be changed back to Active" });
         }
 
+        var result = await _workflowService.SubmitLeaseUpdateAsync(currentUserId.Value, request);
+        return StatusCode(result.StatusCode, new { message = result.Message, data = result.Data });
         existingLease.BranchId = lease.BranchId;
         existingLease.LessorId = lease.LessorId;
         existingLease.LeaseNo = lease.LeaseNo;

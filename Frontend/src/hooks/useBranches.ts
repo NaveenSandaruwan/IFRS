@@ -2,6 +2,10 @@ import { useEffect, useState } from "react"
 import type { CreateBranchInput, UpdateBranchInput, Branch } from "@/types/branch"
 import { getBranches, getBranchById, createBranch, updateBranch, deleteBranch } from "@/api/branches.api"
 
+type EditBranchOptions = {
+    updateLocalState?: boolean
+}
+
 
 export function useBranches() {
     const [data, setData] = useState<Branch[]>([])
@@ -57,13 +61,46 @@ export function useBranches() {
         }
     }
 
-    async function editBranch(id: number, payload: UpdateBranchInput) {
+    async function editBranch(id: number, payload: UpdateBranchInput, options: EditBranchOptions = {}) {
         setMutationLoading(true)
         resetErrors()
         try {
-            const updated = await updateBranch(id, payload)
-            setData((prev) => prev.map((u) => (u.branchId === id ? updated : u)))
-            return updated
+            const request = await updateBranch(id, payload)
+            const shouldUpdateLocalState = options.updateLocalState ?? true
+
+            let updatedBranch: Branch | null = null
+            if (shouldUpdateLocalState) {
+                setData((prev) =>
+                    prev.map((branch) => {
+                        if (branch.branchId !== id) {
+                            return branch
+                        }
+
+                        updatedBranch = {
+                            ...branch,
+                            branchName: payload.branchName,
+                            branchCode: payload.branchCode,
+                            oracleCode: payload.oracleCode,
+                            lessee: payload.lessee,
+                            status: payload.status,
+                        }
+
+                        return updatedBranch
+                    })
+                )
+            }
+
+            return {
+                branch: updatedBranch ?? {
+                    branchId: id,
+                    branchName: payload.branchName,
+                    branchCode: payload.branchCode,
+                    oracleCode: payload.oracleCode,
+                    lessee: payload.lessee,
+                    status: payload.status,
+                },
+                request,
+            }
         } catch (err) {
             setMutationError(err)
             throw err

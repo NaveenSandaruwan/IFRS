@@ -8,6 +8,7 @@ public class CashflowLeaseInfoDto
     public DateOnly? EndDate { get; set; }
     public decimal? RentAdvance { get; set; }
     public int? RentAdvancePeriod { get; set; }
+    public bool IsPaymentAtBeginning { get; set; }
 }
 
 public class CashflowAssumptionsDto
@@ -35,6 +36,17 @@ public class CashflowTotalsDto
     public decimal TotalRentAdvanceDeduction { get; set; }
     public decimal TotalNetCashFlow { get; set; }
     public decimal TotalPresentValue { get; set; }
+}
+
+public class CashflowSummaryDto
+{
+    public decimal AnnualRate { get; set; }
+    public int? Period { get; set; }
+    public decimal? Advance { get; set; }
+    public int? AdvancePeriod { get; set; }
+    public string PaymentTiming { get; set; } = string.Empty;
+    public string? Address { get; set; }
+    public CashflowTotalsDto Totals { get; set; } = new();
 }
 
 public class CashflowResponseDto

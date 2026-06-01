@@ -3,7 +3,7 @@ import { Pencil, Shield, Check, X, Loader2, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getInitials } from "@/lib/user.util"
 import { rolePermissionMatrix } from "@/data/users"
-import type { User } from "@/types/user"
+import { type User, getUserRoleDisplayName } from "@/types/user"
 
 
 type UserDetailsProps = {
@@ -72,7 +72,7 @@ export function UserDetails({ isLoading, error, userData, onEdit, onRetry }: Use
                                     <td className="px-4 py-3 text-muted-foreground">
                                         {user.email}
                                     </td>
-                                    <td className="px-4 py-3 capitalize">{user.role}</td>
+                                    <td className="px-4 py-3">{getUserRoleDisplayName(user.role)}</td>
                                     <td className="px-4 py-3 text-muted-foreground">
                                         {user.createdAt ? 
                                             new Date(user.createdAt).toLocaleDateString(undefined, { 
@@ -112,7 +112,8 @@ export function UserDetails({ isLoading, error, userData, onEdit, onRetry }: Use
                             <tr>
                                 <th className="px-4 py-3 text-left">Permission</th>
                                 <th className="px-4 py-3 text-center">Admin</th>
-                                <th className="px-4 py-3 text-center">User</th>
+                                <th className="px-4 py-3 text-center">Data Entry</th>
+                                <th className="px-4 py-3 text-center">Auditor</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y">
@@ -132,7 +133,14 @@ export function UserDetails({ isLoading, error, userData, onEdit, onRetry }: Use
                                         )}
                                     </td>
                                     <td className="px-4 py-3 text-center">
-                                        {row.user ? (
+                                        {row.data_entry ? (
+                                            <Check className="mx-auto size-4 text-emerald-500" />
+                                        ) : (
+                                            <X className="mx-auto size-4 text-destructive" />
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3 text-center">
+                                        {row.auditor ? (
                                             <Check className="mx-auto size-4 text-emerald-500" />
                                         ) : (
                                             <X className="mx-auto size-4 text-destructive" />

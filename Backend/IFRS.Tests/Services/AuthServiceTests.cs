@@ -55,7 +55,7 @@ public class AuthServiceTests
             Email = "user@example.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("correct-password"),
             FullName = "Normal User",
-            Role = UserRole.user,
+            Role = UserRole.data_entry,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         });
@@ -81,7 +81,7 @@ public class AuthServiceTests
             Email = "user@example.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("password"),
             FullName = "Existing User",
-            Role = UserRole.user,
+            Role = UserRole.data_entry,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         });
@@ -94,7 +94,7 @@ public class AuthServiceTests
             Email = "user@example.com",
             Password = "new-password",
             FullName = "Another User",
-            Role = UserRole.user
+            Role = UserRole.data_entry
         });
 
         Assert.Null(user);
@@ -111,7 +111,7 @@ public class AuthServiceTests
             Email = "user@example.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("old-password"),
             FullName = "Normal User",
-            Role = UserRole.user,
+            Role = UserRole.data_entry,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         });

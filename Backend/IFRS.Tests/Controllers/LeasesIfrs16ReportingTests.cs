@@ -14,7 +14,7 @@ public class LeasesIfrs16ReportingTests
     public async Task Ifrs16Report_MapsLeaseYearColumnsCorrectly()
     {
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var controller = new LeasesController(db, new CashflowService());
+        var controller = new LeasesController(db, new CashflowService(), new EntityChangeRequestService(db));
 
         var lease = await SeedLeaseWithSchedules(db, leaseStatus: "Active");
 
@@ -42,7 +42,7 @@ public class LeasesIfrs16ReportingTests
     public async Task Ifrs16Report_AppliesLeaseStatusFilter()
     {
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var controller = new LeasesController(db, new CashflowService());
+        var controller = new LeasesController(db, new CashflowService(), new EntityChangeRequestService(db));
 
         await SeedLeaseWithSchedules(db, leaseStatus: "Active", leaseNo: "L-A");
         await SeedLeaseWithSchedules(db, leaseStatus: "Terminate", leaseNo: "L-T");

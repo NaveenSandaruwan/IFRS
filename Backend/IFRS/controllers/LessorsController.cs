@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
+using IFRS.services;
 using IFRS.Notifications.DTOs;
 using IFRS.Notifications.Interfaces;
 using IFRS.Notifications.Helpers;
@@ -11,14 +13,17 @@ namespace IFRS.controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class LessorsController : ControllerBase
 {
     private readonly IFRSDbContext _context;
+    private readonly EntityChangeRequestService _workflowService;
     private readonly INotificationService _notificationService;
 
-    public LessorsController(IFRSDbContext context, INotificationService notificationService)
+    public LessorsController(IFRSDbContext context, EntityChangeRequestService workflowService, INotificationService notificationService)
     {
         _context = context;
+        _workflowService = workflowService;
         _notificationService = notificationService;
     }
 
@@ -101,34 +106,22 @@ public class LessorsController : ControllerBase
 
     // PUT: api/lessors/{id}
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateLessor(int id, Lessor lessor)
+    [Authorize]
+    public async Task<IActionResult> UpdateLessor(int id, LessorUpdateRequestDto request)
     {
-        if (id != lessor.LessorId)
+        if (id != request.LessorId)
         {
             return BadRequest(new { message = "ID mismatch" });
         }
 
-        var existingLessor = await _context.Lessors.FindAsync(id);
-        if (existingLessor == null)
+        var currentUserId = User.GetCurrentUserId();
+        if (!currentUserId.HasValue)
         {
-            return NotFound(new { message = "Lessor not found" });
+            return Unauthorized(new { message = "Invalid token." });
         }
 
-        existingLessor.FullName = lessor.FullName;
-        existingLessor.Nic = lessor.Nic;
-        existingLessor.Address = lessor.Address;
-        existingLessor.BankName = lessor.BankName;
-        existingLessor.AccountNumber = lessor.AccountNumber;
-        existingLessor.UpdatedAt = DateTime.UtcNow;
-
-        _context.Lessors.Update(existingLessor);
-        await _context.SaveChangesAsync();
-
-        var updatedLessor = await _context.Lessors
-            .Include(l => l.Leases)
-            .FirstOrDefaultAsync(l => l.LessorId == id);
-
-        return Ok(new { message = "Lessor updated successfully", data = MapToLessorDetailDto(updatedLessor!) });
+        var result = await _workflowService.SubmitLessorUpdateAsync(currentUserId.Value, request);
+        return StatusCode(result.StatusCode, new { message = result.Message, data = result.Data });
     }
 
     // DELETE: api/lessors/{id}
@@ -147,6 +140,15 @@ public class LessorsController : ControllerBase
         return Ok(new { message = "Lessor deleted successfully" });
     }
 
+    // GET: api/lessors/{id}/bank-code
+    [HttpGet("{id}/bank-code")]
+    public async Task<ActionResult> GetBankCode(int id)
+    {
+        var lessor = await _context.Lessors.FindAsync(id);
+        if (lessor == null) return NotFound(new { message = "Lessor not found" });
+        return Ok(new { lessorId = lessor.LessorId, bankCode = lessor.BankCode });
+    }
+
     private static LessorDto MapToLessorDto(Lessor lessor)
     {
         return new LessorDto
@@ -157,6 +159,7 @@ public class LessorsController : ControllerBase
             Address = lessor.Address,
             BankName = lessor.BankName,
             AccountNumber = lessor.AccountNumber,
+            BankCode = lessor.BankCode,
             CreatedAt = lessor.CreatedAt,
             UpdatedAt = lessor.UpdatedAt,
         };
@@ -172,6 +175,7 @@ public class LessorsController : ControllerBase
             Address = lessor.Address,
             BankName = lessor.BankName,
             AccountNumber = lessor.AccountNumber,
+            BankCode = lessor.BankCode,
             CreatedAt = lessor.CreatedAt,
             UpdatedAt = lessor.UpdatedAt,
             Leases = lessor.Leases.Select(lease => new LeaseSimpleDto

@@ -3,6 +3,9 @@ using IFRS.Data;
 using IFRS.models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
+using IFRS.services;
 using IFRS.Tests.TestHelpers;
 using Xunit;
 
@@ -14,7 +17,9 @@ public class LessorsControllerTests
     public async Task Create_Get_Update_Delete_Lessor_Workflow()
     {
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var controller = new LessorsController(db);
+        var workflowService = new EntityChangeRequestService(db);
+        var controller = new LessorsController(db, workflowService);
+        SetCurrentUser(controller, 1);
 
         // Create
         var createResult = await controller.CreateLessor(new Lessor
@@ -38,9 +43,20 @@ public class LessorsControllerTests
         Assert.IsType<OkObjectResult>(getResult.Result);
 
         // Update
-        lessor.FullName = "Lessor A Updated";
-        var updateResult = await controller.UpdateLessor(lessor.LessorId, lessor);
-        Assert.IsType<OkObjectResult>(updateResult);
+        var updateRequest = new IFRS.models.DTOs.LessorUpdateRequestDto
+        {
+            LessorId = lessor.LessorId,
+            FullName = "Lessor A Updated",
+            Nic = lessor.Nic,
+            Address = lessor.Address,
+            BankName = lessor.BankName,
+            AccountNumber = lessor.AccountNumber,
+            BankCode = lessor.BankCode
+        };
+
+        var updateResult = await controller.UpdateLessor(lessor.LessorId, updateRequest);
+        var okUpdate = Assert.IsType<ObjectResult>(updateResult);
+        Assert.Equal(StatusCodes.Status202Accepted, okUpdate.StatusCode);
 
         // Delete
         var deleteResult = await controller.DeleteLessor(lessor.LessorId);
@@ -51,9 +67,22 @@ public class LessorsControllerTests
     public async Task GetLessor_NotFound_ReturnsNotFound()
     {
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var controller = new LessorsController(db);
+        var workflowService = new EntityChangeRequestService(db);
+        var controller = new LessorsController(db, workflowService);
 
         var result = await controller.GetLessor(999);
         Assert.IsType<NotFoundObjectResult>(result.Result);
+    }
+
+    private static void SetCurrentUser(ControllerBase controller, int userId)
+    {
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                new[] { new Claim("sub", userId.ToString()) },
+                authenticationType: "TestAuth"))
+        };
+
+        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
     }
 }

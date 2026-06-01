@@ -12,17 +12,23 @@ import {
   Settings,
   ShieldCogCorner,
   BellDot,
-  LogOut
+  LogOut,
+  UserCircle2,
+  ClipboardCheck
 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useNotifications } from "@/hooks/useNotifications"
 
 import { cn } from "@/lib/utils"
+import { RoleGate } from "@/components/auth/role-gate"
+import { type UserRole, USER_ROLES as userRoles } from "@/types/user"
+
 
 type SidebarItem = {
   label: string
   to: string
   icon: LucideIcon
+  allowedRoles: UserRole[]
 }
 
 type SidebarGroup = {
@@ -33,33 +39,35 @@ type SidebarGroup = {
 const sidebarGroups: SidebarGroup[] = [
   {
     label: "MAIN",
-    items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard }],
+    items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard, allowedRoles: userRoles }],
   },
   {
     label: "MODULES",
     items: [
-      { label: "Branch Management", to: "/branch-management", icon: Building2 },
-      { label: "Lessor Management", to: "/lessor-management", icon: Users },
-      { label: "Lease Management", to: "/lease-management", icon: FileText },
-      { label: "Payment Schedule", to: "/payment-schedule", icon: CalendarClock },
+      { label: "Branch Management", to: "/branch-management", icon: Building2, allowedRoles: userRoles },
+      { label: "Lessor Management", to: "/lessor-management", icon: Users, allowedRoles: userRoles },
+      { label: "Lease Management", to: "/lease-management", icon: FileText, allowedRoles: userRoles },
+      { label: "Payment Schedule", to: "/payment-schedule", icon: CalendarClock, allowedRoles: userRoles },
     ],
   },
   {
     label: "FINANCE",
-    items: [{ label: "IFRS 16 Reporting", to: "/ifrs-16-reporting", icon: ChartLine },],
+    items: [{ label: "IFRS 16 Reporting", to: "/ifrs-16-reporting", icon: ChartLine, allowedRoles: userRoles }],
   },
   {
     label: "SYSTEM",
     items: [
-      { label: "Notifications", to: "/notifications", icon: BellDot },
-      { label: "Audit & History", to: "/audit-history", icon: ShieldCogCorner },
-      { label: "User Management", to: "/user-management", icon: Users },
-      { label: "Settings", to: "/settings", icon: Settings },
+      { label: "My Profile", to: "/profile", icon: UserCircle2, allowedRoles: userRoles },
+      { label: "Notifications", to: "/notifications", icon: BellDot, allowedRoles: userRoles },
+      { label: "Approval Center", to: "/approval-center", icon: ClipboardCheck, allowedRoles: ["admin"] },
+      { label: "Audit & History", to: "/audit-history", icon: ShieldCogCorner, allowedRoles: ["admin"] },
+      { label: "User Management", to: "/user-management", icon: Users, allowedRoles: ["admin"] as UserRole[] },
+      { label: "Settings", to: "/settings", icon: Settings, allowedRoles: userRoles },
     ],
   },
   {
     label: "AUTH",
-    items: [{ label: "Logout", to: "/logout", icon: LogOut },],
+    items: [{ label: "Logout", to: "/logout", icon: LogOut, allowedRoles: userRoles },],
   },
 ]
 
@@ -111,29 +119,31 @@ export function AppSidebar({
               </p>
             )}
             {group.items.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={onNavigate}
-                className={cn(
-                  "flex items-center rounded-md text-sm transition-colors",
-                  collapsed ? "justify-center px-2 py-2.5" : "gap-2.5 px-3 py-2",
-                  currentPath === item.to
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                )}
-                title={collapsed ? item.label : undefined}
-              >
+              <RoleGate key={item.to} allowedRoles={item.allowedRoles}>
+                <Link
+                  to={item.to}
+                  onClick={onNavigate}
+                  className={cn(
+                    "flex items-center rounded-md text-sm transition-colors",
+                    collapsed ? "justify-center px-2 py-2.5" : "gap-2.5 px-3 py-2",
+                    currentPath === item.to
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  )}
+                  title={collapsed ? item.label : undefined}
+                >
                 <div className="relative">
-                  <item.icon className="size-4 shrink-0" />
+                    <item.icon className="size-4 shrink-0" />
                   {/* show small indicator for unread notifications */}
                   {item.to === "/notifications" && unreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 inline-block h-2 w-2 rounded-full bg-rose-500 ring-1 ring-white" />
                   )}
                 </div>
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </Link>
-            ))}
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </Link>
+              </RoleGate>
+            )
+            )}
           </section>
         ))}
       </nav>

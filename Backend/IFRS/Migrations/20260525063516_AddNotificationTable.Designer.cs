@@ -13,8 +13,13 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace IFRS.Migrations
 {
     [DbContext(typeof(IFRSDbContext))]
+<<<<<<<< HEAD:Backend/IFRS/Migrations/20260525063516_AddNotificationTable.Designer.cs
     [Migration("20260525063516_AddNotificationTable")]
     partial class AddNotificationTable
+========
+    [Migration("20260529132523_InitialCreateV2")]
+    partial class InitialCreateV2
+>>>>>>>> d5cd1dae32c8c3e1aa75994138d16bde2f36d131:Backend/IFRS/Migrations/20260529132523_InitialCreateV2.Designer.cs
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -24,7 +29,7 @@ namespace IFRS.Migrations
                 .HasAnnotation("ProductVersion", "8.0.4")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "public", "user_role", new[] { "admin", "user" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "public", "user_role", new[] { "admin", "data_entry", "auditor" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("IFRS.models.Branch", b =>
@@ -35,6 +40,11 @@ namespace IFRS.Migrations
                         .HasColumnName("pk_branch_id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("BranchId"));
+
+                    b.Property<string>("BranchCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("branch_code");
 
                     b.Property<string>("BranchName")
                         .HasMaxLength(255)
@@ -101,6 +111,10 @@ namespace IFRS.Migrations
                     b.Property<string>("Extensions")
                         .HasColumnType("text")
                         .HasColumnName("extensions");
+
+                    b.Property<bool>("IsPaymentAtBeginning")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_paid_at_beginning");
 
                     b.Property<string>("LeaseNo")
                         .HasMaxLength(100)
@@ -235,6 +249,11 @@ namespace IFRS.Migrations
                     b.Property<string>("Address")
                         .HasColumnType("text")
                         .HasColumnName("address");
+
+                    b.Property<string>("BankCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bank_code");
 
                     b.Property<string>("BankName")
                         .HasMaxLength(255)

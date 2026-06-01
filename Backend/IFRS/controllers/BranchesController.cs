@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
+using IFRS.services;
 using IFRS.Notifications.DTOs;
 using IFRS.Notifications.Interfaces;
 using IFRS.Notifications.Helpers;
@@ -11,24 +13,28 @@ namespace IFRS.controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class BranchesController : ControllerBase
 {
     private readonly IFRSDbContext _context;
+    private readonly EntityChangeRequestService _workflowService;
     private readonly INotificationService _notificationService;
 
-    public BranchesController(IFRSDbContext context, INotificationService notificationService)
+    public BranchesController(IFRSDbContext context, EntityChangeRequestService workflowService,INotificationService notificationService)
     {
         _context = context;
+        _workflowService = workflowService;
         _notificationService = notificationService;
     }
 
     // Helper method to map Branch to BranchDetailDto
-    private BranchDetailDto MapToDto(Branch branch)
+    private BranchDetailDto MapToBranchDetailDto(Branch branch)
     {
         return new BranchDetailDto
         {
             BranchId = branch.BranchId,
             OracleCode = branch.OracleCode,
+            BranchCode = branch.BranchCode,
             BranchName = branch.BranchName,
             Lessee = branch.Lessee,
             Status = branch.Status,
@@ -54,6 +60,7 @@ public class BranchesController : ControllerBase
         {
             BranchId = branch.BranchId,
             OracleCode = branch.OracleCode,
+            BranchCode = branch.BranchCode,
             BranchName = branch.BranchName,
             Lessee = branch.Lessee,
             Status = branch.Status,
@@ -76,7 +83,7 @@ public class BranchesController : ControllerBase
     {
         var branch = await _context.Branches
             .Include(b => b.Leases)
-                .ThenInclude(l => l.Lessor)
+            .ThenInclude(l => l.Lessor)
             .FirstOrDefaultAsync(b => b.BranchId == id);
 
         if (branch == null)
@@ -84,7 +91,7 @@ public class BranchesController : ControllerBase
             return NotFound(new { message = "Branch not found" });
         }
 
-        return Ok(MapToDto(branch));
+        return Ok(MapToBranchDetailDto(branch));
     }
 
     // POST: api/branches
@@ -137,6 +144,7 @@ public class BranchesController : ControllerBase
         {
             BranchId = branch.BranchId,
             OracleCode = branch.OracleCode,
+            BranchCode = branch.BranchCode,
             BranchName = branch.BranchName,
             Lessee = branch.Lessee,
             Status = branch.Status,
@@ -147,42 +155,38 @@ public class BranchesController : ControllerBase
 
     // PUT: api/branches/{id}
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateBranch(int id, Branch branch)
+    public async Task<IActionResult> UpdateBranch(int id, BranchUpdateRequestDto request)
     {
-        if (id != branch.BranchId)
+        if (id != request.BranchId)
         {
             return BadRequest(new { message = "ID mismatch" });
         }
 
-        var existingBranch = await _context.Branches.FindAsync(id);
-        if (existingBranch == null)
+        var currentUserId = User.GetCurrentUserId();
+        if (!currentUserId.HasValue)
+        {
+            return Unauthorized(new { message = "Invalid token." });
+        }
+
+        var result = await _workflowService.SubmitBranchUpdateAsync(currentUserId.Value, request);
+        return StatusCode(result.StatusCode, new { message = result.Message, data = result.Data });
+    }
+
+    // GET: api/branches/{id}/branch-code
+    [HttpGet("{id}/branch-code")]
+    public async Task<ActionResult<string>> GetBranchCode(int id)
+    {
+        var branch = await _context.Branches.FindAsync(id);
+        if (branch == null)
         {
             return NotFound(new { message = "Branch not found" });
         }
-
-        existingBranch.OracleCode = branch.OracleCode;
-        existingBranch.BranchName = branch.BranchName;
-        existingBranch.Lessee = branch.Lessee;
-        existingBranch.Status = branch.Status;
-        existingBranch.UpdatedAt = DateTime.UtcNow;
-
-        _context.Branches.Update(existingBranch);
-        await _context.SaveChangesAsync();
-
-        return Ok(new { message = "Branch updated successfully", data = new BranchDetailDto
-        {
-            BranchId = existingBranch.BranchId,
-            OracleCode = existingBranch.OracleCode,
-            BranchName = existingBranch.BranchName,
-            Lessee = existingBranch.Lessee,
-            Status = existingBranch.Status,
-            CreatedAt = existingBranch.CreatedAt,
-            UpdatedAt = existingBranch.UpdatedAt
-        } });
+        return Ok(new { branchId = branch.BranchId, branchCode = branch.BranchCode });
     }
 
     // DELETE: api/branches/{id}
     [HttpDelete("{id}")]
+    [Authorize(Roles = "admin")]
     public async Task<IActionResult> DeleteBranch(int id)
     {
         var branch = await _context.Branches.FindAsync(id);

@@ -3,7 +3,8 @@ import { type User } from "@/types/user"
 export type RolePermissionRow = {
   permission: string
   admin: boolean
-  user: boolean
+  data_entry: boolean
+  auditor: boolean
 }
 
 export const userData: User[] = [
@@ -17,19 +18,19 @@ export const userData: User[] = [
     userId: 2,
     fullName: "Michael Perera",
     email: "michael.perera@ifrsbank.com",
-    role: "user",
+    role: "data_entry",
   },
   {
     userId: 3,
     fullName: "Sasha Lim",
     email: "sasha.lim@ifrsbank.com",
-    role: "user",
+    role: "auditor",
   },
   {
     userId: 4,
     fullName: "Nirmal Fernando",
     email: "nirmal.fernando@ifrsbank.com",
-    role: "user",
+    role: "admin",
   },
 ]
 
@@ -37,26 +38,31 @@ export const rolePermissionMatrix: RolePermissionRow[] = [
   {
     permission: "View leases",
     admin: true,
-    user: true,
+    data_entry: true,
+    auditor: true,
   },
   {
     permission: "Add/edit leases",
     admin: true,
-    user: true,
+    data_entry: true,
+    auditor: false,
   },
   {
     permission: "Delete records",
     admin: true,
-    user: false,
+    data_entry: false,
+    auditor: false,
   },
   {
     permission: "IFRS reports",
     admin: true,
-    user: true,
+    data_entry: true,
+    auditor: true,
   },
   {
     permission: "User management",
     admin: true,
-    user: false,
+    data_entry: false,
+    auditor: false,
   },
 ]

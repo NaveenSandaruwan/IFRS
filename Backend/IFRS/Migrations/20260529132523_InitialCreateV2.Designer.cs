@@ -13,8 +13,13 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace IFRS.Migrations
 {
     [DbContext(typeof(IFRSDbContext))]
-    [Migration("20260522114126_AddUtilityBillWhtVatToLease")]
-    partial class AddUtilityBillWhtVatToLease
+<<<<<<<< HEAD:Backend/IFRS/Migrations/20260525063516_AddNotificationTable.Designer.cs
+    [Migration("20260525063516_AddNotificationTable")]
+    partial class AddNotificationTable
+========
+    [Migration("20260529132523_InitialCreateV2")]
+    partial class InitialCreateV2
+>>>>>>>> d5cd1dae32c8c3e1aa75994138d16bde2f36d131:Backend/IFRS/Migrations/20260529132523_InitialCreateV2.Designer.cs
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -24,7 +29,7 @@ namespace IFRS.Migrations
                 .HasAnnotation("ProductVersion", "8.0.4")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "public", "user_role", new[] { "admin", "user" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "public", "user_role", new[] { "admin", "data_entry", "auditor" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("IFRS.models.Branch", b =>
@@ -35,6 +40,11 @@ namespace IFRS.Migrations
                         .HasColumnName("pk_branch_id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("BranchId"));
+
+                    b.Property<string>("BranchCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("branch_code");
 
                     b.Property<string>("BranchName")
                         .HasMaxLength(255)
@@ -101,6 +111,10 @@ namespace IFRS.Migrations
                     b.Property<string>("Extensions")
                         .HasColumnType("text")
                         .HasColumnName("extensions");
+
+                    b.Property<bool>("IsPaymentAtBeginning")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_paid_at_beginning");
 
                     b.Property<string>("LeaseNo")
                         .HasMaxLength(100)
@@ -198,13 +212,12 @@ namespace IFRS.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("fk_lease_id");
 
+                    b.Property<int?>("LeaseId1")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("LeaseYear")
                         .HasColumnType("integer")
                         .HasColumnName("lease_year");
-
-                    b.Property<decimal?>("PaidAmount")
-                        .HasColumnType("numeric")
-                        .HasColumnName("paid_amount");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone")
@@ -213,6 +226,8 @@ namespace IFRS.Migrations
                     b.HasKey("PaymentScheduleId");
 
                     b.HasIndex("LeaseId");
+
+                    b.HasIndex("LeaseId1");
 
                     b.ToTable("lease_payment_schedule");
                 });
@@ -234,6 +249,11 @@ namespace IFRS.Migrations
                     b.Property<string>("Address")
                         .HasColumnType("text")
                         .HasColumnName("address");
+
+                    b.Property<string>("BankCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bank_code");
 
                     b.Property<string>("BankName")
                         .HasMaxLength(255)
@@ -261,6 +281,63 @@ namespace IFRS.Migrations
                     b.HasKey("LessorId");
 
                     b.ToTable("lessor");
+                });
+
+            modelBuilder.Entity("IFRS.models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_read");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("message");
+
+                    b.Property<string>("ReferenceId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("ReferenceType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference_type");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("type");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsRead");
+
+                    b.HasIndex("UserId", "Type", "ReferenceType", "ReferenceId");
+
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("IFRS.models.RefreshToken", b =>
@@ -363,6 +440,23 @@ namespace IFRS.Migrations
                         .WithMany("PaymentSchedules")
                         .HasForeignKey("LeaseId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("IFRS.models.Lease", "Lease")
+                        .WithMany()
+                        .HasForeignKey("LeaseId1");
+
+                    b.Navigation("Lease");
+                });
+
+            modelBuilder.Entity("IFRS.models.Notification", b =>
+                {
+                    b.HasOne("IFRS.models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("IFRS.models.RefreshToken", b =>

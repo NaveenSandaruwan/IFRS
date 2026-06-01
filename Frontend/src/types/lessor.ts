@@ -17,6 +17,7 @@ export type Lessor = {
     address: string | null
     bankName: string | null
     accountNumber: string | null
+    bankCode: string | null
     createdAt: string
     updatedAt: string
     leases?: LessorLease[]
@@ -28,6 +29,7 @@ export type CreateLessorInput = {
     address: string
     bankName: string
     accountNumber: string
+    bankCode: string
 }
 
 export type UpdateLessorInput = CreateLessorInput & {

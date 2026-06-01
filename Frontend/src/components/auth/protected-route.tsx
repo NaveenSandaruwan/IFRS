@@ -3,14 +3,16 @@ import { Loader2 } from "lucide-react"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 
 import { useAuth } from "@/hooks/useAuth"
+import type { UserRole } from "@/types/user"
 
 type ProtectedRouteProps = {
     children?: ReactNode
     redirectTo?: string
+    allowedRoles?: UserRole[]
 }
 
-export function ProtectedRoute({ children, redirectTo = "/login" }: ProtectedRouteProps) {
-    const { isAuthenticated, loading } = useAuth()
+export function ProtectedRoute({ children, redirectTo = "/login", allowedRoles }: ProtectedRouteProps) {
+    const { isAuthenticated, loading, user } = useAuth()
     const location = useLocation()
 
     if (loading) {
@@ -26,6 +28,14 @@ export function ProtectedRoute({ children, redirectTo = "/login" }: ProtectedRou
 
     if (!isAuthenticated) {
         return <Navigate to={redirectTo} replace state={{ from: location }} />
+    }
+
+    if (allowedRoles && allowedRoles.length > 0) {
+        const role = user?.role as UserRole | undefined
+        const allowed = role ? allowedRoles.includes(role) : false
+        if (!allowed) {
+            return <Navigate to="/dashboard" replace />
+        }
     }
 
     if (children) {

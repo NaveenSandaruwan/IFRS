@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/useToast"
 const emptyForm : CreateUserInput = {
     fullName: "",
     email: "",
-    role: "user" as UserRole,
+    role: "data_entry" as UserRole,
     password: "",
 }
 

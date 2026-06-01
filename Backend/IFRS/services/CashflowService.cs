@@ -21,7 +21,11 @@ public class CashflowService
     public CashflowResponseDto CalculateCashflowSchedule(Lease lease, List<LeasePaymentSchedule> schedules)
     {
         var interestRate = lease.AnnualRate!.Value / 100m;
-        var months = GenerateLeaseMonths(lease.StartDate!.Value, lease.EndDate!.Value);
+        var totalMonths = lease.NumberOfYears.HasValue && lease.NumberOfYears.Value > 0
+            ? lease.NumberOfYears.Value * 12
+            : CalculateElapsedMonths(lease.StartDate!.Value, lease.EndDate!.Value) + 1;
+
+        var months = GenerateLeaseMonths(lease.StartDate!.Value, totalMonths);
 
         var cashflows = new List<CashflowRowDto>();
 
@@ -31,7 +35,7 @@ public class CashflowService
             var grossRent = GetGrossRentForLeaseYear(schedules, leaseYear);
             var rentAdvanceDeduction = CalculateRentAdvanceDeduction(lease.RentAdvance, lease.RentAdvancePeriod, monthNumber);
             var netCashFlow = Math.Round(grossRent - rentAdvanceDeduction, 2);
-            var discountFactor = CalculateDiscountFactor(interestRate, monthNumber);
+            var discountFactor = CalculateDiscountFactor(interestRate, monthNumber, lease.IsPaymentAtBeginning);
             var presentValue = CalculatePresentValue(netCashFlow, discountFactor);
 
             var dueDate = new DateOnly(monthDate.Year, monthDate.Month, DateTime.DaysInMonth(monthDate.Year, monthDate.Month));
@@ -60,7 +64,8 @@ public class CashflowService
                 StartDate = lease.StartDate,
                 EndDate = lease.EndDate,
                 RentAdvance = lease.RentAdvance,
-                RentAdvancePeriod = lease.RentAdvancePeriod
+                RentAdvancePeriod = lease.RentAdvancePeriod,
+                IsPaymentAtBeginning = lease.IsPaymentAtBeginning
             },
             Assumptions = new CashflowAssumptionsDto
             {
@@ -77,18 +82,15 @@ public class CashflowService
         };
     }
 
-    private static List<(int monthNumber, DateOnly date)> GenerateLeaseMonths(DateOnly startDate, DateOnly endDate)
+    private static List<(int monthNumber, DateOnly date)> GenerateLeaseMonths(DateOnly startDate, int totalMonths)
     {
-        var months = new List<(int, DateOnly)>();
+        var months = new List<(int, DateOnly)>(Math.Max(totalMonths, 0));
         var current = new DateOnly(startDate.Year, startDate.Month, 1);
-        var end = new DateOnly(endDate.Year, endDate.Month, 1);
-        var monthNumber = 1;
 
-        while (current <= end)
+        for (var monthNumber = 1; monthNumber <= totalMonths; monthNumber++)
         {
             months.Add((monthNumber, current));
             current = current.AddMonths(1);
-            monthNumber++;
         }
 
         return months;
@@ -122,8 +124,12 @@ public class CashflowService
         return 0m;
     }
 
-    private static decimal CalculateDiscountFactor(decimal interestRate, int monthNumber) =>
-        Math.Round((decimal)(1 / Math.Pow(1 + (double)interestRate, monthNumber)), 6);
+    private static decimal CalculateDiscountFactor(decimal interestRate, int monthNumber, bool isPaymentAtBeginning)
+    {
+        var monthlyRate = interestRate / 12m;
+        var discountPeriod = isPaymentAtBeginning ? monthNumber - 1 : monthNumber;
+        return Math.Round((decimal)(1 / Math.Pow(1 + (double)monthlyRate, discountPeriod)), 6);
+    }
 
     private static decimal CalculatePresentValue(decimal netCashFlow, decimal discountFactor) =>
         Math.Round(netCashFlow * discountFactor, 2);

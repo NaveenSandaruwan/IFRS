@@ -56,6 +56,7 @@ builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationRepository
 builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationService, IFRS.Notifications.Services.NotificationService>();
 builder.Services.AddHangfire(configuration => configuration.UsePostgreSqlStorage(connectionString));
 builder.Services.AddHangfireServer();
+builder.Services.AddScoped<EntityChangeRequestService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -110,6 +111,27 @@ builder.Services.AddCors(options =>
 builder.Services.AddAntiforgery();
 
 var app = builder.Build();
+
+var applyMigrationsOnStartup = app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+if (applyMigrationsOnStartup && !app.Environment.IsEnvironment("IntegrationTesting"))
+{
+    using var scope = app.Services.CreateScope();
+    var logger = scope.ServiceProvider
+        .GetRequiredService<ILoggerFactory>()
+        .CreateLogger("DatabaseStartup");
+
+    try
+    {
+        var dbContext = scope.ServiceProvider.GetRequiredService<IFRSDbContext>();
+        dbContext.Database.Migrate();
+        logger.LogInformation("Applied pending EF Core migrations on startup.");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Failed to apply EF Core migrations on startup.");
+        throw;
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {
