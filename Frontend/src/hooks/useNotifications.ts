@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import * as signalR from "@microsoft/signalr"
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import type { ReactNode } from "react"
 
 import {
   getNotifications,
@@ -8,7 +10,99 @@ import {
 } from "@/api/notifications.api"
 import type { NotificationItem } from "@/types/notification"
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5127/api"
+const notificationsHubUrl = `${apiBaseUrl.replace(/\/api\/?$/, "")}/hubs/notifications`
+
 export type NotificationFilter = "all" | "unread" | "expiry"
+
+type NotificationSnapshot = {
+  allNotifications: NotificationItem[]
+  unreadCount: number
+  loading: boolean
+  mutating: boolean
+  error: string | null
+}
+
+type NotificationPayload = NotificationItem | { notification?: NotificationItem }
+
+type NotificationsContextValue = NotificationSnapshot & {
+  counts: { all: number; unread: number; expiry: number }
+  refresh: () => Promise<void>
+  markAsRead: (id: number) => Promise<NotificationItem>
+  markAllRead: () => Promise<unknown>
+  categorize: (type: string) => Exclude<NotificationFilter, "all" | "unread"> | "other"
+}
+
+const NotificationsContext = createContext<NotificationsContextValue | undefined>(undefined)
+
+const initialSnapshot: NotificationSnapshot = {
+  allNotifications: [],
+  unreadCount: 0,
+  loading: false,
+  mutating: false,
+  error: null,
+}
+
+let snapshot = initialSnapshot
+const subscribers = new Set<() => void>()
+let connection: signalR.HubConnection | null = null
+let connectionStartPromise: Promise<void> | null = null
+let hydrationPromise: Promise<void> | null = null
+
+function notifySubscribers() {
+  for (const subscriber of subscribers) {
+    subscriber()
+  }
+}
+
+function publishSnapshot(updater: (current: NotificationSnapshot) => NotificationSnapshot) {
+  snapshot = updater(snapshot)
+  notifySubscribers()
+}
+
+function isNotificationItem(value: unknown): value is NotificationItem {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof (value as NotificationItem).id === "number"
+  )
+}
+
+function extractNotification(payload: NotificationPayload): NotificationItem | null {
+  if (isNotificationItem(payload)) {
+    return payload
+  }
+
+  if (payload.notification && isNotificationItem(payload.notification)) {
+    return payload.notification
+  }
+
+  return null
+}
+
+function sortNotifications(items: NotificationItem[]) {
+  return [...items].sort(
+    (a, b) =>
+      parseNotificationTimestamp(b.createdAt).getTime() -
+      parseNotificationTimestamp(a.createdAt).getTime(),
+  )
+}
+
+function mergeNotification(current: NotificationSnapshot, nextNotification: NotificationItem) {
+  const nextItems = current.allNotifications.filter((item) => item.id !== nextNotification.id)
+  const unreadCount = nextNotification.isRead
+    ? current.unreadCount
+    : current.allNotifications.some((item) => item.id === nextNotification.id && !item.isRead)
+      ? current.unreadCount
+      : current.unreadCount + 1
+
+  return {
+    ...current,
+    allNotifications: sortNotifications([nextNotification, ...nextItems]).slice(0, 200),
+    unreadCount,
+  }
+}
 
 export function parseNotificationTimestamp(value: string) {
   const hasTimezoneDesignator = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(value)
@@ -25,16 +119,71 @@ function categorize(type: string): Exclude<NotificationFilter, "all" | "unread">
   return "other"
 }
 
-export function useNotifications() {
-  const [allNotifications, setAllNotifications] = useState<NotificationItem[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [mutating, setMutating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+async function ensureConnection() {
+  if (connectionStartPromise) {
+    return connectionStartPromise
+  }
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  if (!connection) {
+    connection = new signalR.HubConnectionBuilder()
+      .withUrl(notificationsHubUrl, {
+        accessTokenFactory: () => localStorage.getItem("accessToken") ?? "",
+      })
+      .withAutomaticReconnect()
+      .configureLogging(signalR.LogLevel.Information)
+      .build()
+
+    connection.on("ReceiveNotification", (payload: NotificationPayload) => {
+      const notification = extractNotification(payload)
+      if (!notification) {
+        return
+      }
+
+      publishSnapshot((current) => mergeNotification(current, notification))
+    })
+
+    connection.on("NotificationRead", (payload: NotificationPayload) => {
+      const notification = extractNotification(payload)
+      if (!notification) {
+        return
+      }
+
+      publishSnapshot((current) => ({
+        ...current,
+        allNotifications: current.allNotifications.map((item) =>
+          item.id === notification.id ? { ...item, isRead: true } : item,
+        ),
+        unreadCount: Math.max(current.unreadCount - 1, 0),
+      }))
+    })
+  }
+
+  if (connection.state === signalR.HubConnectionState.Connected) {
+    return Promise.resolve()
+  }
+
+  connectionStartPromise = connection.start()
+    .catch((error) => {
+      publishSnapshot((current) => ({
+        ...current,
+        error: error instanceof Error ? error.message : "Failed to connect to notifications.",
+      }))
+      throw error
+    })
+    .finally(() => {
+      connectionStartPromise = null
+    })
+
+  return connectionStartPromise
+}
+
+async function ensureHydrated() {
+  if (hydrationPromise) {
+    return hydrationPromise
+  }
+
+  hydrationPromise = (async () => {
+    publishSnapshot((current) => ({ ...current, loading: true, error: null }))
 
     try {
       const [all, unread] = await Promise.all([
@@ -42,109 +191,120 @@ export function useNotifications() {
         getUnreadNotifications({ pageNumber: 1, pageSize: 100 }),
       ])
 
-      const sorted = [...all.items].sort(
-        (a, b) =>
-          parseNotificationTimestamp(b.createdAt).getTime() -
-          parseNotificationTimestamp(a.createdAt).getTime(),
-      )
-
-      setAllNotifications(sorted)
-      setUnreadCount(unread.totalCount)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load notifications")
+      publishSnapshot((current) => ({
+        ...current,
+        allNotifications: sortNotifications(all.items),
+        unreadCount: unread.totalCount,
+      }))
+    } catch (error) {
+      publishSnapshot((current) => ({
+        ...current,
+        error: error instanceof Error ? error.message : "Failed to load notifications",
+      }))
     } finally {
-      setLoading(false)
+      publishSnapshot((current) => ({ ...current, loading: false }))
+      hydrationPromise = null
+    }
+  })()
+
+  return hydrationPromise
+}
+
+export function NotificationsProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<NotificationSnapshot>(snapshot)
+
+  useEffect(() => {
+    const subscriber = () => {
+      setState(snapshot)
+    }
+
+    subscribers.add(subscriber)
+    setState(snapshot)
+
+    void ensureConnection()
+    void ensureHydrated()
+
+    return () => {
+      subscribers.delete(subscriber)
     }
   }, [])
 
+  const refresh = useCallback(async () => {
+    await ensureHydrated()
+  }, [])
+
   const markAsRead = useCallback(async (id: number) => {
-    setMutating(true)
+    publishSnapshot((current) => ({ ...current, mutating: true }))
 
     try {
       const updated = await markNotificationAsRead(id)
 
-      setAllNotifications((current) =>
-        current.map((item) => (item.id === id ? updated : item)),
-      )
+      publishSnapshot((current) => ({
+        ...current,
+        allNotifications: current.allNotifications.map((item) =>
+          item.id === id ? updated : item,
+        ),
+        unreadCount: Math.max(current.unreadCount - 1, 0),
+      }))
 
-      setUnreadCount((count) => Math.max(count - 1, 0))
       return updated
     } finally {
-      setMutating(false)
+      publishSnapshot((current) => ({ ...current, mutating: false }))
     }
   }, [])
 
   const markAllRead = useCallback(async () => {
-    setMutating(true)
+    publishSnapshot((current) => ({ ...current, mutating: true }))
 
     try {
       const result = await markAllNotificationsAsRead()
-      setAllNotifications((current) => current.map((item) => ({ ...item, isRead: true })))
-      setUnreadCount(0)
+      publishSnapshot((current) => ({
+        ...current,
+        allNotifications: current.allNotifications.map((item) => ({ ...item, isRead: true })),
+        unreadCount: 0,
+      }))
       return result
     } finally {
-      setMutating(false)
+      publishSnapshot((current) => ({ ...current, mutating: false }))
     }
   }, [])
 
   const counts = useMemo(() => {
     let expiry = 0
 
-    for (const item of allNotifications) {
-      const group = categorize(item.type)
-      if (group === "expiry") expiry += 1
+    for (const item of state.allNotifications) {
+      if (categorize(item.type) === "expiry") {
+        expiry += 1
+      }
     }
 
     return {
-      all: allNotifications.length,
-      unread: unreadCount,
+      all: state.allNotifications.length,
+      unread: state.unreadCount,
       expiry,
     }
-  }, [allNotifications, unreadCount])
+  }, [state.allNotifications, state.unreadCount])
 
-  useEffect(() => {
-    refresh()
-  }, [refresh])
+  const value = useMemo<NotificationsContextValue>(
+    () => ({
+      ...state,
+      counts,
+      refresh,
+      markAsRead,
+      markAllRead,
+      categorize,
+    }),
+    [counts, markAllRead, markAsRead, refresh, state],
+  )
 
-  // lightweight polling to pick up newly created notifications
-  useEffect(() => {
-    let mounted = true
-    const id = setInterval(async () => {
-      try {
-        const unread = await getUnreadNotifications({ pageNumber: 1, pageSize: 50 })
-        if (!mounted) return
-        setUnreadCount(unread.totalCount)
+  return createElement(NotificationsContext.Provider, { value }, children)
+}
 
-        // merge any new unread notifications into the list
-        const newItems = unread.items.filter((u) => !allNotifications.some((a) => a.id === u.id))
-        if (newItems.length > 0) {
-          setAllNotifications((current) => {
-            const merged = [...newItems, ...current]
-            // keep list size reasonable
-            return merged.slice(0, 200)
-          })
-        }
-      } catch {
-        // ignore polling errors
-      }
-    }, 5000)
-
-    return () => {
-      mounted = false
-      clearInterval(id)
-    }
-  }, [allNotifications])
-
-  return {
-    allNotifications,
-    unreadCount,
-    counts,
-    loading,
-    mutating,
-    error,
-    refresh,
-    markAsRead,
-    markAllRead,
-    categorize,
+export function useNotifications() {
+  const context = useContext(NotificationsContext)
+  if (!context) {
+    throw new Error("useNotifications must be used within NotificationsProvider")
   }
+
+  return context
 }

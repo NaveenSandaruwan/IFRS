@@ -4,6 +4,7 @@ using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
 using IFRS.Notifications.DTOs;
+using IFRS.Notifications.Helpers;
 using IFRS.Notifications.Interfaces;
 using IFRS.services;
 
@@ -75,6 +76,27 @@ public class LeasesController : ControllerBase
             ReferenceId = lease.LeaseId.ToString(),
             ReferenceType = nameof(Lease)
         }, cancellationToken);
+    }
+
+    private async Task NotifyLeaseCreatedAsync(Lease lease, CancellationToken cancellationToken = default)
+    {
+        var request = new CreateNotificationDto
+        {
+            Title = "New lease created",
+            Message = $"Lease {lease.LeaseNo ?? lease.LeaseId.ToString()} was created.",
+            Type = NotificationType.UserActivityAlert,
+            ReferenceId = lease.LeaseId.ToString(),
+            ReferenceType = nameof(Lease)
+        };
+
+        var currentUserId = User.GetUserId();
+        if (currentUserId.HasValue)
+        {
+            await _notificationService.CreateForUserAndAdminsAsync(currentUserId.Value, request, cancellationToken);
+            return;
+        }
+
+        await NotifyAdminsAsync(request, cancellationToken);
     }
 
     private async Task NotifyLeaseTerminatedAsync(Lease lease, CancellationToken cancellationToken = default)
@@ -537,6 +559,7 @@ public class LeasesController : ControllerBase
             .Include(l => l.PaymentSchedules)
             .FirstOrDefaultAsync(l => l.LeaseId == lease.LeaseId);
 
+        await NotifyLeaseCreatedAsync(createdLease!, HttpContext.RequestAborted);
         await NotifyRenewalOnCreateAsync(createdLease!, HttpContext.RequestAborted);
 
         return CreatedAtAction(nameof(GetLease), new { id = lease.LeaseId }, MapToDto(createdLease!));
