@@ -284,9 +284,6 @@ namespace IFRS.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("fk_lease_id");
 
-                    b.Property<int?>("LeaseId1")
-                        .HasColumnType("integer");
-
                     b.Property<int?>("LeaseYear")
                         .HasColumnType("integer")
                         .HasColumnName("lease_year");
@@ -298,8 +295,6 @@ namespace IFRS.Migrations
                     b.HasKey("PaymentScheduleId");
 
                     b.HasIndex("LeaseId");
-
-                    b.HasIndex("LeaseId1");
 
                     b.ToTable("lease_payment_schedule");
                 });
@@ -522,14 +517,10 @@ namespace IFRS.Migrations
 
             modelBuilder.Entity("IFRS.models.LeasePaymentSchedule", b =>
                 {
-                    b.HasOne("IFRS.models.Lease", null)
+                    b.HasOne("IFRS.models.Lease", "Lease")
                         .WithMany("PaymentSchedules")
                         .HasForeignKey("LeaseId")
                         .OnDelete(DeleteBehavior.Cascade);
-
-                    b.HasOne("IFRS.models.Lease", "Lease")
-                        .WithMany()
-                        .HasForeignKey("LeaseId1");
 
                     b.Navigation("Lease");
                 });

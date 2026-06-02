@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Text.Json;
 using IFRS.models;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
@@ -8,7 +9,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace IFRS.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreateV2 : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -121,6 +122,69 @@ namespace IFRS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "entity_change_request",
+                columns: table => new
+                {
+                    pk_entity_change_request_id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    entity_id = table.Column<int>(type: "integer", nullable: false),
+                    entity_type = table.Column<string>(type: "text", nullable: false),
+                    operation = table.Column<string>(type: "text", nullable: false),
+                    old_value_snapshot = table.Column<JsonElement>(type: "jsonb", nullable: true),
+                    new_value_snapshot = table.Column<JsonElement>(type: "jsonb", nullable: false),
+                    status = table.Column<string>(type: "text", nullable: false),
+                    requested_by = table.Column<int>(type: "integer", nullable: false),
+                    requested_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    request_comments = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    reviewed_by = table.Column<int>(type: "integer", nullable: true),
+                    reviewed_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    review_comments = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    entity_updated_at_snapshot = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_entity_change_request", x => x.pk_entity_change_request_id);
+                    table.ForeignKey(
+                        name: "FK_entity_change_request_user_requested_by",
+                        column: x => x.requested_by,
+                        principalTable: "user",
+                        principalColumn: "pk_user_id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_entity_change_request_user_reviewed_by",
+                        column: x => x.reviewed_by,
+                        principalTable: "user",
+                        principalColumn: "pk_user_id",
+                        onDelete: ReferentialAction.SetNull);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "notifications",
+                columns: table => new
+                {
+                    id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    user_id = table.Column<int>(type: "integer", nullable: false),
+                    title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    message = table.Column<string>(type: "text", nullable: false),
+                    type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    is_read = table.Column<bool>(type: "boolean", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    reference_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    reference_type = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_notifications", x => x.id);
+                    table.ForeignKey(
+                        name: "FK_notifications_user_user_id",
+                        column: x => x.user_id,
+                        principalTable: "user",
+                        principalColumn: "pk_user_id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "refresh_tokens",
                 columns: table => new
                 {
@@ -166,6 +230,26 @@ namespace IFRS.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_entity_change_request_requested_at",
+                table: "entity_change_request",
+                column: "requested_at");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_entity_change_request_requested_by",
+                table: "entity_change_request",
+                column: "requested_by");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_entity_change_request_reviewed_by",
+                table: "entity_change_request",
+                column: "reviewed_by");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_entity_change_request_status_entity_type_entity_id",
+                table: "entity_change_request",
+                columns: new[] { "status", "entity_type", "entity_id" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_lease_fk_branch_id",
                 table: "lease",
                 column: "fk_branch_id");
@@ -179,6 +263,16 @@ namespace IFRS.Migrations
                 name: "IX_lease_payment_schedule_fk_lease_id",
                 table: "lease_payment_schedule",
                 column: "fk_lease_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_notifications_user_id_is_read",
+                table: "notifications",
+                columns: new[] { "user_id", "is_read" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_notifications_user_id_type_reference_type_reference_id",
+                table: "notifications",
+                columns: new[] { "user_id", "type", "reference_type", "reference_id" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_refresh_tokens_fk_user_id",
@@ -196,7 +290,13 @@ namespace IFRS.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "entity_change_request");
+
+            migrationBuilder.DropTable(
                 name: "lease_payment_schedule");
+
+            migrationBuilder.DropTable(
+                name: "notifications");
 
             migrationBuilder.DropTable(
                 name: "refresh_tokens");
