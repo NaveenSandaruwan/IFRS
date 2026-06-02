@@ -5,8 +5,6 @@ using Hangfire.PostgreSql;
 using IFRS.Notifications.BackgroundJobs;
 using IFRS.Notifications.Helpers;
 using IFRS.Notifications.Hubs;
-using IFRS.Notifications.Interfaces;
-using IFRS.Notifications.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;

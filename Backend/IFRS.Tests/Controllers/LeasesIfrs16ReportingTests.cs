@@ -5,8 +5,7 @@ using IFRS.services;
 using IFRS.Tests.TestHelpers;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
-using Moq;
-using IFRS.Notifications.Interfaces;
+
 
 namespace IFRS.Tests.Controllers;
 
@@ -15,9 +14,8 @@ public class LeasesIfrs16ReportingTests
     [Fact]
     public async Task Ifrs16Report_MapsLeaseYearColumnsCorrectly()
     {
-        var notificationServiceMock = new Mock<INotificationService>();
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var controller = new LeasesController(db, new CashflowService(), new EntityChangeRequestService(db,notificationServiceMock.Object),notificationServiceMock.Object);
+        var controller = new LeasesController(db, new CashflowService(), new EntityChangeRequestService(db));
 
         var lease = await SeedLeaseWithSchedules(db, leaseStatus: "Active");
 
@@ -44,9 +42,8 @@ public class LeasesIfrs16ReportingTests
     [Fact]
     public async Task Ifrs16Report_AppliesLeaseStatusFilter()
     {
-        var notificationServiceMock = new Mock<INotificationService>();
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var controller = new LeasesController(db, new CashflowService(), new EntityChangeRequestService(db,notificationServiceMock.Object),notificationServiceMock.Object);
+        var controller = new LeasesController(db, new CashflowService(), new EntityChangeRequestService(db));
 
         await SeedLeaseWithSchedules(db, leaseStatus: "Active", leaseNo: "L-A");
         await SeedLeaseWithSchedules(db, leaseStatus: "Terminate", leaseNo: "L-T");

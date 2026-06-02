@@ -134,8 +134,7 @@ public class AuthServiceTests
 
     private static AuthService CreateService(IFRSDbContext db)
     {
-        var notificationServiceMock = new Mock<INotificationService>();
         var jwtService = new JwtService(ConfigurationFactory.CreateJwtConfiguration());
-        return new AuthService(db, jwtService, notificationServiceMock.Object);
+        return new AuthService(db, jwtService);
     }
 }

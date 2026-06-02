@@ -1,7 +1,5 @@
 using IFRS.Data;
 using IFRS.models;
-using IFRS.Notifications.DTOs;
-using IFRS.Notifications.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 
@@ -11,13 +9,11 @@ public class AuthService
 {
     private readonly IFRSDbContext _db;
     private readonly JwtService _jwtService;
-    private readonly INotificationService _notificationService;
 
-    public AuthService(IFRSDbContext db, JwtService jwtService, INotificationService notificationService)
+    public AuthService(IFRSDbContext db, JwtService jwtService)
     {
         _db = db;
         _jwtService = jwtService;
-        _notificationService = notificationService;
     }
 
     public async Task<bool> IsUserTableEmptyAsync()
@@ -40,7 +36,6 @@ public class AuthService
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
-        await SendUserActivityNotificationAsync(user.UserId, "added", cancellationToken: default);
 
         return await BuildAuthResultAsync(user);
     }
@@ -51,7 +46,6 @@ public class AuthService
         if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             return null;
 
-        await SendUserActivityNotificationAsync(user.UserId, "logged in", cancellationToken: default);
 
         return await BuildAuthResultAsync(user);
     }
@@ -111,7 +105,6 @@ public class AuthService
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
-        await SendUserActivityNotificationAsync(user.UserId, "created", cancellationToken: default);
 
         return (new UserResponse
         {
@@ -203,27 +196,5 @@ public class AuthService
         return (new AuthResponse(accessToken, user.UserId, user.Role.ToString(), user.FullName!), rawRefreshToken);
     }
 
-    private async Task SendUserActivityNotificationAsync(int userId, string action, CancellationToken cancellationToken)
-    {
-        var subject = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
-        if (subject == null)
-            return;
-
-        var isLoginAction = string.Equals(action, "logged in", StringComparison.OrdinalIgnoreCase);
-        var referenceType = isLoginAction ? $"{nameof(User)}Login" : nameof(User);
-        var referenceId = isLoginAction
-            ? $"{subject.UserId}:{DateTime.UtcNow.Ticks}"
-            : subject.UserId.ToString();
-
-        var request = new CreateNotificationDto
-        {
-            Title = $"User {action}",
-            Message = $"User {subject.FullName ?? subject.Email ?? subject.UserId.ToString()} {action}.",
-            Type = NotificationType.UserActivityAlert,
-            ReferenceId = referenceId,
-            ReferenceType = referenceType
-        };
-
-        await _notificationService.CreateForUserAndAdminsAsync(subject.UserId, request, cancellationToken);
-    }
+    
 }

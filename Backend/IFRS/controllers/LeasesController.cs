@@ -4,9 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
-using IFRS.Notifications.DTOs;
-using IFRS.Notifications.Helpers;
-using IFRS.Notifications.Interfaces;
+using IFRS.Notifications.Filters;
 using IFRS.services;
 
 namespace IFRS.controllers;
@@ -19,14 +17,12 @@ public class LeasesController : ControllerBase
     private readonly IFRSDbContext _context;
     private readonly CashflowService _cashflowService;
     private readonly EntityChangeRequestService _workflowService;
-    private readonly INotificationService _notificationService;
 
-    public LeasesController(IFRSDbContext context, CashflowService cashflowService, EntityChangeRequestService workflowService, INotificationService notificationService)
+    public LeasesController(IFRSDbContext context, CashflowService cashflowService, EntityChangeRequestService workflowService)
     {
         _context = context;
         _cashflowService = cashflowService;
         _workflowService = workflowService;
-        _notificationService = notificationService;
     }
 
     private static bool IsActiveStatus(string? status) =>
@@ -51,70 +47,11 @@ public class LeasesController : ControllerBase
             .ToListAsync(cancellationToken);
     }
 
-    private async Task NotifyAdminsAsync(CreateNotificationDto request, CancellationToken cancellationToken = default)
-    {
-        var adminUserIds = await GetAdminUserIdsAsync(cancellationToken);
-        if (adminUserIds.Count == 0)
-            return;
+    
 
-        await _notificationService.CreateNotificationsForUsersAsync(adminUserIds, request, cancellationToken);
-    }
+    
 
-    private async Task NotifyRenewalOnCreateAsync(Lease lease, CancellationToken cancellationToken = default)
-    {
-        if (!IsActiveStatus(lease.LeaseStatus) || !lease.EndDate.HasValue)
-            return;
-
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var daysUntilExpiry = lease.EndDate.Value.DayNumber - today.DayNumber;
-        var renewalWindow = GetRenewalWindowDays(lease);
-
-        if (daysUntilExpiry > renewalWindow)
-            return;
-
-        await NotifyAdminsAsync(new CreateNotificationDto
-        {
-            Title = "Contract renewal reminder",
-            Message = $"New lease {lease.LeaseNo ?? lease.LeaseId.ToString()} needs renewal in {Math.Max(daysUntilExpiry, 0)} day(s).",
-            Type = NotificationType.ContractRenewalReminder,
-            ReferenceId = lease.LeaseId.ToString(),
-            ReferenceType = nameof(Lease)
-        }, cancellationToken);
-    }
-
-    private async Task NotifyLeaseCreatedAsync(Lease lease, CancellationToken cancellationToken = default)
-    {
-        var request = new CreateNotificationDto
-        {
-            Title = "New lease created",
-            Message = $"Lease {lease.LeaseNo ?? lease.LeaseId.ToString()} was created.",
-            Type = NotificationType.UserActivityAlert,
-            ReferenceId = lease.LeaseId.ToString(),
-            ReferenceType = nameof(Lease)
-        };
-
-        var currentUserId = User.GetUserId();
-        if (currentUserId.HasValue)
-        {
-            await _notificationService.CreateForUserAndAdminsAsync(currentUserId.Value, request, cancellationToken);
-            return;
-        }
-
-        await NotifyAdminsAsync(request, cancellationToken);
-    }
-
-    private async Task NotifyLeaseTerminatedAsync(Lease lease, CancellationToken cancellationToken = default)
-    {
-        await NotifyAdminsAsync(new CreateNotificationDto
-        {
-            Title = "Lease terminated",
-            Message = $"Lease {lease.LeaseNo ?? lease.LeaseId.ToString()} was changed from Active to Terminated.",
-            Type = NotificationType.LeaseTerminatedAlert,
-            ReferenceId = lease.LeaseId.ToString(),
-            ReferenceType = nameof(Lease)
-        }, cancellationToken);
-    }
-
+    
     // Helper method to map Lease to LeaseDto
     private LeaseDto MapToDto(Lease lease)
     {
@@ -554,6 +491,8 @@ public class LeasesController : ControllerBase
 
     // POST: api/leases
     [HttpPost]
+    [NotifyOnSuccess("Lease created", "Lease '{entityName}' was created by {userName} ({userRole}).", nameof(Lease), NotificationScenario.DirectCreate)]
+
     public async Task<ActionResult<LeaseDto>> CreateLease(Lease lease)
     {
         if (lease.BranchId != null && !await _context.Branches.AnyAsync(b => b.BranchId == lease.BranchId))
@@ -604,15 +543,15 @@ public class LeasesController : ControllerBase
             .Include(l => l.PaymentSchedules)
             .FirstOrDefaultAsync(l => l.LeaseId == lease.LeaseId);
 
-        await NotifyLeaseCreatedAsync(createdLease!, HttpContext.RequestAborted);
-        await NotifyRenewalOnCreateAsync(createdLease!, HttpContext.RequestAborted);
-
+        
         return CreatedAtAction(nameof(GetLease), new { id = lease.LeaseId }, MapToDto(createdLease!));
     }
 
     // PUT: api/leases/{id}
     [HttpPut("{id}")]
     [Authorize]
+    [NotifyOnSuccess("Lease update submitted", "Lease update request submitted by {userName} ({userRole}).", nameof(EntityChangeRequest), NotificationScenario.SubmitForApproval)]
+
     public async Task<IActionResult> UpdateLease(int id, LeaseUpdateRequestDto request) 
     {
         if (id != request.LeaseId)

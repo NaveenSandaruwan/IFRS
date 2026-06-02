@@ -8,6 +8,7 @@ using IFRS.services;
 using IFRS.Notifications.DTOs;
 using IFRS.Notifications.Interfaces;
 using IFRS.Notifications.Helpers;
+using IFRS.Notifications.Filters;
 
 namespace IFRS.controllers;
 
@@ -18,13 +19,11 @@ public class LessorsController : ControllerBase
 {
     private readonly IFRSDbContext _context;
     private readonly EntityChangeRequestService _workflowService;
-    private readonly INotificationService _notificationService;
 
-    public LessorsController(IFRSDbContext context, EntityChangeRequestService workflowService, INotificationService notificationService)
+    public LessorsController(IFRSDbContext context, EntityChangeRequestService workflowService)
     {
         _context = context;
         _workflowService = workflowService;
-        _notificationService = notificationService;
     }
 
     // GET: api/lessors
@@ -54,6 +53,8 @@ public class LessorsController : ControllerBase
 
     // POST: api/lessors
     [HttpPost]
+    [NotifyOnSuccess("Lessor created", "Lessor '{entityName}' was created by {userName} ({userRole}).", nameof(Lessor), NotificationScenario.DirectCreate)]
+
     public async Task<ActionResult<LessorDetailDto>> CreateLessor(Lessor lessor)
     {
         if (string.IsNullOrWhiteSpace(lessor.FullName))
@@ -67,35 +68,7 @@ public class LessorsController : ControllerBase
         _context.Lessors.Add(lessor);
         await _context.SaveChangesAsync();
 
-        // Notify creator + admins, or only admins if creator is admin
-        var currentUserId = User.GetUserId();
-        var adminIds = await _context.Users.Where(u => u.Role == UserRole.admin).Select(u => u.UserId).ToListAsync();
-
-        var recipients = new List<int>();
-        if (currentUserId.HasValue)
-        {
-            var current = await _context.Users.FindAsync(currentUserId.Value);
-            if (current != null && current.Role == UserRole.admin)
-            {
-                recipients = adminIds; // only admins
-            }
-            else
-            {
-                recipients = adminIds.Contains(currentUserId.Value) ? adminIds : adminIds.Append(currentUserId.Value).ToList();
-            }
-        }
-
-        if (recipients.Count > 0)
-        {
-            await _notificationService.CreateNotificationsForUsersAsync(recipients, new CreateNotificationDto
-            {
-                Title = "New lessor added",
-                Message = $"Lessor '{lessor.FullName}' was added.",
-                Type = IFRS.models.NotificationType.UserActivityAlert,
-                ReferenceId = lessor.LessorId.ToString(),
-                ReferenceType = nameof(Lessor)
-            });
-        }
+    
 
         var createdLessor = await _context.Lessors
             .Include(l => l.Leases)
@@ -107,6 +80,8 @@ public class LessorsController : ControllerBase
     // PUT: api/lessors/{id}
     [HttpPut("{id}")]
     [Authorize]
+    [NotifyOnSuccess("Lessor update submitted", "Lessor update request submitted by {userName} ({userRole}).", nameof(EntityChangeRequest), NotificationScenario.SubmitForApproval)]
+
     public async Task<IActionResult> UpdateLessor(int id, LessorUpdateRequestDto request)
     {
         if (id != request.LessorId)
