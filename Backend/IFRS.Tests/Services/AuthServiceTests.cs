@@ -4,6 +4,8 @@ using IFRS.services;
 using IFRS.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using Moq;
+using IFRS.Notifications.Interfaces;
 
 namespace IFRS.Tests.Services;
 
@@ -132,7 +134,8 @@ public class AuthServiceTests
 
     private static AuthService CreateService(IFRSDbContext db)
     {
+        var notificationServiceMock = new Mock<INotificationService>();
         var jwtService = new JwtService(ConfigurationFactory.CreateJwtConfiguration());
-        return new AuthService(db, jwtService);
+        return new AuthService(db, jwtService, notificationServiceMock.Object);
     }
 }
