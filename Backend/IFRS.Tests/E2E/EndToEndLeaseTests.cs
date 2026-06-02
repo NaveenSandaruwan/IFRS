@@ -23,10 +23,11 @@ public class EndToEndIntegrationTests : IClassFixture<WebApplicationFactory<Prog
 
     [Fact]
     public async Task AdminRegister_Login_CreateBranch_CreateLessor_CreateLease_EndToEnd()
-    {
+    {   
         var databaseName = $"ifrs_integration_db_{Guid.NewGuid():N}";
         var clientFactory = _factory.WithWebHostBuilder(builder =>
-        {
+        {   
+            builder.UseEnvironment("IntegrationTesting");
             builder.ConfigureServices(services =>
             {
                 // Replace the real database with an isolated in-memory database for the test run.
