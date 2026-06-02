@@ -39,7 +39,7 @@ public class AuthService
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
-        await SendUserActivityNotificationAsync(user.UserId, "created", cancellationToken: default);
+        await SendUserActivityNotificationAsync(user.UserId, "added", cancellationToken: default);
 
         return await BuildAuthResultAsync(user);
     }
@@ -208,13 +208,19 @@ public class AuthService
         if (subject == null)
             return;
 
+        var isLoginAction = string.Equals(action, "logged in", StringComparison.OrdinalIgnoreCase);
+        var referenceType = isLoginAction ? $"{nameof(User)}Login" : nameof(User);
+        var referenceId = isLoginAction
+            ? $"{subject.UserId}:{DateTime.UtcNow.Ticks}"
+            : subject.UserId.ToString();
+
         var request = new CreateNotificationDto
         {
             Title = $"User {action}",
             Message = $"User {subject.FullName ?? subject.Email ?? subject.UserId.ToString()} {action}.",
             Type = NotificationType.UserActivityAlert,
-            ReferenceId = subject.UserId.ToString(),
-            ReferenceType = nameof(User)
+            ReferenceId = referenceId,
+            ReferenceType = referenceType
         };
 
         await _notificationService.CreateForUserAndAdminsAsync(subject.UserId, request, cancellationToken);
