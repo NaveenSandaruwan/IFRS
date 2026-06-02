@@ -8,6 +8,8 @@ using System.Security.Claims;
 using IFRS.services;
 using IFRS.Tests.TestHelpers;
 using Xunit;
+using Moq;
+using IFRS.Notifications.Interfaces;
 
 namespace IFRS.Tests.Controllers;
 
@@ -16,9 +18,10 @@ public class LessorsControllerTests
     [Fact]
     public async Task Create_Get_Update_Delete_Lessor_Workflow()
     {
+        var notificationServiceMock = new Mock<INotificationService>();
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var workflowService = new EntityChangeRequestService(db);
-        var controller = new LessorsController(db, workflowService);
+        var workflowService = new EntityChangeRequestService(db,notificationServiceMock.Object);
+        var controller = new LessorsController(db, workflowService,notificationServiceMock.Object);
         SetCurrentUser(controller, 1);
 
         // Create
@@ -66,9 +69,10 @@ public class LessorsControllerTests
     [Fact]
     public async Task GetLessor_NotFound_ReturnsNotFound()
     {
+        var notificationServiceMock = new Mock<INotificationService>();
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var workflowService = new EntityChangeRequestService(db);
-        var controller = new LessorsController(db, workflowService);
+        var workflowService = new EntityChangeRequestService(db,notificationServiceMock.Object);
+        var controller = new LessorsController(db, workflowService, notificationServiceMock.Object);
 
         var result = await controller.GetLessor(999);
         Assert.IsType<NotFoundObjectResult>(result.Result);

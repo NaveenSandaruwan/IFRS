@@ -8,6 +8,8 @@ using System.Security.Claims;
 using IFRS.services;
 using IFRS.Tests.TestHelpers;
 using Xunit;
+using Moq;
+using IFRS.Notifications.Interfaces;
 
 namespace IFRS.Tests.Controllers;
 
@@ -16,9 +18,10 @@ public class BranchesControllerTests
     [Fact]
     public async Task Create_Get_Update_Delete_Branch_Workflow()
     {
+        var notificationServiceMock = new Mock<INotificationService>();
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var workflowService = new EntityChangeRequestService(db);
-        var controller = new BranchesController(db, workflowService);
+        var workflowService = new EntityChangeRequestService(db,notificationServiceMock.Object);
+        var controller = new BranchesController(db, workflowService,notificationServiceMock.Object);
         SetCurrentUser(controller, 1);
 
         // Create
@@ -66,8 +69,8 @@ public class BranchesControllerTests
     public async Task GetBranch_NotFound_ReturnsNotFound()
     {
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
-        var workflowService = new EntityChangeRequestService(db);
-        var controller = new BranchesController(db, workflowService);
+        var workflowService = new EntityChangeRequestService(db,Mock.Of<INotificationService>());
+        var controller = new BranchesController(db, workflowService,Mock.Of<INotificationService>());
 
         var result = await controller.GetBranch(999);
         Assert.IsType<NotFoundObjectResult>(result.Result);
