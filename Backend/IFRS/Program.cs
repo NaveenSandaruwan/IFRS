@@ -54,8 +54,13 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CashflowService>();
 builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationRepository, IFRS.Notifications.Repositories.NotificationRepository>();
 builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationService, IFRS.Notifications.Services.NotificationService>();
-builder.Services.AddHangfire(configuration => configuration.UsePostgreSqlStorage(connectionString));
-builder.Services.AddHangfireServer();
+if (!builder.Environment.IsEnvironment("IntegrationTesting"))
+{
+    builder.Services.AddHangfire(configuration =>
+        configuration.UsePostgreSqlStorage(connectionString));
+
+    builder.Services.AddHangfireServer();
+}
 builder.Services.AddScoped<EntityChangeRequestService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
