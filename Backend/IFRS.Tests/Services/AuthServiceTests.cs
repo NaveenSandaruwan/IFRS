@@ -136,6 +136,6 @@ public class AuthServiceTests
     {
         var notificationServiceMock = new Mock<INotificationService>();
         var jwtService = new JwtService(ConfigurationFactory.CreateJwtConfiguration());
-        return new AuthService(db, jwtService, notificationServiceMock.Object);
+        return new AuthService(db, jwtService, new FakeNotificationService());
     }
 }
