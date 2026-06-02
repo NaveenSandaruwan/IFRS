@@ -10,6 +10,7 @@ type ChangeRequestsTableProps = {
 	loading: boolean
 	error: unknown
 	requests: ChangeRequest[]
+	highlightedRequestId?: number | null
 	onViewClick: (requestId: number) => void
 	onRetry: () => void
 }
@@ -20,7 +21,7 @@ const statusStyles: Record<string, string> = {
 	Rejected: "border-rose-500/30 bg-rose-500/10 text-rose-600",
 }
 
-export function ChangeRequestsTable({ loading, error, requests, onViewClick, onRetry }: ChangeRequestsTableProps) {
+export function ChangeRequestsTable({ loading, error, requests, highlightedRequestId = null, onViewClick, onRetry }: ChangeRequestsTableProps) {
 	const [searchQuery, setSearchQuery] = useState("")
 
 	const filteredRequests = useMemo(() => {
@@ -96,46 +97,59 @@ export function ChangeRequestsTable({ loading, error, requests, onViewClick, onR
 									</td>
 								</tr>
 							) : filteredRequests.length > 0 ? (
-								filteredRequests.map((request) => (
-									<tr
-										key={request.entityChangeRequestId}
-										className="transition-colors hover:bg-muted/50"
-									>
-										<td className="px-4 py-3 font-medium">#{request.entityChangeRequestId}</td>
-										<td className="px-4 py-3">
-											<div className="font-medium">{request.entityType}</div>
-											<div className="text-xs text-muted-foreground">{request.entitySummary?.reference}</div>
-										</td>
-										<td className="px-4 py-3">{request.operation}</td>
-										<td className="px-4 py-3">
-											<span
-												className={cn(
-													"inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-													statusStyles[String(request.status)] ?? "border-muted-foreground/20 bg-muted text-muted-foreground"
-												)}
-											>
-												{request.status}
-											</span>
-										</td>
-										<td className="px-4 py-3">
-                                            <div className="font-medium">{request.requestedByUser?.fullName}</div>
-											<div className="text-xs text-muted-foreground">{request.requestedByUser?.email}</div>
-                                        </td>
-										<td className="px-4 py-3">
-											{new Date(request.requestedAt).toLocaleString()}
-										</td>
-										<td className="px-4 py-3">
-											<Button
-												size="sm"
-												variant="outline"
-												className="cursor-pointer"
-												onClick={() => onViewClick(request.entityChangeRequestId)}
-											>
-												View
-											</Button>
-										</td>
-									</tr>
-								))
+								filteredRequests.map((request) => {
+									const isHighlighted = highlightedRequestId === request.entityChangeRequestId
+
+									return (
+										<tr
+											id={`change-request-${request.entityChangeRequestId}`}
+											key={request.entityChangeRequestId}
+											className={cn(
+												"transition-colors hover:bg-muted/50",
+												isHighlighted && "bg-amber-100/50 ring-1 ring-amber-400/60"
+											)}
+										>
+											<td className="px-4 py-3 font-medium">#{request.entityChangeRequestId}</td>
+											<td className="px-4 py-3">
+												<div className="font-medium">{request.entityType}</div>
+												<div className="text-xs text-muted-foreground">{request.entitySummary?.reference}</div>
+												{isHighlighted ? (
+													<div className="mt-1 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+														From notification
+													</div>
+												) : null}
+											</td>
+											<td className="px-4 py-3">{request.operation}</td>
+											<td className="px-4 py-3">
+												<span
+													className={cn(
+														"inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
+														statusStyles[String(request.status)] ?? "border-muted-foreground/20 bg-muted text-muted-foreground"
+													)}
+												>
+													{request.status}
+												</span>
+											</td>
+											<td className="px-4 py-3">
+												<div className="font-medium">{request.requestedByUser?.fullName}</div>
+												<div className="text-xs text-muted-foreground">{request.requestedByUser?.email}</div>
+											</td>
+											<td className="px-4 py-3">
+												{new Date(request.requestedAt).toLocaleString()}
+											</td>
+											<td className="px-4 py-3">
+												<Button
+													size="sm"
+													variant="outline"
+													className="cursor-pointer"
+													onClick={() => onViewClick(request.entityChangeRequestId)}
+												>
+													View
+												</Button>
+											</td>
+										</tr>
+									)
+								})
 							) : (
 								<tr>
 									<td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">

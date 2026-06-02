@@ -3,6 +3,10 @@ using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
 using Microsoft.EntityFrameworkCore;
+using IFRS.Notifications.DTOs;
+using IFRS.Notifications.Interfaces;
+using IFRS.Notifications.Helpers;
+
 
 namespace IFRS.services;
 
@@ -18,10 +22,81 @@ public class EntityChangeRequestService
     };
 
     private readonly IFRSDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public EntityChangeRequestService(IFRSDbContext context)
+    public EntityChangeRequestService(IFRSDbContext context, INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
+    }
+
+    private async Task NotifyRequesterSubmissionAsync(int requestedBy, string entityLabel, int requestId)
+    {
+        await _notificationService.CreateNotificationAsync(new CreateNotificationDto
+        {
+            UserId = requestedBy,
+            Title = "Request submitted for approval",
+            Message = $"Your {entityLabel} update request was sent to admins for approval.",
+            Type = NotificationType.UserActivityAlert,
+            ReferenceId = requestId.ToString(),
+            ReferenceType = nameof(EntityChangeRequest)
+        });
+    }
+
+    private async Task NotifyAdminsForApprovalAsync(int requestedBy, string entityLabel, int requestId)
+    {
+        var adminIds = await _context.Users
+            .AsNoTracking()
+            .Where(user => user.Role == UserRole.admin)
+            .Select(user => user.UserId)
+            .ToListAsync();
+
+        if (adminIds.Count == 0)
+        {
+            return;
+        }
+
+        var requester = await GetUserSummaryAsync(requestedBy);
+        var requesterDisplay = requester?.FullName
+            ?? requester?.Email
+            ?? $"User #{requestedBy}";
+
+        await _notificationService.CreateNotificationsForUsersAsync(adminIds, new CreateNotificationDto
+        {
+            Title = "Approval required",
+            Message = $"{requesterDisplay} submitted a {entityLabel} update request. Use More action to review and approve.",
+            Type = NotificationType.UserActivityAlert,
+            ReferenceId = requestId.ToString(),
+            ReferenceType = nameof(EntityChangeRequest)
+        });
+    }
+
+    private async Task NotifyRequesterReviewOutcomeAsync(
+        EntityChangeRequest request,
+        ApprovalRequestStatus decision,
+        int reviewedBy)
+    {
+        if (decision is not ApprovalRequestStatus.Approved and not ApprovalRequestStatus.Rejected)
+        {
+            return;
+        }
+
+        var reviewer = await GetUserSummaryAsync(reviewedBy);
+        var reviewerDisplay = reviewer?.FullName
+            ?? reviewer?.Email
+            ?? "An admin";
+        var action = decision == ApprovalRequestStatus.Approved ? "approved" : "rejected";
+        var entityLabel = request.EntityType.ToString().ToLowerInvariant();
+
+        await _notificationService.CreateNotificationAsync(new CreateNotificationDto
+        {
+            UserId = request.RequestedBy,
+            Title = $"Request {action}",
+            Message = $"{reviewerDisplay} {action} your {entityLabel} update request.",
+            Type = NotificationType.UserActivityAlert,
+            ReferenceId = request.EntityChangeRequestId.ToString(),
+            ReferenceType = nameof(EntityChangeRequest)
+        });
     }
 
     public async Task<IReadOnlyList<EntityChangeRequestDto>> GetRequestsAsync(
@@ -116,6 +191,9 @@ public class EntityChangeRequestService
         var entitySummary = BuildBranchSummary(existingBranch);
         var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
 
+        await NotifyRequesterSubmissionAsync(requestedBy, "branch", request.EntityChangeRequestId);
+        await NotifyAdminsForApprovalAsync(requestedBy, "branch", request.EntityChangeRequestId);
+
         return new WorkflowResult(StatusCodes.Status202Accepted, "Branch update submitted for approval.", responseDto);
     }
 
@@ -159,6 +237,8 @@ public class EntityChangeRequestService
         var entitySummary = BuildLessorSummary(existingLessor);
         var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
 
+        await NotifyRequesterSubmissionAsync(requestedBy, "lessor", request.EntityChangeRequestId);
+        await NotifyAdminsForApprovalAsync(requestedBy, "lessor", request.EntityChangeRequestId);
         return new WorkflowResult(StatusCodes.Status202Accepted, "Lessor update submitted for approval.", responseDto);
     }
 
@@ -216,6 +296,8 @@ public class EntityChangeRequestService
         var entitySummary = BuildLeaseSummary(existingLease);
         var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
 
+        await NotifyRequesterSubmissionAsync(requestedBy, "lease", request.EntityChangeRequestId);
+        await NotifyAdminsForApprovalAsync(requestedBy, "lease", request.EntityChangeRequestId);
         return new WorkflowResult(StatusCodes.Status202Accepted, "Lease update submitted for approval.", responseDto);
     }
 
@@ -245,6 +327,7 @@ public class EntityChangeRequestService
             request.ReviewComments = reviewComments;
 
             await _context.SaveChangesAsync();
+            await NotifyRequesterReviewOutcomeAsync(request, ApprovalRequestStatus.Rejected, reviewedBy);
             var requestedBySummary = await GetUserSummaryAsync(request.RequestedBy);
             var reviewedBySummary = await GetUserSummaryAsync(reviewedBy);
             var entitySummary = await GetEntitySummaryAsync(request.EntityType, request.EntityId);
@@ -269,6 +352,7 @@ public class EntityChangeRequestService
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
+        await NotifyRequesterReviewOutcomeAsync(request, ApprovalRequestStatus.Approved, reviewedBy);
 
         var requestedByApproved = await GetUserSummaryAsync(request.RequestedBy);
         var reviewedByApproved = await GetUserSummaryAsync(reviewedBy);

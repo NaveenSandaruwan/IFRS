@@ -4,10 +4,13 @@ import {
   BellDot,
   CalendarClock,
   CheckCheck,
+  ChevronRight,
   RefreshCcw,
 } from "lucide-react"
+import { useNavigate } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/hooks/useAuth"
 import { cn } from "@/lib/utils"
 import {
   parseNotificationTimestamp,
@@ -24,6 +27,8 @@ const tabs: Array<{ value: NotificationFilter; label: string }> = [
 ]
 
 export function NotificationsPage() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
   const [activeFilter, setActiveFilter] = useState<NotificationFilter>("all")
   const {
     allNotifications,
@@ -38,6 +43,7 @@ export function NotificationsPage() {
     categorize,
   } = useNotifications()
   const { addToast } = useToast()
+  const isAdmin = user?.role === "admin"
 
   const filteredNotifications = useMemo(() => {
     return allNotifications.filter((item) => {
@@ -75,6 +81,19 @@ export function NotificationsPage() {
         title: "Action failed",
         description: err instanceof Error ? err.message : "Could not mark notification as read.",
       })
+    }
+  }
+
+  async function handleRowSelect(item: NotificationItem) {
+    await handleMarkAsRead(item)
+  }
+
+  async function handleMoreAction(item: NotificationItem) {
+    await handleMarkAsRead(item)
+
+    const actionPath = getMoreActionPath(item)
+    if (actionPath) {
+      navigate(actionPath)
     }
   }
 
@@ -158,10 +177,17 @@ export function NotificationsPage() {
                   : "bg-emerald-500/20 text-emerald-400"
 
               return (
-                <button
+                <div
                   key={item.id}
-                  type="button"
-                  onClick={() => handleMarkAsRead(item)}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => void handleRowSelect(item)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      void handleRowSelect(item)
+                    }
+                  }}
                   className={cn(
                     "flex w-full items-start gap-4 px-3 py-4 text-left transition-colors hover:bg-muted/40",
                     !item.isRead && "bg-primary/5",
@@ -191,8 +217,26 @@ export function NotificationsPage() {
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>
                     <p className="mt-1 text-sm text-muted-foreground">{toRelativeTime(item.createdAt)}</p>
+
+                    {isAdmin && getMoreActionPath(item) ? (
+                      <div className="mt-3">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="gap-1"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            void handleMoreAction(item)
+                          }}
+                        >
+                          More action
+                          <ChevronRight className="size-4" />
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
-                </button>
+                </div>
               )
             })}
           </div>
@@ -205,6 +249,19 @@ export function NotificationsPage() {
       </div>
     </section>
   )
+}
+
+function getMoreActionPath(item: NotificationItem) {
+  if (item.referenceType !== "EntityChangeRequest" || !item.referenceId) {
+    return null
+  }
+
+  const requestId = Number(item.referenceId)
+  if (!Number.isInteger(requestId) || requestId <= 0) {
+    return null
+  }
+
+  return `/approval-center?requestId=${requestId}`
 }
 
 function toRelativeTime(value: string) {
