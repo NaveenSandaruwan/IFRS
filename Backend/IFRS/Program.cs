@@ -20,9 +20,10 @@ JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
+var isIntegrationTesting = builder.Environment.IsEnvironment("IntegrationTesting");
 
 // Add services to the container
-if (builder.Environment.IsEnvironment("IntegrationTesting"))
+if (isIntegrationTesting)
 {
     builder.Services.AddControllers().AddNewtonsoftJson();
 }
@@ -52,8 +53,11 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CashflowService>();
 builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationRepository, IFRS.Notifications.Repositories.NotificationRepository>();
 builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationService, IFRS.Notifications.Services.NotificationService>();
-builder.Services.AddHangfire(configuration => configuration.UsePostgreSqlStorage(connectionString));
-builder.Services.AddHangfireServer();
+if (!isIntegrationTesting)
+{
+    builder.Services.AddHangfire(configuration => configuration.UsePostgreSqlStorage(connectionString));
+    builder.Services.AddHangfireServer();
+}
 builder.Services.AddScoped<EntityChangeRequestService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -111,7 +115,7 @@ builder.Services.AddAntiforgery();
 var app = builder.Build();
 
 var applyMigrationsOnStartup = app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
-if (applyMigrationsOnStartup && !app.Environment.IsEnvironment("IntegrationTesting"))
+if (applyMigrationsOnStartup && !isIntegrationTesting)
 {
     using var scope = app.Services.CreateScope();
     var logger = scope.ServiceProvider
@@ -137,7 +141,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
-if (!app.Environment.IsEnvironment("IntegrationTesting"))
+if (!isIntegrationTesting)
 {
     app.UseCookiePolicy(new CookiePolicyOptions
     {
@@ -151,8 +155,9 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHub<NotificationHub>("/hubs/notifications");
 
-using (var scope = app.Services.CreateScope())
+if (!isIntegrationTesting)
 {
+    using var scope = app.Services.CreateScope();
     var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
 
     recurringJobManager.AddOrUpdate<LeaseExpiryNotificationJob>(
@@ -161,7 +166,7 @@ using (var scope = app.Services.CreateScope())
         Cron.Daily);
 }
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() && !isIntegrationTesting)
 {
     app.UseHangfireDashboard("/hangfire");
 }
