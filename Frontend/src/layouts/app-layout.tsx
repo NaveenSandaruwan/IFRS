@@ -3,7 +3,8 @@ import { useState } from "react"
 import { useLocation, Outlet, useNavigate } from "react-router-dom"
 
 import { AppSidebar } from "@/components/navigation/app-sidebar"
-import { NotificationsProvider, useNotifications } from "@/hooks/useNotifications"
+import { NotificationsProvider } from "@/contexts/notification/notification-provider"
+import {  useNotifications } from "@/hooks/useNotifications"
 import { useTheme } from "@/contexts/theme/theme-provider"
 import { Button } from "@/components/ui/button"
 

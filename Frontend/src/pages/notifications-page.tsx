@@ -14,9 +14,9 @@ import { useAuth } from "@/hooks/useAuth"
 import { cn } from "@/lib/utils"
 import {
   parseNotificationTimestamp,
-  useNotifications,
   type NotificationFilter,
-} from "@/hooks/useNotifications"
+} from "@/contexts/notification/notification-provider"
+import {useNotifications} from "@/hooks/useNotifications"
 import { useToast } from "@/hooks/useToast"
 import type { NotificationItem } from "@/types/notification"
 
