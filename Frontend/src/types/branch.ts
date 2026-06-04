@@ -22,6 +22,7 @@ export type Branch = {
     status: BranchStatus
     createdAt?: string
     updatedAt?: string
+    hasPendingChangeRequest?: boolean
     leases?: BranchLease[]
 }
 

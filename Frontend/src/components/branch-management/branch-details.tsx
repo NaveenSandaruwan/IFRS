@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Info, Loader2 } from "lucide-react"
+import { AlertTriangle, CheckCircle2, Info, Loader2 } from "lucide-react"
 
 import type { Branch, BranchLease } from "@/types/branch"
 import { InfoCard } from "@/components/ui/info-card"
@@ -48,6 +48,40 @@ export function BranchDetails({ selectedBranch, error, isLoading }: BranchDetail
                                 { label: "Active Leases", value: String(selectedBranch.leases?.filter((lease) => lease.status === "Active").length) },
                             ]}
                         />
+
+                        <div className="rounded-xl border p-5 shadow-sm">
+                            <div className="flex items-start gap-3">
+                                <div className={cn(
+                                    "mt-0.5 inline-flex size-10 items-center justify-center rounded-full",
+                                    selectedBranch.hasPendingChangeRequest
+                                        ? "bg-amber-500/10 text-amber-600"
+                                        : "bg-emerald-500/10 text-emerald-600"
+                                )}>
+                                    {selectedBranch.hasPendingChangeRequest ? (
+                                        <AlertTriangle className="size-5" />
+                                    ) : (
+                                        <CheckCircle2 className="size-5" />
+                                    )}
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-semibold">Approval Status</p>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {selectedBranch.hasPendingChangeRequest
+                                            ? "This branch has a pending change request waiting for review."
+                                            : "No pending change request for this branch."}
+                                    </p>
+                                    <div className={cn(
+                                        "mt-3 inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium",
+                                        selectedBranch.hasPendingChangeRequest
+                                            ? "border-amber-500/30 bg-amber-500/10 text-amber-700"
+                                            : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+                                    )}>
+                                        {selectedBranch.hasPendingChangeRequest ? "Pending review" : "Up to date"}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <HorizontalTabs

@@ -428,7 +428,7 @@ public class EntityChangeRequestService
         return new WorkflowResult(StatusCodes.Status200OK, "Lease update applied.");
     }
 
-    private async Task<bool> HasPendingRequestAsync(ApprovalEntityType entityType, int entityId)
+    public async Task<bool> HasPendingRequestAsync(ApprovalEntityType entityType, int entityId)
     {
         return await _context.EntityChangeRequests.AnyAsync(request =>
             request.EntityType == entityType &&

@@ -24,7 +24,7 @@ public class BranchesController : ControllerBase
     }
 
     // Helper method to map Branch to BranchDetailDto
-    private BranchDetailDto MapToBranchDetailDto(Branch branch)
+    private async Task<BranchDetailDto> MapToBranchDetailDto(Branch branch)
     {
         return new BranchDetailDto
         {
@@ -36,6 +36,7 @@ public class BranchesController : ControllerBase
             Status = branch.Status,
             CreatedAt = branch.CreatedAt,
             UpdatedAt = branch.UpdatedAt,
+            HasPendingChangeRequest = await _workflowService.HasPendingRequestAsync(ApprovalEntityType.Branch, branch.BranchId),
             Leases = branch.Leases.Select(l => new BranchLeaseDto
             {
                 BranchId = l.BranchId,
@@ -87,7 +88,7 @@ public class BranchesController : ControllerBase
             return NotFound(new { message = "Branch not found" });
         }
 
-        return Ok(MapToBranchDetailDto(branch));
+        return Ok(await MapToBranchDetailDto(branch));
     }
 
     // POST: api/branches
