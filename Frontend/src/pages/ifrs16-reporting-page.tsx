@@ -15,7 +15,7 @@ const tabs = [
   { value: "lease-liability-schedule", label: "Lease Liability Schedule" },
 ] as const
 
-export function Ifrs16ReportingShell() {
+export function Ifrs16ReportingPage() {
   const [activeView, setActiveView] = useState<ReportView>(
     "summary-of-lease-indentures",
   )
