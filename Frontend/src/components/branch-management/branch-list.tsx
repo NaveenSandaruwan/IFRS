@@ -65,7 +65,7 @@ export function BranchList({ isLoading, error, branchData, onViewClick, onEditCl
                             size="sm"
                             variant="outline"
                             className={cn(
-                                "capitalize",
+                                "capitalize cursor-pointer",
                                 filterStatus === status && "border-primary/40 bg-primary/10 text-primary"
                             )}
                             onClick={() => setFilterStatus(status as "all" | "active" | "inactive")}

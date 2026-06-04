@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Info, ChartNoAxesColumn, Loader2 } from "lucide-react"
+import { Info, Loader2 } from "lucide-react"
 
 import type { Branch, BranchLease } from "@/types/branch"
 import { InfoCard } from "@/components/ui/info-card"
@@ -41,17 +41,12 @@ export function BranchDetails({ selectedBranch, error, isLoading }: BranchDetail
                             icon={<Info className="size-4 text-muted-foreground" />}
                             items={[
                                 { label: "Oracle Code", value: selectedBranch.oracleCode },
+                                { label: "Branch Code", value: selectedBranch.branchCode },
                                 { label: "Branch Name", value: selectedBranch.branchName },
                                 { label: "Lessee", value: selectedBranch.lessee },
                                 { label: "Status", value: selectedBranch.status },
                                 { label: "Active Leases", value: String(selectedBranch.leases?.filter((lease) => lease.status === "Active").length) },
                             ]}
-                        />
-
-                        <InfoCard
-                            title="Payment Summary"
-                            icon={<ChartNoAxesColumn className="size-4 text-muted-foreground" />}
-                            items={[]}
                         />
                     </div>
 
@@ -61,10 +56,7 @@ export function BranchDetails({ selectedBranch, error, isLoading }: BranchDetail
                             { value: "terminated", label: "Terminated Leases" },
                         ]}
                         value={activeTab}
-                        onChange={(value) => {
-                            
-                            setActiveTab(value as "active" | "terminated")
-                        }}
+                        onChange={(value) => { setActiveTab(value as "active" | "terminated")}}
                     />
 
                     <LeaseTable

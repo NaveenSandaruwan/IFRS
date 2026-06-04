@@ -124,6 +124,7 @@ export function BranchManagementPage() {
 							? `Branch "${payload.branchName}" has been updated and approved successfully.`
 							: `Branch update request for "${payload.branchName}" has been submitted successfully.`,
 					type: "success",
+					duration: 10000,
 				});
 			} else {
 				await addBranch(payload);
