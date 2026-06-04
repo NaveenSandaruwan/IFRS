@@ -17,6 +17,7 @@ import {
   ClipboardCheck
 } from "lucide-react"
 import { Link } from "react-router-dom"
+import { useNotifications } from "@/hooks/useNotifications"
 
 import { cn } from "@/lib/utils"
 import { RoleGate } from "@/components/auth/role-gate"
@@ -85,6 +86,7 @@ export function AppSidebar({
   onCollapseToggle,
   onNavigate,
 }: AppSidebarProps) {
+  const { unreadCount } = useNotifications()
   return (
     <aside
       className={cn(
@@ -130,7 +132,13 @@ export function AppSidebar({
                   )}
                   title={collapsed ? item.label : undefined}
                 >
-                  <item.icon className="size-4 shrink-0" />
+                <div className="relative">
+                    <item.icon className="size-4 shrink-0" />
+                  {/* show small indicator for unread notifications */}
+                  {item.to === "/notifications" && unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 inline-block h-2 w-2 rounded-full bg-rose-500 ring-1 ring-white" />
+                  )}
+                </div>
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </Link>
               </RoleGate>

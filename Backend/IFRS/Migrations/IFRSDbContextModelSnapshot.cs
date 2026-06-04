@@ -350,6 +350,63 @@ namespace IFRS.Migrations
                     b.ToTable("lessor");
                 });
 
+            modelBuilder.Entity("IFRS.models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_read");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("message");
+
+                    b.Property<string>("ReferenceId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("ReferenceType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference_type");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("type");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsRead");
+
+                    b.HasIndex("UserId", "Type", "ReferenceType", "ReferenceId");
+
+                    b.ToTable("notifications", (string)null);
+                });
+
             modelBuilder.Entity("IFRS.models.RefreshToken", b =>
                 {
                     b.Property<int>("RefreshTokenId")
@@ -460,10 +517,23 @@ namespace IFRS.Migrations
 
             modelBuilder.Entity("IFRS.models.LeasePaymentSchedule", b =>
                 {
-                    b.HasOne("IFRS.models.Lease", null)
+                    b.HasOne("IFRS.models.Lease", "Lease")
                         .WithMany("PaymentSchedules")
                         .HasForeignKey("LeaseId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Lease");
+                });
+
+            modelBuilder.Entity("IFRS.models.Notification", b =>
+                {
+                    b.HasOne("IFRS.models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("IFRS.models.RefreshToken", b =>

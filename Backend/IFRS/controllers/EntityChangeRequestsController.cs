@@ -1,5 +1,6 @@
 using IFRS.models;
 using IFRS.models.DTOs;
+using IFRS.Notifications.Filters;
 using IFRS.services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -40,6 +41,8 @@ public class EntityChangeRequestsController : ControllerBase
     }
 
     [HttpPost("{id}/review")]
+    [NotifyOnSuccess("Request {action}", "Your request was {action} by {userName}.", nameof(EntityChangeRequest), NotificationScenario.ReviewOutcome)]
+
     public async Task<IActionResult> ReviewRequest(int id, ReviewEntityChangeRequestDto dto)
     {
         if (!ModelState.IsValid)

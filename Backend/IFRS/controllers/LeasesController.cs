@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
+using IFRS.Notifications.Filters;
 using IFRS.services;
 
 namespace IFRS.controllers;
@@ -24,6 +25,33 @@ public class LeasesController : ControllerBase
         _workflowService = workflowService;
     }
 
+    private static bool IsActiveStatus(string? status) =>
+        string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsTerminatedStatus(string? status) =>
+        string.Equals(status, "Terminate", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(status, "Terminated", StringComparison.OrdinalIgnoreCase);
+
+    private static int GetRenewalWindowDays(Lease lease)
+    {
+        return lease.NoticePeriodMonths.HasValue && lease.NoticePeriodMonths.Value > 0
+            ? lease.NoticePeriodMonths.Value * 30
+            : 90;
+    }
+
+    private async Task<IReadOnlyList<int>> GetAdminUserIdsAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Users
+            .Where(user => user.Role == UserRole.admin)
+            .Select(user => user.UserId)
+            .ToListAsync(cancellationToken);
+    }
+
+    
+
+    
+
+    
     // Helper method to map Lease to LeaseDto
     private LeaseDto MapToDto(Lease lease)
     {
@@ -463,6 +491,8 @@ public class LeasesController : ControllerBase
 
     // POST: api/leases
     [HttpPost]
+    [NotifyOnSuccess("Lease created", "Lease '{entityName}' was created by {userName} ({userRole}).", nameof(Lease), NotificationScenario.DirectCreate)]
+
     public async Task<ActionResult<LeaseDto>> CreateLease(Lease lease)
     {
         if (lease.BranchId != null && !await _context.Branches.AnyAsync(b => b.BranchId == lease.BranchId))
@@ -513,29 +543,72 @@ public class LeasesController : ControllerBase
             .Include(l => l.PaymentSchedules)
             .FirstOrDefaultAsync(l => l.LeaseId == lease.LeaseId);
 
+        
         return CreatedAtAction(nameof(GetLease), new { id = lease.LeaseId }, MapToDto(createdLease!));
     }
 
     // PUT: api/leases/{id}
     [HttpPut("{id}")]
     [Authorize]
-    public async Task<IActionResult> UpdateLease(int id, LeaseUpdateRequestDto request)
+    [NotifyOnSuccess("Lease update submitted", "Lease update request submitted by {userName} ({userRole}).", nameof(EntityChangeRequest), NotificationScenario.SubmitForApproval)]
+
+    public async Task<IActionResult> UpdateLease(int id, LeaseUpdateRequestDto request) 
     {
         if (id != request.LeaseId)
-        {
-            return BadRequest(new { message = "ID mismatch" });
-        }
+    {
+        return BadRequest(new { message = "ID mismatch" });
+    }
 
         var currentUserId = User.GetCurrentUserId();
         if (!currentUserId.HasValue)
-        {
-            return Unauthorized(new { message = "Invalid token." });
-        }
-
-        var result = await _workflowService.SubmitLeaseUpdateAsync(currentUserId.Value, request);
-        return StatusCode(result.StatusCode, new { message = result.Message, data = result.Data });
+    {
+        return Unauthorized(new { message = "Invalid token." });
     }
 
+        var existingLease = await _context.Leases.FindAsync(id);
+        if (existingLease == null)
+    {
+        return NotFound(new { message = "Lease not found" });
+    }
+
+        // Validate Branch
+        if (request.BranchId != null &&
+        !await _context.Branches.AnyAsync(b => b.BranchId == request.BranchId))
+    {
+        return BadRequest(new { message = "Invalid BranchId" });
+    }
+
+        // Validate Lessor
+        if (request.LessorId != null &&
+        !await _context.Lessors.AnyAsync(l => l.LessorId == request.LessorId))
+    {
+        return BadRequest(new { message = "Invalid LessorId" });
+    }
+
+    // Prevent terminated lease from becoming active again
+        if (
+        IsTerminatedStatus(existingLease.LeaseStatus) &&
+        IsActiveStatus(request.LeaseStatus)
+    )
+    {
+        return BadRequest(new
+        {
+            message = "Terminated leases cannot be changed back to Active"
+        });
+    }
+
+    // Submit update request to approval workflow
+        var result = await _workflowService.SubmitLeaseUpdateAsync(
+            currentUserId.Value,
+            request
+    );
+
+        return StatusCode(result.StatusCode, new
+        {
+        message = result.Message,
+        data = result.Data
+        });
+    }
     // DELETE: api/leases/{id}
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteLease(int id)

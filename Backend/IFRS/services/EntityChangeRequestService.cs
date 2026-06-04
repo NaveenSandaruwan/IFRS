@@ -3,6 +3,9 @@ using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
 using Microsoft.EntityFrameworkCore;
+using IFRS.Notifications.DTOs;
+using IFRS.Notifications.Interfaces;
+
 
 namespace IFRS.services;
 
@@ -24,6 +27,7 @@ public class EntityChangeRequestService
         _context = context;
     }
 
+   
     public async Task<IReadOnlyList<EntityChangeRequestDto>> GetRequestsAsync(
         ApprovalRequestStatus? status = null,
         ApprovalEntityType? entityType = null)
@@ -116,6 +120,8 @@ public class EntityChangeRequestService
         var entitySummary = BuildBranchSummary(existingBranch);
         var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
 
+        
+
         return new WorkflowResult(StatusCodes.Status202Accepted, "Branch update submitted for approval.", responseDto);
     }
 
@@ -159,6 +165,7 @@ public class EntityChangeRequestService
         var entitySummary = BuildLessorSummary(existingLessor);
         var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
 
+        
         return new WorkflowResult(StatusCodes.Status202Accepted, "Lessor update submitted for approval.", responseDto);
     }
 
@@ -216,6 +223,7 @@ public class EntityChangeRequestService
         var entitySummary = BuildLeaseSummary(existingLease);
         var responseDto = MapToDto(request, requestedBySummary, null, entitySummary);
 
+        
         return new WorkflowResult(StatusCodes.Status202Accepted, "Lease update submitted for approval.", responseDto);
     }
 

@@ -16,6 +16,7 @@ import { ProfilePage } from "@/pages/profile-page";
 import { Ifrs16ReportingShell } from "@/pages/ifrs16-reporting-shell";
 import { ChangeRequestsPage } from "@/pages/change-requests-page";
 
+import { NotificationsPage } from "@/pages/notifications-page";
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
           <Route path="payment-schedule" element={<PaymentSchedulePage />} />
           <Route path="lessor-management" element={<LessorManagementPage />} />
           <Route path="ifrs-16-reporting" element={<Ifrs16ReportingShell />} />
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route
             path="user-management"
             element={

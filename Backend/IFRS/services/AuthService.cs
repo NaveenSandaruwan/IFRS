@@ -2,6 +2,7 @@ using IFRS.Data;
 using IFRS.models;
 using Microsoft.EntityFrameworkCore;
 
+
 namespace IFRS.services;
 
 public class AuthService
@@ -35,6 +36,7 @@ public class AuthService
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
+
         return await BuildAuthResultAsync(user);
     }
 
@@ -43,6 +45,7 @@ public class AuthService
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
         if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             return null;
+
 
         return await BuildAuthResultAsync(user);
     }
@@ -101,6 +104,7 @@ public class AuthService
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
+
 
         return (new UserResponse
         {
@@ -191,4 +195,6 @@ public class AuthService
 
         return (new AuthResponse(accessToken, user.UserId, user.Role.ToString(), user.FullName!), rawRefreshToken);
     }
+
+    
 }

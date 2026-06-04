@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using IFRS.Tests.TestHelpers;
 using Xunit;
 
+
 namespace IFRS.Tests.Controllers;
 
 public class AuthControllerTests
@@ -17,7 +18,10 @@ public class AuthControllerTests
     {
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
         var jwt = new JwtService(ConfigurationFactory.CreateJwtConfiguration());
-        var authService = new AuthService(db, jwt);
+
+        var authService = new AuthService(
+            db,
+            jwt);
         var env = new IFRS.Tests.TestHelpers.HostingEnvironmentStub("Development");
         var controller = new AuthController(authService, env);
 
@@ -75,7 +79,10 @@ public class AuthControllerTests
     {
         await using var db = DbContextFactory.Create(Guid.NewGuid().ToString());
         var jwt = new JwtService(ConfigurationFactory.CreateJwtConfiguration());
-        var authService = new AuthService(db, jwt);
+
+        var authService = new AuthService(
+            db,
+            jwt);        
         var env = new IFRS.Tests.TestHelpers.HostingEnvironmentStub("Development");
         var controller = new AuthController(authService, env);
 

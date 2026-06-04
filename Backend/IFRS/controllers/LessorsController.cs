@@ -5,6 +5,10 @@ using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
 using IFRS.services;
+using IFRS.Notifications.DTOs;
+using IFRS.Notifications.Interfaces;
+using IFRS.Notifications.Helpers;
+using IFRS.Notifications.Filters;
 
 namespace IFRS.controllers;
 
@@ -49,6 +53,8 @@ public class LessorsController : ControllerBase
 
     // POST: api/lessors
     [HttpPost]
+    [NotifyOnSuccess("Lessor created", "Lessor '{entityName}' was created by {userName} ({userRole}).", nameof(Lessor), NotificationScenario.DirectCreate)]
+
     public async Task<ActionResult<LessorDetailDto>> CreateLessor(Lessor lessor)
     {
         if (string.IsNullOrWhiteSpace(lessor.FullName))
@@ -62,6 +68,8 @@ public class LessorsController : ControllerBase
         _context.Lessors.Add(lessor);
         await _context.SaveChangesAsync();
 
+    
+
         var createdLessor = await _context.Lessors
             .Include(l => l.Leases)
             .FirstOrDefaultAsync(l => l.LessorId == lessor.LessorId);
@@ -72,6 +80,8 @@ public class LessorsController : ControllerBase
     // PUT: api/lessors/{id}
     [HttpPut("{id}")]
     [Authorize]
+    [NotifyOnSuccess("Lessor update submitted", "Lessor update request submitted by {userName} ({userRole}).", nameof(EntityChangeRequest), NotificationScenario.SubmitForApproval)]
+
     public async Task<IActionResult> UpdateLessor(int id, LessorUpdateRequestDto request)
     {
         if (id != request.LessorId)

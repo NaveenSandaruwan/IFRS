@@ -5,6 +5,7 @@ using IFRS.Data;
 using IFRS.models;
 using IFRS.models.DTOs;
 using IFRS.services;
+using IFRS.Notifications.Filters;
 
 namespace IFRS.controllers;
 
@@ -91,6 +92,7 @@ public class BranchesController : ControllerBase
 
     // POST: api/branches
     [HttpPost]
+    [NotifyOnSuccess("Branch created", "Branch '{entityName}' has been created successfully.", nameof(Branch))]
     public async Task<ActionResult<BranchDetailDto>> CreateBranch(Branch branch)
     {
         if (string.IsNullOrWhiteSpace(branch.BranchName))
@@ -104,6 +106,7 @@ public class BranchesController : ControllerBase
         _context.Branches.Add(branch);
         await _context.SaveChangesAsync();
 
+                
         return CreatedAtAction(nameof(GetBranch), new { id = branch.BranchId }, new BranchDetailDto
         {
             BranchId = branch.BranchId,
@@ -119,6 +122,8 @@ public class BranchesController : ControllerBase
 
     // PUT: api/branches/{id}
     [HttpPut("{id}")]
+    [NotifyOnSuccess("Branch update submitted", "Branch update request submitted by {userName} ({userRole}).", nameof(EntityChangeRequest), NotificationScenario.SubmitForApproval)]
+
     public async Task<IActionResult> UpdateBranch(int id, BranchUpdateRequestDto request)
     {
         if (id != request.BranchId)

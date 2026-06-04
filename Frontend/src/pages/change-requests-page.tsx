@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { ShieldCheck } from "lucide-react"
+import { useSearchParams } from "react-router-dom"
 
 import { PageHeader } from "@/components/ui/page-header"
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
@@ -11,9 +12,24 @@ import type { ChangeRequest } from "@/types/change-request"
 
 
 export function ChangeRequestsPage() {
+	const [searchParams] = useSearchParams()
 	const [activeTab, setActiveTab] = useState<"list" | "details">("list")
 	const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null)
 	const [selectedRequest, setSelectedRequest] = useState<ChangeRequest | null>(null)
+
+	const highlightedRequestId = useMemo(() => {
+		const value = searchParams.get("requestId")
+		if (!value) {
+			return null
+		}
+
+		const requestId = Number(value)
+		if (!Number.isInteger(requestId) || requestId <= 0) {
+			return null
+		}
+
+		return requestId
+	}, [searchParams])
 
 	const {
 		data,
@@ -67,6 +83,17 @@ export function ChangeRequestsPage() {
 			})
 		}
 	}, [addToast, fetchError])
+
+	useEffect(() => {
+		if (!highlightedRequestId || loading || data.length === 0) {
+			return
+		}
+
+		const row = document.getElementById(`change-request-${highlightedRequestId}`)
+		if (row) {
+			row.scrollIntoView({ behavior: "smooth", block: "center" })
+		}
+	}, [data.length, highlightedRequestId, loading])
 
 	const handleView = (requestId: number) => {
 		setSelectedRequestId(requestId)
@@ -142,6 +169,7 @@ export function ChangeRequestsPage() {
 					loading={loading}
 					error={fetchError}
 					requests={data}
+					highlightedRequestId={highlightedRequestId}
 					onViewClick={handleView}
 					onRetry={() => refresh()}
 				/>
