@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
-import { Ifrs16ReportingPage as LeaseIndentureSummaryReport } from "@/components/ifrs16-reporting/ifrs16-reporting-page"
+import { LeaseIndentureSummaryReport } from "@/components/ifrs16-reporting/lease-indenture-summary-report"
 import { MonthlyRentPayScheduleReport } from "@/components/ifrs16-reporting/monthly-rent-pay-schedule-report"
 import { LeaseLiabilityScheduleReport } from "@/components/ifrs16-reporting/lease-liability-schedule-report"
 import { PageHeader } from "@/components/ui/page-header"

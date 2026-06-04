@@ -42,7 +42,7 @@ const emptyFilters: FilterState = {
   endDateTo: "",
 }
 
-export function Ifrs16ReportingPage() {
+export function LeaseIndentureSummaryReport() {
   const { addToast } = useToast()
 
   const [filters, setFilters] = useState<FilterState>(emptyFilters)
