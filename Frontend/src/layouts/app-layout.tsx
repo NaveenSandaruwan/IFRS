@@ -95,7 +95,7 @@ export function AppLayout() {
               <Button 
                 variant="outline"
                 size="icon-sm" 
-                className="cursor-pointer p-4" 
+                className="cursor-pointer p-4 rounded-full" 
                 aria-label="Profile menu"
                 onClick={() => navigate('/profile')}
               >
