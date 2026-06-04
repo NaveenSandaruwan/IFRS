@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import { Ifrs16ReportingPage } from "@/components/ifrs16-reporting/ifrs16-reporting-page"
+import { LeaseIndentureSummaryReport } from "@/components/ifrs16-reporting/lease-indenture-summary-report"
 
 const addToast = vi.fn()
 
@@ -90,11 +90,11 @@ vi.mock("@/api/leases.api", () => ({
   }),
 }))
 
-describe("Ifrs16ReportingPage", () => {
+describe("LeaseIndentureSummaryReport", () => {
   it("loads and renders report table rows", async () => {
-    render(<Ifrs16ReportingPage />)
+    render(<LeaseIndentureSummaryReport />)
 
-    expect(screen.getByText("IFRS 16 Reporting")).toBeInTheDocument()
+    expect(screen.getByText("Summary of Lease Indentures")).toBeInTheDocument()
 
     await waitFor(() => {
       expect(getBranchesMock).toHaveBeenCalledTimes(1)

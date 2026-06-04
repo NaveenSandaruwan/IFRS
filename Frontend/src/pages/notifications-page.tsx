@@ -1,22 +1,23 @@
 import { useMemo, useState } from "react"
 import {
-  AlertTriangle,
   BellDot,
   CalendarClock,
   CheckCheck,
   ChevronRight,
   RefreshCcw,
+  Info
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 import { useAuth } from "@/hooks/useAuth"
 import { cn } from "@/lib/utils"
 import {
   parseNotificationTimestamp,
   type NotificationFilter,
 } from "@/contexts/notification/notification-provider"
-import {useNotifications} from "@/hooks/useNotifications"
+import { useNotifications } from "@/hooks/useNotifications"
 import { useToast } from "@/hooks/useToast"
 import type { NotificationItem } from "@/types/notification"
 
@@ -98,16 +99,11 @@ export function NotificationsPage() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-5">
-      <header className="rounded-3xl border bg-card/80 p-5 shadow-sm backdrop-blur">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">Notifications</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {unreadCount} unread alerts
-            </p>
-          </div>
-
+    <section className="mx-auto w-full max-w-6xl space-y-6">
+      <PageHeader
+        title="Notifications"
+        description={`${unreadCount} unread alerts`}
+        actions={
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -130,26 +126,26 @@ export function NotificationsPage() {
               Mark all read
             </Button>
           </div>
-        </div>
+        }
+      />
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              className={cn(
-                "rounded-full border px-4 py-1.5 text-sm transition-colors",
-                activeFilter === tab.value
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border bg-background/60 text-muted-foreground hover:bg-muted",
-              )}
-              onClick={() => setActiveFilter(tab.value)}
-            >
-              {tab.label} ({counts[tab.value]})
-            </button>
-          ))}
-        </div>
-      </header>
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((tab) => (
+          <Button
+            key={tab.value}
+            size="sm"
+            variant="outline"
+            type="button"
+            className={cn(
+              "capitalize cursor-pointer",
+              activeFilter === tab.value && "border-primary bg-primary/10 text-primary"
+            )}
+            onClick={() => setActiveFilter(tab.value)}
+          >
+            {tab.label} ({counts[tab.value]})
+          </Button>
+        ))}
+      </div>
 
       <div className="overflow-hidden rounded-3xl border bg-card/80 p-3 shadow-sm backdrop-blur">
         {loading ? (
@@ -168,13 +164,12 @@ export function NotificationsPage() {
           <div className="divide-y">
             {filteredNotifications.map((item) => {
               const category = categorize(item.type)
-              const Icon =
-                category === "expiry" ? CalendarClock : AlertTriangle
+              const Icon = category === "expiry" ? CalendarClock : Info
 
               const iconStyle =
                 category === "expiry"
                   ? "bg-red-500/20 text-red-400"
-                  : "bg-emerald-500/20 text-emerald-400"
+                  : "bg-sky-500/20 text-sky-400"
 
               return (
                 <div
@@ -202,7 +197,7 @@ export function NotificationsPage() {
                     />
                   </div>
 
-                  <div className={cn("mt-0.5 rounded-xl p-2.5", iconStyle)}>
+                  <div className={cn("mt-0.5 rounded-xl p-2.5 mr-2", iconStyle)}>
                     <Icon className="size-5" />
                   </div>
 
@@ -216,10 +211,10 @@ export function NotificationsPage() {
                       ) : null}
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{toRelativeTime(item.createdAt)}</p>
+                    <p className="mt-3 text-sm text-muted-foreground">{toRelativeTime(item.createdAt)}</p>
 
                     {isAdmin && getMoreActionPath(item) ? (
-                      <div className="mt-3">
+                      <div className="mt-2">
                         <Button
                           type="button"
                           size="sm"

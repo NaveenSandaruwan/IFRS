@@ -1,10 +1,11 @@
 import { useState } from "react"
-import { FileSpreadsheet, CalendarDays, TrendingDown } from "lucide-react"
 
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
-import { Ifrs16ReportingPage as LeaseIndentureSummaryReport } from "@/components/ifrs16-reporting/ifrs16-reporting-page"
+import { LeaseIndentureSummaryReport } from "@/components/ifrs16-reporting/lease-indenture-summary-report"
 import { MonthlyRentPayScheduleReport } from "@/components/ifrs16-reporting/monthly-rent-pay-schedule-report"
 import { LeaseLiabilityScheduleReport } from "@/components/ifrs16-reporting/lease-liability-schedule-report"
+import { PageHeader } from "@/components/ui/page-header"
+
 
 type ReportView = "summary-of-lease-indentures" | "monthly-rent-pay-schedule" | "lease-liability-schedule"
 
@@ -14,30 +15,23 @@ const tabs = [
   { value: "lease-liability-schedule", label: "Lease Liability Schedule" },
 ] as const
 
-export function Ifrs16ReportingShell() {
+export function Ifrs16ReportingPage() {
   const [activeView, setActiveView] = useState<ReportView>(
     "summary-of-lease-indentures",
   )
 
   return (
-    <section className="mx-auto w-full max-w-[96rem] space-y-6">
-      <div className="rounded-xl border bg-card p-4">
-        <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-          {activeView === "summary-of-lease-indentures" ? (
-            <FileSpreadsheet className="size-4 text-muted-foreground" />
-          ) : activeView === "monthly-rent-pay-schedule" ? (
-            <CalendarDays className="size-4 text-muted-foreground" />
-          ) : (
-            <TrendingDown className="size-4 text-muted-foreground" />
-          )}
-          IFRS 16 Reporting
-        </div>
-        <HorizontalTabs
-          tabs={tabs as unknown as { value: string; label: string }[]}
-          value={activeView}
-          onChange={(value) => setActiveView(value as ReportView)}
-        />
-      </div>
+    <section className="mx-auto w-full max-w-6xl space-y-6">
+      <PageHeader
+        title="IFRS 16 Reporting"
+        description="Generate comprehensive reports to analyze lease data and ensure compliance with IFRS 16 standards."
+      />
+
+      <HorizontalTabs
+        tabs={tabs as unknown as { value: string; label: string }[]}
+        value={activeView}
+        onChange={(value) => setActiveView(value as ReportView)}
+      />
 
       {activeView === "summary-of-lease-indentures" ? (
         <LeaseIndentureSummaryReport />

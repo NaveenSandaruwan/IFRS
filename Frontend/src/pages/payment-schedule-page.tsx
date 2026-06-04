@@ -16,6 +16,7 @@ import {
   getLeasePaymentCashflows,
 } from "@/api/leases.api";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { useLeases } from "@/hooks/useLeases";
 import { buildAmortizationRows } from "@/lib/reporting-calculations";
 import { cn } from "@/lib/utils";
@@ -355,29 +356,21 @@ export function PaymentSchedulePage() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-6">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            IFRS 16
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-            Payment Schedule
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Search leases, open a lease, and switch between the monthly payment
-            schedule and the amortization view.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          className="gap-2 self-start"
-          onClick={refresh}
-        >
-          <Table2 className="size-4" />
-          Refresh Leases
-        </Button>
-      </header>
+    <section className="mx-auto w-full max-w-6xl space-y-6">
+      <PageHeader
+        title="Payment Schedule"
+        description="Search leases, open a lease, and switch between the monthly payment schedule and the amortization view."
+        actions={(
+          <Button
+            variant="outline"
+            className="gap-2 self-start"
+            onClick={refresh}
+          >
+            <Table2 className="size-4" />
+            Refresh Leases
+          </Button>
+        )}
+      />
 
       <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
@@ -418,7 +411,7 @@ export function PaymentSchedulePage() {
                   className={cn(
                     "w-full rounded-xl border p-3 text-left transition-colors hover:bg-muted/40",
                     selectedLeaseId === lease.leaseId &&
-                      "border-primary bg-primary/5",
+                    "border-primary bg-primary/5",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">

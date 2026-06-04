@@ -57,7 +57,6 @@ const sidebarGroups: SidebarGroup[] = [
   {
     label: "SYSTEM",
     items: [
-      { label: "My Profile", to: "/profile", icon: UserCircle2, allowedRoles: userRoles },
       { label: "Notifications", to: "/notifications", icon: BellDot, allowedRoles: userRoles },
       { label: "Approval Center", to: "/approval-center", icon: ClipboardCheck, allowedRoles: ["admin"] },
       { label: "Audit & History", to: "/audit-history", icon: ShieldCogCorner, allowedRoles: ["admin"] },
@@ -67,7 +66,10 @@ const sidebarGroups: SidebarGroup[] = [
   },
   {
     label: "AUTH",
-    items: [{ label: "Logout", to: "/logout", icon: LogOut, allowedRoles: userRoles },],
+    items: [
+      { label: "My Profile", to: "/profile", icon: UserCircle2, allowedRoles: userRoles },
+      { label: "Logout", to: "/logout", icon: LogOut, allowedRoles: userRoles },
+    ],
   },
 ]
 

@@ -1,4 +1,4 @@
-import { ChevronDown, Menu, Moon, Sun, User, X, Bell } from "lucide-react"
+import { Menu, Moon, Sun, X, Bell, UserCircle } from "lucide-react"
 import { useState } from "react"
 import { useLocation, Outlet, useNavigate } from "react-router-dom"
 
@@ -13,7 +13,7 @@ function HeaderNotificationButton() {
   const navigate = useNavigate()
 
   return (
-    <Button variant="ghost" size="icon-sm" onClick={() => navigate('/notifications')} aria-label="Notifications">
+    <Button variant="outline" size="icon-sm" onClick={() => navigate('/notifications')} aria-label="Notifications" className="cursor-pointer p-4">
       <div className="relative">
         <Bell className="size-4" />
         {unreadCount > 0 && (
@@ -29,6 +29,7 @@ export function AppLayout() {
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
+  const navigate = useNavigate()
 
   return (
     <NotificationsProvider>
@@ -83,19 +84,22 @@ export function AppLayout() {
               {/* notification button in header */}
               <HeaderNotificationButton />
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon-sm"
                 onClick={toggleTheme}
-                aria-label={
-                  theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
-                }
+                aria-label={ theme === "dark" ? "Switch to light theme" : "Switch to dark theme" }
+                className="cursor-pointer p-4"
               >
                 {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
               </Button>
-              <Button variant="ghost" className="gap-2" aria-label="Profile menu">
-                <User className="size-4" />
-                <span className="hidden text-sm font-medium sm:inline">Profile</span>
-                <ChevronDown className="size-3 text-muted-foreground" />
+              <Button 
+                variant="outline"
+                size="icon-sm" 
+                className="cursor-pointer p-4 rounded-full" 
+                aria-label="Profile menu"
+                onClick={() => navigate('/profile')}
+              >
+                <UserCircle className="size-4" />
               </Button>
             </div>
           </header>

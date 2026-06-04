@@ -1,13 +1,14 @@
 import { useState, useMemo } from "react"
+import { Loader2, Search, RotateCw } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Loader2, Search, RotateCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Branch } from "@/types/branch"
+import { RoleGate } from "@/components/auth/role-gate"
 
 
 type BranchListProps = {
-    loading: boolean
+    isLoading: boolean
     error: unknown
     branchData: Branch[]
     onViewClick: (branchId: number) => void
@@ -15,7 +16,7 @@ type BranchListProps = {
     onRetry: () => void
 }
 
-export function BranchList({ loading, error, branchData, onViewClick, onEditClick, onRetry }: BranchListProps) {
+export function BranchList({ isLoading, error, branchData, onViewClick, onEditClick, onRetry }: BranchListProps) {
     const [searchQuery, setSearchQuery] = useState("")
     const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all")
 
@@ -64,7 +65,7 @@ export function BranchList({ loading, error, branchData, onViewClick, onEditClic
                             size="sm"
                             variant="outline"
                             className={cn(
-                                "capitalize",
+                                "capitalize cursor-pointer",
                                 filterStatus === status && "border-primary/40 bg-primary/10 text-primary"
                             )}
                             onClick={() => setFilterStatus(status as "all" | "active" | "inactive")}
@@ -88,7 +89,7 @@ export function BranchList({ loading, error, branchData, onViewClick, onEditClic
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {loading ? (
+                            {isLoading ? (
                                 <tr>
                                     <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                                         <div className="flex items-center gap-3 justify-center">
@@ -145,14 +146,16 @@ export function BranchList({ loading, error, branchData, onViewClick, onEditClic
                                             >
                                                 View
                                             </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                className="ml-2 cursor-pointer"
-                                                onClick={() => onEditClick(branch.branchId)}
-                                            >
-                                                Edit
-                                            </Button>
+                                            <RoleGate allowedRoles={["admin", "data_entry"]}>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="ml-2 cursor-pointer"
+                                                    onClick={() => onEditClick(branch.branchId)}
+                                                >
+                                                    Edit
+                                                </Button>
+                                            </RoleGate>
                                         </td>
                                     </tr>
                                 )

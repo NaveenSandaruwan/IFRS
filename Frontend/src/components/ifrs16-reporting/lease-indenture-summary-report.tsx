@@ -42,7 +42,7 @@ const emptyFilters: FilterState = {
   endDateTo: "",
 }
 
-export function Ifrs16ReportingPage() {
+export function LeaseIndentureSummaryReport() {
   const { addToast } = useToast()
 
   const [filters, setFilters] = useState<FilterState>(emptyFilters)
@@ -296,7 +296,7 @@ export function Ifrs16ReportingPage() {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            IFRS 16 Reporting
+            Summary of Lease Indentures
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Generate and export lease-indenture reporting with branch, lessor,
