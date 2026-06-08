@@ -13,6 +13,7 @@ import { useLeases } from "@/hooks/useLeases";
 import { useToast } from "@/hooks/useToast";
 import type { Branch } from "@/types/branch";
 import type { CreateLeaseInput, Lease, UpdateLeaseInput } from "@/types/lease";
+import { RoleGate } from "@/components/auth/role-gate";
 
 type SubmitAction = "primary" | "combined";
 
@@ -167,6 +168,7 @@ export function LeaseManagementPage() {
             the lease status after creation.
           </p>
         </div>
+        <RoleGate allowedRoles={["admin", "data_entry"]}>
         <Button
           size="lg"
           className="cursor-pointer px-4"
@@ -175,13 +177,14 @@ export function LeaseManagementPage() {
           <Plus className="size-4" />
           <span>Add Lease</span>
         </Button>
+        </RoleGate>
       </header>
 
       <HorizontalTabs
         tabs={[
           { value: "list", label: "Lease List" },
           { value: "details", label: "Lease Details" },
-          { value: "editor", label: "Lease Editor" },
+          { value: "editor", label: "Lease Editor", allowedRoles: ["admin", "data_entry"] },
         ]}
         value={activeTab}
         onChange={(value) => {

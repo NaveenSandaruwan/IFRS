@@ -33,6 +33,8 @@ public class BranchDetailDto
     public string? Status { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    public bool? HasPendingChangeRequest { get; set; }
     
     // Include Leases collection without nested Branch reference
     public ICollection<BranchLeaseDto> Leases { get; set; } = new List<BranchLeaseDto>();
