@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, RotateCw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Lease, LeaseStatus } from "@/types/lease";
+import { RoleGate } from "@/components/auth/role-gate";
 
 type LeaseListProps = {
   loading: boolean;
@@ -154,6 +155,7 @@ export function LeaseList({
                       >
                         View
                       </Button>
+                      <RoleGate allowedRoles={["admin", "data_entry"]}>
                       <Button
                         size="sm"
                         variant="outline"
@@ -162,6 +164,7 @@ export function LeaseList({
                       >
                         Edit
                       </Button>
+                      </RoleGate>
                     </td>
                   </tr>
                 ))

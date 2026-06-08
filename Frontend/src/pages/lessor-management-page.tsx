@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useLessors } from "@/hooks/useLessors";
 import { useToast } from "@/hooks/useToast";
 import type { Lessor } from "@/types/lessor";
+import { RoleGate } from "@/components/auth/role-gate";
 
 export function LessorManagementPage() {
   const { addToast } = useToast();
@@ -105,6 +106,7 @@ export function LessorManagementPage() {
         title="Lessor Management"
         description="Create, review, update, and remove lessor records for IFRS lease tracking."
         actions={
+          <RoleGate allowedRoles={["admin", "data_entry"]}>
           <Button
             size="lg"
             className="cursor-pointer px-4"
@@ -113,6 +115,7 @@ export function LessorManagementPage() {
             <Plus className="size-4" />
             <span>Add Lessor</span>
           </Button>
+          </RoleGate>
         }
       />
 
@@ -120,7 +123,7 @@ export function LessorManagementPage() {
         tabs={[
           { value: "list", label: "Lessor List" },
           { value: "details", label: "Lessor Details" },
-          { value: "editor", label: "Lessor Editor" },
+          { value: "editor", label: "Lessor Editor", allowedRoles: ["admin", "data_entry"] },
         ]}
         value={activeTab}
         onChange={(value) =>

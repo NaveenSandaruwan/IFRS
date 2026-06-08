@@ -47,12 +47,14 @@ const sidebarGroups: SidebarGroup[] = [
       { label: "Branch Management", to: "/branch-management", icon: Building2, allowedRoles: userRoles },
       { label: "Lessor Management", to: "/lessor-management", icon: Users, allowedRoles: userRoles },
       { label: "Lease Management", to: "/lease-management", icon: FileText, allowedRoles: userRoles },
-      { label: "Payment Schedule", to: "/payment-schedule", icon: CalendarClock, allowedRoles: userRoles },
     ],
   },
   {
     label: "FINANCE",
-    items: [{ label: "IFRS 16 Reporting", to: "/ifrs-16-reporting", icon: ChartLine, allowedRoles: userRoles }],
+    items: [
+      { label: "IFRS 16 Reporting", to: "/ifrs-16-reporting", icon: ChartLine, allowedRoles: userRoles },
+      { label: "Payment Schedule", to: "/payment-schedule", icon: CalendarClock, allowedRoles: userRoles },
+    ],
   },
   {
     label: "SYSTEM",
@@ -61,7 +63,7 @@ const sidebarGroups: SidebarGroup[] = [
       { label: "Approval Center", to: "/approval-center", icon: ClipboardCheck, allowedRoles: ["admin"] },
       { label: "Audit & History", to: "/audit-history", icon: ShieldCogCorner, allowedRoles: ["admin"] },
       { label: "User Management", to: "/user-management", icon: Users, allowedRoles: ["admin"] as UserRole[] },
-      { label: "Settings", to: "/settings", icon: Settings, allowedRoles: userRoles },
+      // { label: "Settings", to: "/settings", icon: Settings, allowedRoles: userRoles },
     ],
   },
   {

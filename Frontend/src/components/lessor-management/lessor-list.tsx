@@ -3,6 +3,7 @@ import { Loader2, Search, RotateCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { Lessor } from "@/types/lessor";
+import { RoleGate } from "@/components/auth/role-gate";
 
 type LessorListProps = {
   loading: boolean;
@@ -135,14 +136,16 @@ export function LessorList({
                       >
                         View
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="ml-2 cursor-pointer"
-                        onClick={() => onEditClick(lessor)}
-                      >
+                      <RoleGate allowedRoles={["admin", "data_entry"]}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-2 cursor-pointer"
+                          onClick={() => onEditClick(lessor)}
+                        >
                         Edit
                       </Button>
+                      </RoleGate>
                     </td>
                   </tr>
                 ))
