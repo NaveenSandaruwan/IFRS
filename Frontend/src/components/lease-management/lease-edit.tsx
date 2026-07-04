@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { RoleGate } from "@/components/auth/role-gate";
 import { LeaseCreatePreviewDialog } from "./lease-create-preview-dialog";
+import { LeaseDocumentsPanel } from "./lease-documents-panel";
 import type { Branch } from "@/types/branch";
 import type { Lessor } from "@/types/lessor";
 import type {
@@ -909,6 +910,12 @@ export function LeaseEdit({
             </FormField>
           </div>
         )}
+
+        {isEditing && selectedLease ? (
+          <div className="mt-6">
+            <LeaseDocumentsPanel leaseId={selectedLease.leaseId} mode="edit" />
+          </div>
+        ) : null}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Button

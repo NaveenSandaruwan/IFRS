@@ -44,6 +44,7 @@ public class LeaseDocumentsController : ControllerBase
         {
             DocumentId = document.LeaseDocumentId,
             LeaseId = document.LeaseId,
+            DocumentTitle = document.DocumentTitle,
             Description = document.Description,
             ContentType = document.ContentType,
             CreatedAt = document.CreatedAt,
@@ -115,8 +116,9 @@ public class LeaseDocumentsController : ControllerBase
         }
 
         var contentType = document.ContentType ?? "application/octet-stream";
+        var downloadFileName = BuildDownloadFileName(document);
 
-        return File(document.Document, contentType, $"lease-document-{document.LeaseDocumentId}");
+        return File(document.Document, contentType, downloadFileName);
     }
 
     // POST: api/leasedocuments
@@ -139,9 +141,15 @@ public class LeaseDocumentsController : ControllerBase
             return BadRequest(new { message = "Only PDF and image files are allowed" });
         }
 
+        if (string.IsNullOrWhiteSpace(request.DocumentTitle))
+        {
+            return BadRequest(new { message = "DocumentTitle is required" });
+        }
+
         var document = new LeaseDocument
         {
             LeaseId = request.LeaseId,
+            DocumentTitle = request.DocumentTitle.Trim(),
             Description = string.IsNullOrWhiteSpace(request.Description)
                 ? null
                 : request.Description.Trim(),
@@ -171,6 +179,11 @@ public class LeaseDocumentsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(request.Description))
         {
             document.Description = request.Description.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.DocumentTitle))
+        {
+            document.DocumentTitle = request.DocumentTitle.Trim();
         }
 
         if (request.File != null)
@@ -209,5 +222,30 @@ public class LeaseDocumentsController : ControllerBase
         await _context.SaveChangesAsync();
 
         return Ok(new { message = "Lease document deleted successfully" });
+    }
+
+    private static string BuildDownloadFileName(LeaseDocument document)
+    {
+        var baseName = string.IsNullOrWhiteSpace(document.DocumentTitle)
+            ? $"lease-document-{document.LeaseDocumentId}"
+            : document.DocumentTitle.Trim();
+
+        var cleanedBaseName = baseName.Replace('/', '-').Replace('\\', '-').Trim();
+
+        var extension = GetExtensionFromContentType(document.ContentType);
+        return string.IsNullOrWhiteSpace(extension) ? cleanedBaseName : $"{cleanedBaseName}{extension}";
+    }
+
+    private static string GetExtensionFromContentType(string? contentType)
+    {
+        return contentType?.ToLowerInvariant() switch
+        {
+            "application/pdf" => ".pdf",
+            "image/jpeg" => ".jpg",
+            "image/png" => ".png",
+            "image/gif" => ".gif",
+            "image/webp" => ".webp",
+            _ => string.Empty
+        };
     }
 }

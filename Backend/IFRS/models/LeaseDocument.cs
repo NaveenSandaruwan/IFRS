@@ -17,6 +17,10 @@ public class LeaseDocument
     [StringLength(255)]
     public string? Description { get; set; }
 
+    [Column("document_title")]
+    [StringLength(255)]
+    public string? DocumentTitle { get; set; }
+
     [Column("content_type")]
     [StringLength(100)]
     public string? ContentType { get; set; }

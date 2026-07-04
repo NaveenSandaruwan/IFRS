@@ -286,6 +286,11 @@ namespace IFRS.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("description");
 
+                    b.Property<string>("DocumentTitle")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("document_title");
+
                     b.Property<byte[]>("Document")
                         .IsRequired()
                         .HasColumnType("bytea")
