@@ -7,6 +7,7 @@ public class LeaseDto
     public int? LessorId { get; set; }
     public string? LeaseNo { get; set; }
     public string? LeasePropertyAddress { get; set; }
+    public string? Town { get; set; }
     public int? Sqft { get; set; }
     public DateOnly? StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
@@ -164,6 +165,7 @@ public class LeaseSimpleDto
     public int? LessorId { get; set; }
     public string? LeaseNo { get; set; }
     public string? LeasePropertyAddress { get; set; }
+    public string? Town { get; set; }
     public int? Sqft { get; set; }
     public DateOnly? StartDate { get; set; }
     public DateOnly? EndDate { get; set; }

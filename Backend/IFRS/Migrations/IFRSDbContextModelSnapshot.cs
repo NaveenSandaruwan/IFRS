@@ -197,6 +197,11 @@ namespace IFRS.Migrations
                         .HasColumnType("text")
                         .HasColumnName("lease_property_address");
 
+                    b.Property<string>("Town")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("town");
+
                     b.Property<string>("LeaseStatus")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")

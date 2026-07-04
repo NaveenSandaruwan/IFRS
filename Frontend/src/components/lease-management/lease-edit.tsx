@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -22,6 +23,7 @@ import type {
   LeaseStatus,
   UpdateLeaseInput,
 } from "@/types/lease";
+import { townsData } from "@/data/towns";
 
 type SubmitAction = "primary" | "combined";
 
@@ -81,6 +83,7 @@ const emptyForm: LeaseCreateFormValues = {
   lessorId: "",
   leaseNo: "",
   leasePropertyAddress: "",
+  town: "",
   sqft: "",
   startDate: "",
   endDate: "",
@@ -144,6 +147,7 @@ export function LeaseEdit({
       lessorId: selectedLease.lessorId?.toString() ?? "",
       leaseNo: selectedLease.leaseNo ?? "",
       leasePropertyAddress: selectedLease.leasePropertyAddress ?? "",
+      town: selectedLease.town ?? "",
       sqft: selectedLease.sqft?.toString() ?? "",
       startDate: selectedLease.startDate ?? "",
       endDate: selectedLease.endDate ?? "",
@@ -336,6 +340,7 @@ export function LeaseEdit({
           lessorId: selectedLease.lessorId ?? 0,
           leaseNo: selectedLease.leaseNo ?? "",
           leasePropertyAddress: selectedLease.leasePropertyAddress ?? "",
+          town: selectedLease.town ?? "",
           sqft: selectedLease.sqft ?? 0,
           startDate: selectedLease.startDate ?? "",
           endDate: selectedLease.endDate ?? "",
@@ -412,6 +417,7 @@ export function LeaseEdit({
       lessorId: Number(formValues.lessorId),
       leaseNo: formValues.leaseNo,
       leasePropertyAddress: formValues.leasePropertyAddress,
+      town: formValues.town,
       sqft: Number(formValues.sqft),
       startDate: formValues.startDate,
       endDate: formValues.endDate,
@@ -529,6 +535,14 @@ export function LeaseEdit({
                 }
                 placeholder="789 Property Avenue, City, Country"
                 className="mt-2 w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+              />
+            </FormField>
+            <FormField label="Town">
+              <TownCombobox
+                value={formValues.town}
+                onChange={(town) =>
+                  setFormValues((current) => ({ ...current, town }))
+                }
               />
             </FormField>
             <FormField label="Sqft">
@@ -880,6 +894,10 @@ export function LeaseEdit({
               value={selectedLease?.leasePropertyAddress ?? "--"}
             />
             <StaticField
+              label="Town"
+              value={selectedLease?.town ?? "--"}
+            />
+            <StaticField
               label="Agreement Value"
               value={formatCurrency(selectedLease?.agreementValue ?? 0)}
             />
@@ -1048,4 +1066,74 @@ function getBranchLabel(branches: Branch[], branchId: number) {
 function getLessorLabel(lessors: Lessor[], lessorId: number) {
   const lessor = lessors.find((item) => item.lessorId === lessorId);
   return lessor?.fullName ?? `Lessor ${lessorId}`;
+}
+
+const ALL_TOWNS = Array.from(new Set(townsData.map((t) => t.town))).sort();
+
+export function TownCombobox({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (town: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const filtered = query.trim()
+    ? ALL_TOWNS.filter((t) =>
+        t.toLowerCase().includes(query.toLowerCase()),
+      )
+    : ALL_TOWNS;
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setQuery("");
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  return (
+    <div ref={containerRef} className="relative mt-2">
+      <input
+        value={open ? query : value}
+        placeholder="Search town..."
+        className="w-full rounded-lg border bg-background px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
+        onFocus={() => {
+          setQuery("");
+          setOpen(true);
+        }}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+      />
+      {open && (
+        <ul className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border bg-background shadow-lg text-sm">
+          {filtered.length > 0 ? (
+            filtered.map((town) => (
+              <li
+                key={town}
+                className="cursor-pointer px-3 py-2 hover:bg-muted/60"
+                onMouseDown={() => {
+                  onChange(town);
+                  setQuery("");
+                  setOpen(false);
+                }}
+              >
+                {town}
+              </li>
+            ))
+          ) : (
+            <li className="px-3 py-2 text-muted-foreground">No towns found</li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
 }

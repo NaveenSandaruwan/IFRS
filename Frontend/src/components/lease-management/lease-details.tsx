@@ -79,6 +79,10 @@ export function LeaseDetails({
               value: selectedLease.leasePropertyAddress,
             },
             {
+              label: "Town",
+              value: selectedLease.town,
+            },
+            {
               label: "Status",
               value: normalizeStatus(selectedLease.leaseStatus),
             },
