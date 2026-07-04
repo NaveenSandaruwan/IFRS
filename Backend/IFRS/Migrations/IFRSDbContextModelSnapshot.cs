@@ -263,6 +263,49 @@ namespace IFRS.Migrations
                     b.ToTable("lease");
                 });
 
+            modelBuilder.Entity("IFRS.models.LeaseDocument", b =>
+                {
+                    b.Property<int>("LeaseDocumentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("pk_lease_document_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("LeaseDocumentId"));
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("description");
+
+                    b.Property<byte[]>("Document")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("document");
+
+                    b.Property<int>("LeaseId")
+                        .HasColumnType("integer")
+                        .HasColumnName("fk_lease_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("LeaseDocumentId");
+
+                    b.HasIndex("LeaseId");
+
+                    b.ToTable("lease_document");
+                });
+
             modelBuilder.Entity("IFRS.models.LeasePaymentSchedule", b =>
                 {
                     b.Property<int>("PaymentScheduleId")
@@ -513,6 +556,15 @@ namespace IFRS.Migrations
                     b.Navigation("Branch");
 
                     b.Navigation("Lessor");
+                });
+
+            modelBuilder.Entity("IFRS.models.LeaseDocument", b =>
+                {
+                    b.HasOne("IFRS.models.Lease", null)
+                        .WithMany()
+                        .HasForeignKey("LeaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("IFRS.models.LeasePaymentSchedule", b =>
