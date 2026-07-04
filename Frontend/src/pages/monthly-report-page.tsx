@@ -3,7 +3,12 @@ import { useMemo, useState } from "react"
 import { LeaseLiabilityScheduleReport } from "@/components/ifrs16-reporting/lease-liability-schedule-report"
 import { MonthlyRentPayScheduleReport } from "@/components/ifrs16-reporting/monthly-rent-pay-schedule-report"
 import { RouAssetAmortisationScheduleReport } from "@/components/ifrs16-reporting/rou-asset-amortisation-schedule-report"
-import { formatMonthLabel } from "@/lib/reporting-calculations"
+import {
+  buildMonthOptions,
+  buildYearOptions,
+  formatMonthLabel,
+  getCurrentYearMonth,
+} from "@/lib/reporting-calculations"
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
 import { PageHeader } from "@/components/ui/page-header"
 
@@ -31,7 +36,7 @@ export function MonthlyReportPage() {
     [selectedMonthPart, selectedYear],
   )
   const yearOptions = useMemo(() => buildYearOptions(currentYear, 5, 2), [currentYear])
-  const monthOptions = useMemo(() => buildMonthOptions(), [])
+  const monthOptions = useMemo(() => buildMonthOptions(0, 11), [])
 
   const selectedMonthLabel = useMemo(() => formatMonthLabel(selectedMonth), [selectedMonth])
 
@@ -100,32 +105,4 @@ export function MonthlyReportPage() {
   )
 }
 
-function getCurrentYearMonth() {
-  const today = new Date()
-  return {
-    year: today.getFullYear(),
-    month: String(today.getMonth() + 1).padStart(2, "0"),
-  }
-}
-
-function buildYearOptions(currentYear: number, yearsBack: number, yearsForward: number) {
-  const options: Array<{ value: string; label: string }> = []
-
-  for (let year = currentYear - yearsBack; year <= currentYear + yearsForward; year += 1) {
-    const value = String(year)
-    options.push({ value, label: value })
-  }
-
-  return options
-}
-
-function buildMonthOptions() {
-  return Array.from({ length: 12 }, (_, index) => {
-    const value = String(index + 1).padStart(2, "0")
-    const label = new Intl.DateTimeFormat("en-US", { month: "long" }).format(
-      new Date(2000, index, 1),
-    )
-    return { value, label }
-  })
-}
 

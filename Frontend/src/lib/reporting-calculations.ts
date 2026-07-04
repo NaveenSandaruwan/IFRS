@@ -388,6 +388,25 @@ export function getCurrentMonthValue() {
   return `${year}-${month}`
 }
 
+export function getCurrentYearMonth() {
+  const today = new Date()
+  return {
+    year: today.getFullYear(),
+    month: String(today.getMonth() + 1).padStart(2, "0"),
+  }
+}
+
+export function buildYearOptions(currentYear: number, yearsBack: number, yearsForward: number) {
+  const options: Array<{ value: string; label: string }> = []
+
+  for (let year = currentYear - yearsBack; year <= currentYear + yearsForward; year += 1) {
+    const value = String(year)
+    options.push({ value, label: value })
+  }
+
+  return options
+}
+
 export function buildMonthOptions(monthsBack: number, monthsForward: number) {
   const options: Array<{ value: string; label: string }> = []
   const start = new Date()
