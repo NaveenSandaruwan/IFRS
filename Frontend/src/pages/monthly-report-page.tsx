@@ -24,10 +24,18 @@ const tabs = [
 ] as const
 
 export function MonthlyReportPage() {
-  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthValue())
+  const { year: currentYear, month: currentMonth } = getCurrentYearMonth()
+
+  const [selectedYear, setSelectedYear] = useState(String(currentYear))
+  const [selectedMonthPart, setSelectedMonthPart] = useState(currentMonth)
   const [activeView, setActiveView] = useState<MonthlyReportView>("monthly-rent-pay-schedule")
 
-  const monthOptions = useMemo(() => buildMonthOptions(36, 36), [])
+  const selectedMonth = useMemo(
+    () => `${selectedYear}-${selectedMonthPart}`,
+    [selectedMonthPart, selectedYear],
+  )
+  const yearOptions = useMemo(() => buildYearOptions(currentYear, 5, 2), [currentYear])
+  const monthOptions = useMemo(() => buildMonthOptions(), [])
 
   const selectedMonthLabel = useMemo(() => formatMonthLabel(selectedMonth), [selectedMonth])
 
@@ -45,20 +53,37 @@ export function MonthlyReportPage() {
             <p className="text-lg font-semibold tracking-tight">{selectedMonthLabel}</p>
           </div>
 
-          <label className="space-y-1 text-xs font-medium text-muted-foreground">
-            Select month
-            <select
-              value={selectedMonth}
-              onChange={(event) => setSelectedMonth(event.target.value)}
-              className="h-10 min-w-44 rounded-lg border bg-background px-3 text-sm text-foreground"
-            >
-              {monthOptions.map((month) => (
-                <option key={month.value} value={month.value}>
-                  {month.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="grid grid-cols-2 gap-2 sm:w-auto">
+            <label className="space-y-1 text-xs font-medium text-muted-foreground">
+              Year
+              <select
+                value={selectedYear}
+                onChange={(event) => setSelectedYear(event.target.value)}
+                className="h-10 w-full min-w-28 rounded-lg border bg-background px-3 text-sm text-foreground"
+              >
+                {yearOptions.map((yearOption) => (
+                  <option key={yearOption.value} value={yearOption.value}>
+                    {yearOption.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-1 text-xs font-medium text-muted-foreground">
+              Month
+              <select
+                value={selectedMonthPart}
+                onChange={(event) => setSelectedMonthPart(event.target.value)}
+                className="h-10 w-full min-w-28 rounded-lg border bg-background px-3 text-sm text-foreground"
+              >
+                {monthOptions.map((monthOption) => (
+                  <option key={monthOption.value} value={monthOption.value}>
+                    {monthOption.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -79,33 +104,33 @@ export function MonthlyReportPage() {
   )
 }
 
-function getCurrentMonthValue() {
+function getCurrentYearMonth() {
   const today = new Date()
-  const year = today.getFullYear()
-  const month = String(today.getMonth() + 1).padStart(2, "0")
-  return `${year}-${month}`
+  return {
+    year: today.getFullYear(),
+    month: String(today.getMonth() + 1).padStart(2, "0"),
+  }
 }
 
-function buildMonthOptions(monthsBack: number, monthsForward: number) {
+function buildYearOptions(currentYear: number, yearsBack: number, yearsForward: number) {
   const options: Array<{ value: string; label: string }> = []
-  const start = new Date()
-  start.setDate(1)
-  start.setMonth(start.getMonth() - monthsBack)
 
-  const totalMonths = monthsBack + monthsForward + 1
-
-  for (let index = 0; index < totalMonths; index += 1) {
-    const current = new Date(start)
-    current.setMonth(start.getMonth() + index)
-
-    const value = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}`
-    options.push({
-      value,
-      label: formatMonthLabel(value),
-    })
+  for (let year = currentYear - yearsBack; year <= currentYear + yearsForward; year += 1) {
+    const value = String(year)
+    options.push({ value, label: value })
   }
 
   return options
+}
+
+function buildMonthOptions() {
+  return Array.from({ length: 12 }, (_, index) => {
+    const value = String(index + 1).padStart(2, "0")
+    const label = new Intl.DateTimeFormat("en-US", { month: "long" }).format(
+      new Date(2000, index, 1),
+    )
+    return { value, label }
+  })
 }
 
 function formatMonthLabel(value: string) {

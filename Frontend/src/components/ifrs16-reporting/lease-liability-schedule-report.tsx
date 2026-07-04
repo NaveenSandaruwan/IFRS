@@ -98,7 +98,7 @@ export function LeaseLiabilityScheduleReport({
         await Promise.all(
           filtered.map(async (lease) => {
             try {
-              const cf = await getLeasePaymentCashflows(lease.leaseId, selectedMonth)
+              const cf = await getLeasePaymentCashflows(lease.leaseId)
               built.push(
                 ...buildLeaseLiabilityScheduleRows(
                   lease,
@@ -115,6 +115,7 @@ export function LeaseLiabilityScheduleReport({
 
         // Apply monthFrom filter for rows that were skipped above due to range
         const finalRows = built
+          .filter((row) => matchesSelectedMonth(row.dueDate, selectedMonth))
           .filter((r) => {
             if (appliedFilters.monthFrom && r.dueDate < appliedFilters.monthFrom + "-01") return false
             return true
@@ -381,4 +382,12 @@ function formatCurrency(value: number) {
 function toCsvCell(value: unknown) {
   if (value === null || value === undefined) return ""
   return `"${String(value).replace(/"/g, '""')}"`
+}
+
+function matchesSelectedMonth(dueDate: string, selectedMonth?: string) {
+  if (!selectedMonth?.trim()) {
+    return true
+  }
+
+  return dueDate.startsWith(`${selectedMonth.trim()}-`)
 }
