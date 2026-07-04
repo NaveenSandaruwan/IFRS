@@ -33,6 +33,7 @@ export type Lease = {
     lessorId: number | null
     leaseNo: string | null
     leasePropertyAddress: string | null
+    town: string | null
     sqft: number | null
     startDate: string | null
     endDate: string | null
@@ -64,6 +65,7 @@ export type CreateLeaseInput = {
     lessorId: number
     leaseNo: string
     leasePropertyAddress: string
+    town: string
     sqft: number
     startDate: string
     endDate: string
@@ -86,4 +88,10 @@ export type CreateLeaseInput = {
 
 export type UpdateLeaseInput = Omit<CreateLeaseInput, "paymentSchedules"> & {
     leaseId: number
+}
+
+export type Town = {
+    province: string
+    district: string
+    town: string
 }

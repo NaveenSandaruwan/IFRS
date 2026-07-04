@@ -7,6 +7,7 @@ public class LeaseDto
     public int? LessorId { get; set; }
     public string? LeaseNo { get; set; }
     public string? LeasePropertyAddress { get; set; }
+    public string? Town { get; set; }
     public int? Sqft { get; set; }
     public DateOnly? StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
@@ -85,6 +86,18 @@ public class LeasePaymentScheduleDto
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
+
+public class LeaseDocumentDto
+{
+    public int DocumentId { get; set; }
+    public int LeaseId { get; set; }
+    public string? DocumentTitle { get; set; }
+    public string? Description { get; set; }
+    public string? ContentType { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
 public class Ifrs16ReportFilterDto
 {
     public int? BranchId { get; set; }
@@ -152,6 +165,7 @@ public class LeaseSimpleDto
     public int? LessorId { get; set; }
     public string? LeaseNo { get; set; }
     public string? LeasePropertyAddress { get; set; }
+    public string? Town { get; set; }
     public int? Sqft { get; set; }
     public DateOnly? StartDate { get; set; }
     public DateOnly? EndDate { get; set; }

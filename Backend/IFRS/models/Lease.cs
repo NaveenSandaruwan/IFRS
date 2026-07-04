@@ -25,6 +25,10 @@ public class Lease
     [Column("lease_property_address")]
     public string? LeasePropertyAddress { get; set; }
 
+    [Column("town")]
+    [StringLength(100)]
+    public string? Town { get; set; }
+
     [Column("sqft")]
     public int? Sqft { get; set; }
 

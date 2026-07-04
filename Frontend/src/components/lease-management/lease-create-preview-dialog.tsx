@@ -86,6 +86,7 @@ export function LeaseCreatePreviewDialog({
                 label="Property Address"
                 value={payload.leasePropertyAddress}
               />
+              <PreviewRow label="Town" value={payload.town} />
               <PreviewRow label="Status" value={payload.leaseStatus} />
             </PreviewCard>
 

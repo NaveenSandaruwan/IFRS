@@ -406,6 +406,7 @@ public class EntityChangeRequestService
         lease.LessorId = payload.LessorId;
         lease.LeaseNo = payload.LeaseNo;
         lease.LeasePropertyAddress = payload.LeasePropertyAddress;
+        lease.Town = payload.Town;
         lease.Sqft = payload.Sqft;
         lease.StartDate = payload.StartDate;
         lease.EndDate = payload.EndDate;
@@ -704,6 +705,7 @@ public class EntityChangeRequestService
             LessorId = lease.LessorId,
             LeaseNo = lease.LeaseNo,
             LeasePropertyAddress = lease.LeasePropertyAddress,
+            Town = lease.Town,
             Sqft = lease.Sqft,
             StartDate = lease.StartDate,
             EndDate = lease.EndDate,
