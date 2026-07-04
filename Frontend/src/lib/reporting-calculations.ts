@@ -15,6 +15,23 @@ export type LeaseLiabilityScheduleRow = {
   closingBalance: number
 }
 
+export type RouAssetAmortisationScheduleRow = {
+  leaseId: number
+  branchCode: string | null
+  branchName: string | null
+  agreementStartDate: string | null
+  agreementEndDate: string | null
+  rouAssetAtInception: number
+  rentAdvance: number
+  rouAssetAtInceptionInclAdvance: number
+  totalLeaseDays: number
+  remainingLeaseDaysAtMonthEnd: number
+  perDayAmortisation: number
+  perMonthAmortisation: number
+  cumulativeAmortisation: number
+  carryingValueOfRouAsset: number
+}
+
 export function buildLeaseLiabilityScheduleRows(
   lease: Lease,
   cashflows: CashflowResponse["cashflows"],
@@ -85,6 +102,93 @@ export function buildLeaseLiabilityScheduleRows(
   }
 
   return builtRows
+}
+
+/**
+ * Builds one ROU Asset Amortisation row for a lease as at the given report month.
+ * Returns null if the lease hasn't started yet by that month, or is missing required dates.
+ */
+export function buildRouAssetAmortisationRow(
+  lease: Lease,
+  cashflows: CashflowResponse["cashflows"],
+  reportMonth: string,
+): RouAssetAmortisationScheduleRow | null {
+  if (!lease.startDate || !lease.endDate) {
+    return null
+  }
+
+  const startDate = new Date(lease.startDate)
+  const endDate = new Date(lease.endDate)
+  const [year, month] = reportMonth.split("-").map(Number)
+  const monthEndDate = new Date(year, month, 0)
+
+  if (startDate > monthEndDate) {
+    return null
+  }
+
+  const trimmedCashflows = trimCashflowsToLeasePeriod(cashflows, lease.startDate, lease.endDate)
+  const rouAssetAtInception = round2(
+    trimmedCashflows.reduce((sum, row) => sum + Number(row.presentValue), 0),
+  )
+  const rentAdvance = round2(Number(lease.rentAdvance ?? 0))
+  const rouAssetAtInceptionInclAdvance = round2(rouAssetAtInception + rentAdvance)
+
+  const totalLeaseDays = dayDiff(startDate, endDate)
+  const perDayAmortisation = totalLeaseDays > 0
+    ? rouAssetAtInceptionInclAdvance / totalLeaseDays
+    : 0
+
+  let previousRemainingDays = totalLeaseDays
+  let cumulativeAmortisation = 0
+  let remainingLeaseDaysAtMonthEnd = totalLeaseDays
+  let perMonthAmortisation = 0
+
+  let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), 1)
+  while (cursor <= monthEndDate) {
+    const cursorMonthEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0)
+    const effectiveMonthEnd = cursorMonthEnd < endDate ? cursorMonthEnd : endDate
+    const currentRemainingDays = dayDiff(effectiveMonthEnd, endDate)
+
+    perMonthAmortisation = round2(perDayAmortisation * (previousRemainingDays - currentRemainingDays))
+    cumulativeAmortisation = round2(cumulativeAmortisation + perMonthAmortisation)
+    remainingLeaseDaysAtMonthEnd = currentRemainingDays
+    previousRemainingDays = currentRemainingDays
+
+    if (effectiveMonthEnd.getTime() === endDate.getTime()) break
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
+  }
+
+  const carryingValueOfRouAsset = round2(rouAssetAtInceptionInclAdvance - cumulativeAmortisation)
+
+  return {
+    leaseId: lease.leaseId,
+    branchCode: lease.branch?.branchCode ?? null,
+    branchName: lease.branch?.branchName ?? null,
+    agreementStartDate: lease.startDate,
+    agreementEndDate: lease.endDate,
+    rouAssetAtInception,
+    rentAdvance,
+    rouAssetAtInceptionInclAdvance,
+    totalLeaseDays,
+    remainingLeaseDaysAtMonthEnd,
+    perDayAmortisation: round2(perDayAmortisation),
+    perMonthAmortisation,
+    cumulativeAmortisation,
+    carryingValueOfRouAsset,
+  }
+}
+
+export function buildRouAssetAmortisationScheduleRows(
+  leases: Lease[],
+  cashflowsByLeaseId: Map<number, CashflowResponse["cashflows"]>,
+  reportMonth: string,
+): RouAssetAmortisationScheduleRow[] {
+  return leases
+    .map((lease) => {
+      const cashflows = cashflowsByLeaseId.get(lease.leaseId) ?? []
+      return buildRouAssetAmortisationRow(lease, cashflows, reportMonth)
+    })
+    .filter((row): row is RouAssetAmortisationScheduleRow => row !== null)
 }
 
 export function buildAmortizationRows(
@@ -283,6 +387,11 @@ function normalizeDateKey(value: string | null | undefined) {
 
 function round2(value: number) {
   return Math.round(value * 100) / 100
+}
+
+function dayDiff(from: Date, to: Date) {
+  const msPerDay = 1000 * 60 * 60 * 24
+  return Math.round((to.getTime() - from.getTime()) / msPerDay)
 }
 
 const monthNames = [

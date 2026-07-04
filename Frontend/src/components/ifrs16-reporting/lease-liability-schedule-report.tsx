@@ -18,6 +18,11 @@ type FilterState = {
   monthTo: string
 }
 
+type LeaseLiabilityScheduleReportProps = {
+  selectedMonth?: string
+  compact?: boolean
+}
+
 const emptyFilters: FilterState = {
   branchId: "",
   leaseStatus: "Active",
@@ -25,7 +30,10 @@ const emptyFilters: FilterState = {
   monthTo: "",
 }
 
-export function LeaseLiabilityScheduleReport() {
+export function LeaseLiabilityScheduleReport({
+  selectedMonth,
+  compact = false,
+}: LeaseLiabilityScheduleReportProps) {
   const { addToast } = useToast()
 
   const [filters, setFilters] = useState<FilterState>(emptyFilters)
@@ -49,12 +57,16 @@ export function LeaseLiabilityScheduleReport() {
   }, [currentPage, rows])
 
   useEffect(() => {
+    if (compact) {
+      return
+    }
+
     let active = true
     getBranches()
       .then((b) => { if (active) setBranches(b) })
       .catch(() => { if (active) setBranches([]) })
     return () => { active = false }
-  }, [])
+  }, [compact])
 
   useEffect(() => {
     let active = true
@@ -86,7 +98,7 @@ export function LeaseLiabilityScheduleReport() {
         await Promise.all(
           filtered.map(async (lease) => {
             try {
-              const cf = await getLeasePaymentCashflows(lease.leaseId)
+              const cf = await getLeasePaymentCashflows(lease.leaseId, selectedMonth)
               built.push(
                 ...buildLeaseLiabilityScheduleRows(
                   lease,
@@ -131,7 +143,7 @@ export function LeaseLiabilityScheduleReport() {
 
     load()
     return () => { active = false }
-  }, [addToast, appliedFilters])
+  }, [addToast, appliedFilters, compact, selectedMonth])
 
   function exportToCsv() {
     if (!rows.length) {
@@ -176,7 +188,7 @@ export function LeaseLiabilityScheduleReport() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-[96rem] space-y-6">
+    <section className="mx-auto w-full max-w-384 space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Lease Liability Schedule</h1>
@@ -195,15 +207,15 @@ export function LeaseLiabilityScheduleReport() {
         </Button>
       </header>
 
-      {/* Filters */}
-      <div className="rounded-xl border bg-card p-4">
-        <div className="mb-4 flex items-center gap-2 text-sm font-medium">
-          <Filter className="size-4 text-muted-foreground" />
-          Filters
-          <span className="text-xs text-muted-foreground">({filterCount} applied)</span>
-        </div>
+      {!compact && (
+        <div className="rounded-xl border bg-card p-4">
+          <div className="mb-4 flex items-center gap-2 text-sm font-medium">
+            <Filter className="size-4 text-muted-foreground" />
+            Filters
+            <span className="text-xs text-muted-foreground">({filterCount} applied)</span>
+          </div>
 
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1 text-xs font-medium text-muted-foreground">
             Branch
             <select
@@ -253,21 +265,22 @@ export function LeaseLiabilityScheduleReport() {
           </label>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button className="cursor-pointer" onClick={() => { setCurrentPage(1); setAppliedFilters(filters) }}>
-            <Search className="size-4" />
-            Apply Filters
-          </Button>
-          <Button
-            variant="outline"
-            className="cursor-pointer"
-            onClick={() => { setFilters(emptyFilters); setAppliedFilters(emptyFilters); setCurrentPage(1) }}
-            disabled={loading}
-          >
-            Reset
-          </Button>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button className="cursor-pointer" onClick={() => { setCurrentPage(1); setAppliedFilters(filters) }}>
+              <Search className="size-4" />
+              Apply Filters
+            </Button>
+            <Button
+              variant="outline"
+              className="cursor-pointer"
+              onClick={() => { setFilters(emptyFilters); setAppliedFilters(emptyFilters); setCurrentPage(1) }}
+              disabled={loading}
+            >
+              Reset
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
@@ -278,7 +291,7 @@ export function LeaseLiabilityScheduleReport() {
       {/* Table */}
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
-          <table className="min-w-[900px] text-sm">
+          <table className="min-w-225 text-sm">
             <thead className="text-xs uppercase text-white/90">
               <tr className="bg-black/50">
                 <th className="border px-3 py-3 text-left">Branch Code</th>
@@ -320,33 +333,35 @@ export function LeaseLiabilityScheduleReport() {
           </table>
         </div>
 
-        <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-muted-foreground">
-            Showing {rows.length === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1} to{" "}
-            {Math.min(currentPage * rowsPerPage, rows.length)} of {rows.length}
+        {!compact && (
+          <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-muted-foreground">
+              Showing {rows.length === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1} to{" "}
+              {Math.min(currentPage * rowsPerPage, rows.length)} of {rows.length}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                disabled={currentPage <= 1 || loading}
+              >
+                Previous
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                disabled={currentPage >= totalPages || loading}
+              >
+                Next
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              className="cursor-pointer"
-              onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-              disabled={currentPage <= 1 || loading}
-            >
-              Previous
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              className="cursor-pointer"
-              onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-              disabled={currentPage >= totalPages || loading}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        )}
       </div>
     </section>
   )

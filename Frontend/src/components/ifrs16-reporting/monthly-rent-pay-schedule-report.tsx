@@ -19,6 +19,11 @@ type FilterState = {
   endDateTo: string
 }
 
+type MonthlyRentPayScheduleReportProps = {
+  selectedMonth?: string
+  compact?: boolean
+}
+
 const emptyValue = "-"
 
 const emptyFilters: FilterState = {
@@ -30,7 +35,10 @@ const emptyFilters: FilterState = {
   endDateTo: "",
 }
 
-export function MonthlyRentPayScheduleReport() {
+export function MonthlyRentPayScheduleReport({
+  selectedMonth,
+  compact = false,
+}: MonthlyRentPayScheduleReportProps) {
   const { addToast } = useToast()
 
   const [filters, setFilters] = useState<FilterState>(emptyFilters)
@@ -54,6 +62,10 @@ export function MonthlyRentPayScheduleReport() {
   }, [currentPage, rows])
 
   useEffect(() => {
+    if (compact) {
+      return
+    }
+
     let isActive = true
 
     async function loadBranches() {
@@ -74,7 +86,7 @@ export function MonthlyRentPayScheduleReport() {
     return () => {
       isActive = false
     }
-  }, [])
+  }, [compact])
 
   useEffect(() => {
     let isActive = true
@@ -91,7 +103,10 @@ export function MonthlyRentPayScheduleReport() {
           await Promise.all(
             filteredLeases.map(async (lease) => {
               try {
-                const cashflowResponse = await getLeasePaymentCashflows(lease.leaseId)
+                const cashflowResponse = await getLeasePaymentCashflows(
+                  lease.leaseId,
+                  selectedMonth,
+                )
                 return buildMonthlyRentPayScheduleRows(lease, cashflowResponse.cashflows ?? [])
               } catch {
                 return []
@@ -144,7 +159,7 @@ export function MonthlyRentPayScheduleReport() {
     return () => {
       isActive = false
     }
-  }, [addToast, appliedFilters])
+  }, [addToast, appliedFilters, compact, selectedMonth])
 
   function applyFilters() {
     setCurrentPage(1)
@@ -250,14 +265,15 @@ export function MonthlyRentPayScheduleReport() {
         </Button>
       </header>
 
-      <div className="rounded-xl border bg-card p-4">
-        <div className="mb-4 flex items-center gap-2 text-sm font-medium">
-          <Filter className="size-4 text-muted-foreground" />
-          Filters
-          <span className="text-xs text-muted-foreground">({filterCount} applied)</span>
-        </div>
+      {!compact && (
+        <div className="rounded-xl border bg-card p-4">
+          <div className="mb-4 flex items-center gap-2 text-sm font-medium">
+            <Filter className="size-4 text-muted-foreground" />
+            Filters
+            <span className="text-xs text-muted-foreground">({filterCount} applied)</span>
+          </div>
 
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <label className="space-y-1 text-xs font-medium text-muted-foreground">
             Branch
             <select
@@ -357,21 +373,22 @@ export function MonthlyRentPayScheduleReport() {
           </label>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button className="cursor-pointer" onClick={applyFilters}>
-            <Search className="size-4" />
-            Apply Filters
-          </Button>
-          <Button
-            variant="outline"
-            className="cursor-pointer"
-            onClick={resetFilters}
-            disabled={loading}
-          >
-            Reset
-          </Button>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button className="cursor-pointer" onClick={applyFilters}>
+              <Search className="size-4" />
+              Apply Filters
+            </Button>
+            <Button
+              variant="outline"
+              className="cursor-pointer"
+              onClick={resetFilters}
+              disabled={loading}
+            >
+              Reset
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
@@ -429,32 +446,34 @@ export function MonthlyRentPayScheduleReport() {
           </table>
         </div>
 
-        <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-muted-foreground">
-            Showing {rows.length === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1} to {Math.min(currentPage * rowsPerPage, rows.length)} of {rows.length}
+        {!compact && (
+          <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-muted-foreground">
+              Showing {rows.length === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1} to {Math.min(currentPage * rowsPerPage, rows.length)} of {rows.length}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => setCurrentPage((value) => Math.max(value - 1, 1))}
+                disabled={currentPage <= 1 || loading}
+              >
+                Previous
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => setCurrentPage((value) => Math.min(value + 1, totalPages))}
+                disabled={currentPage >= totalPages || loading}
+              >
+                Next
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              className="cursor-pointer"
-              onClick={() => setCurrentPage((value) => Math.max(value - 1, 1))}
-              disabled={currentPage <= 1 || loading}
-            >
-              Previous
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              className="cursor-pointer"
-              onClick={() => setCurrentPage((value) => Math.min(value + 1, totalPages))}
-              disabled={currentPage >= totalPages || loading}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        )}
       </div>
 
       {error ? (

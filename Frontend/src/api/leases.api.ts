@@ -17,8 +17,9 @@ export async function getLeaseById(id: number) {
     return await apiRequest<Lease>(`/leases/${id}`)
 }
 
-export async function getLeasePaymentCashflows(id: number) {
-    return await apiRequest<CashflowResponse>(`/leases/${id}/payment-cashflows`)
+export async function getLeasePaymentCashflows(id: number, month?: string) {
+    const query = month?.trim() ? `?month=${encodeURIComponent(month.trim())}` : ""
+    return await apiRequest<CashflowResponse>(`/leases/${id}/payment-cashflows${query}`)
 }
 
 export async function getLeasePaymentCashflowSummary(id: number) {
