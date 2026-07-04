@@ -258,7 +258,7 @@ export function buildMonthlyRentPayScheduleRows(
       bankAccountNumber: lease.lessor?.accountNumber ?? null,
       bankCode: lease.lessor?.bankCode ?? null,
       dueDate: cashflow.dueDate,
-      month: formatMonthLabel(cashflow.dueDate),
+      month: formatDueDateMonthLabel(cashflow.dueDate),
       netRentPayment,
       utilityBillPayment,
       grossRentPayable,
@@ -374,11 +374,47 @@ export function trimCashflowsToLeasePeriod(
   })
 }
 
-function formatMonthLabel(dueDate: string) {
+function formatDueDateMonthLabel(dueDate: string) {
   const [year, month] = dueDate.split("-")
   const monthIndex = Number(month) - 1
   const monthName = monthNames[monthIndex] ?? month
   return `${year.slice(-2)}-${monthName}`
+}
+
+export function getCurrentMonthValue() {
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, "0")
+  return `${year}-${month}`
+}
+
+export function buildMonthOptions(monthsBack: number, monthsForward: number) {
+  const options: Array<{ value: string; label: string }> = []
+  const start = new Date()
+  start.setDate(1)
+  start.setMonth(start.getMonth() - monthsBack)
+
+  const totalMonths = monthsBack + monthsForward + 1
+
+  for (let index = 0; index < totalMonths; index += 1) {
+    const current = new Date(start)
+    current.setMonth(start.getMonth() + index)
+
+    const value = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}`
+    options.push({
+      value,
+      label: formatMonthLabel(value),
+    })
+  }
+
+  return options
+}
+
+export function formatMonthLabel(value: string) {
+  const [year, month] = value.split("-")
+  const date = new Date(Number(year), Number(month) - 1, 1)
+  const label = monthFormatter.format(date)
+  return label.replace(" ", "'")
 }
 
 function normalizeDateKey(value: string | null | undefined) {
@@ -408,3 +444,8 @@ const monthNames = [
   "Nov",
   "Dec",
 ]
+
+const monthFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  year: "2-digit",
+})

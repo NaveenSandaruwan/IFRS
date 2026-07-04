@@ -3,13 +3,9 @@ import { useMemo, useState } from "react"
 import { LeaseLiabilityScheduleReport } from "@/components/ifrs16-reporting/lease-liability-schedule-report"
 import { MonthlyRentPayScheduleReport } from "@/components/ifrs16-reporting/monthly-rent-pay-schedule-report"
 import { RouAssetAmortisationScheduleReport } from "@/components/ifrs16-reporting/rou-asset-amortisation-schedule-report"
+import { formatMonthLabel } from "@/lib/reporting-calculations"
 import { HorizontalTabs } from "@/components/ui/horizontal-tabs"
 import { PageHeader } from "@/components/ui/page-header"
-
-const monthFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  year: "2-digit",
-})
 
 type MonthlyReportView =
   | "monthly-rent-pay-schedule"
@@ -133,9 +129,3 @@ function buildMonthOptions() {
   })
 }
 
-function formatMonthLabel(value: string) {
-  const [year, month] = value.split("-")
-  const date = new Date(Number(year), Number(month) - 1, 1)
-  const label = monthFormatter.format(date)
-  return label.replace(" ", "'")
-}
