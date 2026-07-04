@@ -429,6 +429,17 @@ export function buildMonthOptions(monthsBack: number, monthsForward: number) {
   return options
 }
 
+export function buildMonthNameOptions() {
+  return Array.from({ length: 12 }, (_, index) => {
+    const value = String(index + 1).padStart(2, "0")
+    const label = new Intl.DateTimeFormat("en-US", { month: "long" }).format(
+      new Date(2000, index, 1),
+    )
+
+    return { value, label }
+  })
+}
+
 export function formatMonthLabel(value: string) {
   const [year, month] = value.split("-")
   const date = new Date(Number(year), Number(month) - 1, 1)

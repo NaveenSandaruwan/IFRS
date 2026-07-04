@@ -4,7 +4,7 @@ import { LeaseLiabilityScheduleReport } from "@/components/ifrs16-reporting/leas
 import { MonthlyRentPayScheduleReport } from "@/components/ifrs16-reporting/monthly-rent-pay-schedule-report"
 import { RouAssetAmortisationScheduleReport } from "@/components/ifrs16-reporting/rou-asset-amortisation-schedule-report"
 import {
-  buildMonthOptions,
+  buildMonthNameOptions,
   buildYearOptions,
   formatMonthLabel,
   getCurrentYearMonth,
@@ -36,7 +36,7 @@ export function MonthlyReportPage() {
     [selectedMonthPart, selectedYear],
   )
   const yearOptions = useMemo(() => buildYearOptions(currentYear, 5, 2), [currentYear])
-  const monthOptions = useMemo(() => buildMonthOptions(0, 11), [])
+  const monthOptions = useMemo(() => buildMonthNameOptions(), [])
 
   const selectedMonthLabel = useMemo(() => formatMonthLabel(selectedMonth), [selectedMonth])
 
