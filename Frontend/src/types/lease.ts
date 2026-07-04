@@ -89,3 +89,9 @@ export type CreateLeaseInput = {
 export type UpdateLeaseInput = Omit<CreateLeaseInput, "paymentSchedules"> & {
     leaseId: number
 }
+
+export type Town = {
+    province: string
+    district: string
+    town: string
+}

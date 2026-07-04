@@ -1,4 +1,6 @@
-[
+import { type Town } from "@/types/lease"
+
+export const townsData: Town[] = [
   { "province": "Western", "district": "Colombo", "town": "Colombo" },
   { "province": "Western", "district": "Colombo", "town": "Dehiwala-Mount Lavinia" },
   { "province": "Western", "district": "Colombo", "town": "Sri Jayawardenepura Kotte" },
@@ -31,7 +33,7 @@
   { "province": "Central", "district": "Matale", "town": "Dambulla" },
   { "province": "Central", "district": "Matale", "town": "Galewela" },
   { "province": "Central", "district": "Nuwara Eliya", "town": "Nuwara Eliya" },
-  { "province": "Central", "district": "Nuwara Eliya", "town": "Hatton" },
+  { "province": "Central", "district": "Hatton", "town": "Hatton" },
   { "province": "Central", "district": "Nuwara Eliya", "town": "Talawakele" },
   { "province": "Southern", "district": "Galle", "town": "Galle" },
   { "province": "Southern", "district": "Galle", "town": "Hikkaduwa" },

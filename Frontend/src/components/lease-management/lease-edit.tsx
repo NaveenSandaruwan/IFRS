@@ -22,7 +22,7 @@ import type {
   LeaseStatus,
   UpdateLeaseInput,
 } from "@/types/lease";
-import townsData from "@/data/towns.json";
+import { townsData } from "@/data/towns";
 
 type SubmitAction = "primary" | "combined";
 
