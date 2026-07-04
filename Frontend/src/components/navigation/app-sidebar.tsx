@@ -51,9 +51,24 @@ const sidebarGroups: SidebarGroup[] = [
   {
     label: "FINANCE",
     items: [
-      //{ label: "IFRS 16 Reporting", to: "/ifrs-16-reporting", icon: ChartLine, allowedRoles: userRoles },
-      { label: "Monthly Report", to: "/monthly-report", icon: CalendarClock, allowedRoles: userRoles },
-      //{ label: "Payment Schedule", to: "/payment-schedule", icon: CalendarClock, allowedRoles: userRoles },
+      {
+        label: "IFRS 16 Reporting",
+        to: "/ifrs-16-reporting",
+        icon: ChartLine,
+        allowedRoles: userRoles,
+      },
+      {
+        label: "Monthly Report",
+        to: "/monthly-report",
+        icon: CalendarClock,
+        allowedRoles: userRoles,
+      },
+      {
+        label: "Payment Schedule",
+        to: "/payment-schedule",
+        icon: CalendarClock,
+        allowedRoles: userRoles,
+      },
     ],
   },
   {
