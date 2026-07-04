@@ -6,7 +6,6 @@ import {
   Loader2,
 } from "lucide-react";
 
-import { LeaseDocumentsPanel } from "./lease-documents-panel";
 import type { Lease, LeaseStatus } from "@/types/lease";
 
 type LeaseDetailsProps = {
@@ -219,8 +218,6 @@ export function LeaseDetails({
           </div>
         </div>
       </div>
-
-      <LeaseDocumentsPanel leaseId={selectedLease.leaseId} mode="view" />
     </div>
   );
 }

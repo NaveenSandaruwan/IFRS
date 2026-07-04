@@ -85,18 +85,6 @@ public class LeasePaymentScheduleDto
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
-
-public class LeaseDocumentDto
-{
-    public int DocumentId { get; set; }
-    public int LeaseId { get; set; }
-    public string? DocumentTitle { get; set; }
-    public string? Description { get; set; }
-    public string? ContentType { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-}
-
 public class Ifrs16ReportFilterDto
 {
     public int? BranchId { get; set; }

@@ -13,7 +13,6 @@ public class IFRSDbContext : DbContext
     public DbSet<Lessor> Lessors { get; set; }
     public DbSet<Lease> Leases { get; set; }
     public DbSet<LeasePaymentSchedule> LeasePaymentSchedules { get; set; }
-    public DbSet<LeaseDocument> LeaseDocuments { get; set; }
     public DbSet<EntityChangeRequest> EntityChangeRequests { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
@@ -94,12 +93,6 @@ public class IFRSDbContext : DbContext
             .HasOne(lps => lps.Lease)
             .WithMany(l => l.PaymentSchedules)
             .HasForeignKey(lps => lps.LeaseId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<LeaseDocument>()
-            .HasOne<Lease>()
-            .WithMany()
-            .HasForeignKey(document => document.LeaseId)
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.ApplyConfiguration(new IFRS.Notifications.Mappings.NotificationConfiguration());
