@@ -57,10 +57,11 @@ describe("LeaseEdit — town field", () => {
         onSubmit={vi.fn()}
         onCancel={vi.fn()}
         onInvalid={vi.fn()}
-      />
+      />,
+      { wrapper: Wrapper }
     )
-    // In edit mode the town field is shown as a static field, not the combobox
-    expect(screen.queryByDisplayValue("Galle")).not.toBeNull()
+    // In edit mode the town is displayed as a static field (a <div>), not an <input>
+    expect(screen.queryByText("Galle")).not.toBeNull()
   })
 
   it("town defaults to empty string for a new lease", () => {
@@ -73,7 +74,8 @@ describe("LeaseEdit — town field", () => {
         onSubmit={vi.fn()}
         onCancel={vi.fn()}
         onInvalid={vi.fn()}
-      />
+      />,
+      { wrapper: Wrapper }
     )
     const townInput = screen.getByPlaceholderText("Search town...")
     expect(townInput).toHaveValue("")
@@ -90,7 +92,8 @@ describe("LeaseEdit — town field", () => {
         onSubmit={onSubmit}
         onCancel={vi.fn()}
         onInvalid={vi.fn()}
-      />
+      />,
+      { wrapper: Wrapper }
     )
 
     // Select town via combobox
@@ -107,7 +110,8 @@ describe("LeaseEdit — town field", () => {
     fireEvent.change(screen.getByPlaceholderText("LEASE-2024-001"), { target: { value: "L-001" } })
     fireEvent.change(screen.getByPlaceholderText("789 Property Avenue, City, Country"), { target: { value: "123 Test St" } })
     fireEvent.change(screen.getByPlaceholderText("5000"), { target: { value: "500" } })
-    fireEvent.change(screen.getByPlaceholderText("3"), { target: { value: "1" } }) // numberOfYears
+    // Two inputs share placeholder "3" (Number of Years + Notice Period Months) — pick the first
+    fireEvent.change(screen.getAllByPlaceholderText("3")[0], { target: { value: "1" } }) // numberOfYears
 
     await waitFor(() => screen.getByPlaceholderText("500000")) // wait for year 1 gross rent field
     fireEvent.change(screen.getByPlaceholderText("500000"), { target: { value: "1000" } })
@@ -122,7 +126,8 @@ describe("LeaseEdit — town field", () => {
     const startDateInput = dateInputs.find((el) => el.getAttribute("type") === "date")
     if (startDateInput) fireEvent.change(startDateInput, { target: { value: "2024-01-01" } })
 
-    fireEvent.submit(screen.getByRole("form") ?? screen.getByText("Submit").closest("form")!)
+    // HTML <form> without an accessible name is not exposed as role="form"; select it directly
+    fireEvent.submit(document.querySelector("form")!)
 
     await waitFor(() => {
       if (onSubmit.mock.calls.length === 0) return

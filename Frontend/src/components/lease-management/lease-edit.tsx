@@ -893,6 +893,10 @@ export function LeaseEdit({
               value={selectedLease?.leasePropertyAddress ?? "--"}
             />
             <StaticField
+              label="Town"
+              value={selectedLease?.town ?? "--"}
+            />
+            <StaticField
               label="Agreement Value"
               value={formatCurrency(selectedLease?.agreementValue ?? 0)}
             />
