@@ -79,6 +79,13 @@ const sidebarGroups: SidebarGroup[] = [
         allowedRoles: userRoles,
       },
       {
+
+        label: "Monthly Report",
+        to: "/monthly-report",
+        icon: CalendarClock,
+        allowedRoles: userRoles,
+      },
+      {
         label: "Payment Schedule",
         to: "/payment-schedule",
         icon: CalendarClock,

@@ -6,6 +6,7 @@ using IFRS.models;
 using IFRS.models.DTOs;
 using IFRS.Notifications.Filters;
 using IFRS.services;
+using System.Globalization;
 
 namespace IFRS.controllers;
 
@@ -368,7 +369,7 @@ public class LeasesController : ControllerBase
 
     // GET: api/leases/{id}/payment-cashflows
     [HttpGet("{id}/payment-cashflows")]
-    public async Task<ActionResult<CashflowResponseDto>> GetPaymentCashflows(int id)
+    public async Task<ActionResult<CashflowResponseDto>> GetPaymentCashflows(int id, [FromQuery] string? month = null)
     {
         var lease = await _context.Leases
             .Include(l => l.PaymentSchedules)
@@ -383,7 +384,29 @@ public class LeasesController : ControllerBase
         if (lease.AnnualRate == null)
             return BadRequest(new { message = "Lease annual rate is required" });
 
+        if (!string.IsNullOrWhiteSpace(month) && !DateOnly.TryParseExact(month.Trim(), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            return BadRequest(new { message = "Month must be in yyyy-MM format" });
+        }
+
         var result = _cashflowService.CalculateCashflowSchedule(lease, lease.PaymentSchedules.ToList());
+
+        if (!string.IsNullOrWhiteSpace(month))
+        {
+            var monthPrefix = month.Trim();
+            result.Cashflows = result.Cashflows
+                .Where(cashflow => cashflow.DueDate.StartsWith($"{monthPrefix}-", StringComparison.Ordinal))
+                .ToList();
+
+            result.Totals = new CashflowTotalsDto
+            {
+                TotalGrossRent = Math.Round(result.Cashflows.Sum(cashflow => cashflow.GrossRent), 2),
+                TotalRentAdvanceDeduction = Math.Round(result.Cashflows.Sum(cashflow => cashflow.RentAdvanceDeduction), 2),
+                TotalNetCashFlow = Math.Round(result.Cashflows.Sum(cashflow => cashflow.NetCashFlow), 2),
+                TotalPresentValue = Math.Round(result.Cashflows.Sum(cashflow => cashflow.PresentValue), 2)
+            };
+        }
+
         return Ok(result);
     }
 
