@@ -836,6 +836,187 @@
       ]
     },
     {
+      "name": "Lease Documents",
+      "description": "Endpoints for uploading and managing lease documents stored with the lease record. Documents accept PDF and common image formats. All requests require a valid access token in the Authorization header.",
+      "item": [
+        {
+          "name": "Upload Lease Document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Uploads a new document for an existing lease. Send multipart/form-data with leaseId, optional description, and file. Only PDF and image files are allowed.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "LeaseId",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "Description",
+                  "value": "Signed lease agreement",
+                  "type": "text"
+                },
+                {
+                  "key": "File",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/leasedocuments",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasedocuments"]
+            }
+          }
+        },
+        {
+          "name": "Get All Lease Documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Returns all lease document metadata.",
+            "url": {
+              "raw": "http://localhost:5217/api/leasedocuments",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasedocuments"]
+            }
+          }
+        },
+        {
+          "name": "Get Lease Document by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Returns lease document metadata by ID. Use the download endpoint to fetch the file contents.",
+            "url": {
+              "raw": "http://localhost:5217/api/leasedocuments/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasedocuments", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Documents by Lease",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Returns all document metadata linked to a specific lease, ordered by newest first.",
+            "url": {
+              "raw": "http://localhost:5217/api/leasedocuments/lease/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasedocuments", "lease", "1"]
+            }
+          }
+        },
+        {
+          "name": "Download Lease Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Downloads the stored document blob using a generated file name and the saved content type.",
+            "url": {
+              "raw": "http://localhost:5217/api/leasedocuments/1/download",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasedocuments", "1", "download"]
+            }
+          }
+        },
+        {
+          "name": "Update Lease Document",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Updates the description and optionally replaces the stored file. Send multipart/form-data.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Description",
+                  "value": "Updated signed lease agreement",
+                  "type": "text"
+                },
+                {
+                  "key": "File",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5217/api/leasedocuments/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasedocuments", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Lease Document",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "description": "Deletes a lease document and its stored file from the database.",
+            "url": {
+              "raw": "http://localhost:5217/api/leasedocuments/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5217",
+              "path": ["api", "leasedocuments", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Notifications",
       "description": "Authenticated endpoints for the signed-in user's notifications. All requests require a valid access token in the Authorization header.",
       "item": [

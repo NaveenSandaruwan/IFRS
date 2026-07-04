@@ -63,6 +63,7 @@ public class LeasesController : ControllerBase
             LessorId = lease.LessorId,
             LeaseNo = lease.LeaseNo,
             LeasePropertyAddress = lease.LeasePropertyAddress,
+            Town = lease.Town,
             Sqft = lease.Sqft,
             StartDate = lease.StartDate,
             EndDate = lease.EndDate,

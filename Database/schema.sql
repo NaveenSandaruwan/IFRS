@@ -26,6 +26,7 @@ CREATE TABLE LEASE (
   FK_lessor_id INT,
   lease_no VARCHAR(100),
   lease_property_address TEXT,
+  town VARCHAR(100),
   sqft INT,
   start_date DATE,
   end_date DATE,

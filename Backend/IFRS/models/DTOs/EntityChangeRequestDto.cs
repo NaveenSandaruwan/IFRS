@@ -114,6 +114,9 @@ public class LeaseUpdateRequestDto
 
     public string? LeasePropertyAddress { get; set; }
 
+    [StringLength(100)]
+    public string? Town { get; set; }
+
     public int? Sqft { get; set; }
 
     public DateOnly? StartDate { get; set; }
