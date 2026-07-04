@@ -3,11 +3,16 @@ import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi } from "vitest"
 import { LeaseEdit } from "@/components/lease-management/lease-edit"
 import { AuthProvider } from "@/contexts/auth/auth-provider"
+import { ToastProvider } from "@/components/ui/toast/toast-provider"
 import type { Lease } from "@/types/lease"
 import type { ReactNode } from "react"
 
 function Wrapper({ children }: { children: ReactNode }) {
-  return <AuthProvider>{children}</AuthProvider>
+  return (
+    <AuthProvider>
+      <ToastProvider>{children}</ToastProvider>
+    </AuthProvider>
+  )
 }
 
 const mockBranches = [{ branchId: 1, branchName: "Main Branch", oracleCode: "ORC-001", lessee: "A", status: "active", createdAt: "", updatedAt: "" }]
