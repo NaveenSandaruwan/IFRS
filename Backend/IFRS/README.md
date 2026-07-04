@@ -277,7 +277,7 @@ dotnet ef database update
 
 # 5. Run the application
 dotnet run
-
+dotnet run --launch-profile https 
 # 6. API available at
 http://localhost:5217
 ```
