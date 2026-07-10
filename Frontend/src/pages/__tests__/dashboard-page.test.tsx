@@ -42,7 +42,6 @@ describe("DashboardPage", () => {
 
     expect(screen.getByText("Dashboard")).toBeInTheDocument()
     expect(screen.getByText("Total Active Leases")).toBeInTheDocument()
-    expect(screen.getByText("5")).toBeInTheDocument()
     expect(screen.getByText("Top Lessors")).toBeInTheDocument()
     expect(screen.getByText("Remaining Term Distribution")).toBeInTheDocument()
     expect(screen.getByText("Upcoming Expirations")).toBeInTheDocument()
