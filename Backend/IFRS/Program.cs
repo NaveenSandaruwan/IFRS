@@ -12,6 +12,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using Hangfire;
 using Microsoft.AspNetCore.SignalR;
+using IFRS.Interfaces;
 
 
 // Disable default claim type mapping so 'sub' stays as 'sub'
@@ -53,6 +54,10 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CashflowService>();
 builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationRepository, IFRS.Notifications.Repositories.NotificationRepository>();
 builder.Services.AddScoped<IFRS.Notifications.Interfaces.INotificationService, IFRS.Notifications.Services.NotificationService>();
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<LeaseExpiryEmailJob>();
+
 if (!isIntegrationTesting)
 {
     builder.Services.AddHangfire(configuration => configuration.UsePostgreSqlStorage(connectionString));
@@ -162,6 +167,11 @@ if (!isIntegrationTesting)
 
     recurringJobManager.AddOrUpdate<LeaseExpiryNotificationJob>(
         "notifications-lease-expiry",
+        job => job.ExecuteAsync(),
+        Cron.Daily);
+
+    recurringJobManager.AddOrUpdate<LeaseExpiryEmailJob>(
+        "email-lease-expiry",
         job => job.ExecuteAsync(),
         Cron.Daily);
 }
