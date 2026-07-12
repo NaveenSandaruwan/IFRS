@@ -94,4 +94,6 @@ export type Town = {
     province: string
     district: string
     town: string
+    lat: number
+    long: number
 }

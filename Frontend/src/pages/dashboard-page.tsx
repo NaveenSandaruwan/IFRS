@@ -3,6 +3,7 @@ import { LayoutDashboard, Building2, Users, BarChart2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useDashboard } from "@/hooks/useDashboard"
+import { ValueSqftVisualization } from "@/components/dashboard/value-sqft-visualization"
 
 export function DashboardPage() {
   const { loading, error, summary, distribution, expirations, topLessors, branches } = useDashboard()
@@ -66,6 +67,9 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
+
+      <ValueSqftVisualization />
+
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border p-4 lg:col-span-2">
