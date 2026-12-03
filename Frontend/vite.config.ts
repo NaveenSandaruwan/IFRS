@@ -18,7 +18,7 @@ export default defineConfig({
     maxWorkers: 1,
     globals: true,
     env: {
-      VITE_API_BASE_URL: "http://localhost:5127/api",
+      API_BASE_URL: "http://localhost:5127/api",
     },
   },
 })

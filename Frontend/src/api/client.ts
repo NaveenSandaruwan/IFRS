@@ -1,4 +1,4 @@
-const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5127/api"
+const baseUrl = import.meta.env.API_BASE_URL || "http://localhost:5127/api"
 
 type AuthUser = {
     userId: number
