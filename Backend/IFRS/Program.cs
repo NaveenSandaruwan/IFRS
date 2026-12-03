@@ -40,7 +40,8 @@ builder.Services.AddSingleton<IUserIdProvider, SignalRUserIdProvider>();
 
 // Add DbContext with PostgreSQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
-    ?? "Host=localhost;Port=5432;Database=ifrs_db;Username=postgres;Password=password";
+    ?? throw new InvalidOperationException(
+        "ConnectionStrings:DefaultConnection is required.");
 
 var dataSourceBuilder = new Npgsql.NpgsqlDataSourceBuilder(connectionString);
 dataSourceBuilder.MapEnum<UserRole>("user_role");
