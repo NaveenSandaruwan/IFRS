@@ -18,7 +18,7 @@ import {
 } from "@/api/notifications.api";
 import type { NotificationItem } from "@/types/notification";
 
-const apiBaseUrl = import.meta.env.API_BASE_URL || "http://localhost:5127/api";
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5127/api";
 const notificationsHubUrl = `${apiBaseUrl.replace(/\/api\/?$/, "")}/hubs/notifications`;
 
 export type NotificationFilter = "all" | "unread" | "expiry";

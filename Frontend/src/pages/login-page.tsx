@@ -7,6 +7,7 @@ import { SignInForm } from "@/components/auth/signin-form"
 import { useAuth } from "@/hooks/useAuth"
 import { useAdminSetup } from "@/hooks/useAdminSetup"
 import { useToast } from "@/hooks/useToast"
+import loginImage from "@/assets/pic.jpg"
 
 
 export function LoginPage() {
@@ -95,7 +96,7 @@ export function LoginPage() {
 
 			<div className="hidden h-svh items-stretch justify-center overflow-hidden border-l bg-card lg:flex">
 				<img
-					src="/src/assets/pic.jpg"
+					src={loginImage}
 					alt="Lease management overview"
 					className="h-full w-full object-cover"
 				/>
