@@ -5,6 +5,7 @@ import { LeaseEdit } from "@/components/lease-management/lease-edit"
 import { AuthProvider } from "@/contexts/auth/auth-provider"
 import { ToastProvider } from "@/components/ui/toast/toast-provider"
 import type { Lease } from "@/types/lease"
+import type { Branch } from "@/types/branch"
 import type { ReactNode } from "react"
 
 function Wrapper({ children }: { children: ReactNode }) {
@@ -15,7 +16,7 @@ function Wrapper({ children }: { children: ReactNode }) {
   )
 }
 
-const mockBranches = [{ branchId: 1, branchName: "Main Branch", oracleCode: "ORC-001", lessee: "A", status: "active", createdAt: "", updatedAt: "" }]
+const mockBranches: Branch[] = [{ branchId: 1, branchName: "Main Branch", oracleCode: "ORC-001", branchCode: "BR-001", lessee: "A", status: "Active", createdAt: "", updatedAt: "" }]
 const mockLessors = [{ lessorId: 1, fullName: "Lessor A", nic: "123V", address: "Addr", bankName: "Bank", accountNumber: "111", bankCode: null, createdAt: "", updatedAt: "" }]
 
 const baseLease: Lease = {

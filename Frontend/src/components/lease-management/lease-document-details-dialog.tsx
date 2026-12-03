@@ -1,8 +1,7 @@
 import { createPortal } from "react-dom";
-import { Download, X, Trash2 } from "lucide-react";
+import { Download, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { RoleGate } from "@/components/auth/role-gate";
 import type { LeaseDocument } from "@/types/lease-document";
 
 type LeaseDocumentDetailsDialogProps = {
@@ -19,10 +18,8 @@ export function LeaseDocumentDetailsDialog({
   open,
   document: leaseDocument,
   mode,
-  saving = false,
   onClose,
   onDownload,
-  onDelete,
 }: LeaseDocumentDetailsDialogProps) {
   if (!open || !leaseDocument) {
     return null;
